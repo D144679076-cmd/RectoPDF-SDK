@@ -1,0 +1,18 @@
+:root {
+  --vp-c-brand-1: #e85c2a;
+  --vp-c-brand-2: #c94d22;
+  --vp-c-brand-3: #a83e1a;
+  --vp-c-brand-soft: rgba(232, 92, 42, 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: #f07040;
+  --vp-c-brand-2: #e85c2a;
+  --vp-c-brand-3: #d04f24;
+}
+
+/* Tighter API table layout */
+.vp-doc table {
+  display: table;
+  width: 100%;
+}

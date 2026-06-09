@@ -1,0 +1,37 @@
+{
+  "name": "@pdf-core/sdk",
+  "version": "0.1.0",
+  "description": "Full-featured PDF SDK — view, edit, annotate, forms, crypto. WASM-powered.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    },
+    "./wasm": {
+      "import": "./pkg/pdf_core.js",
+      "types": "./pkg/pdf_core.d.ts"
+    }
+  },
+  "files": ["dist", "pkg"],
+  "sideEffects": false,
+  "keywords": ["pdf", "wasm", "editor", "annotations", "forms", "rust"],
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "build:types": "tsc --declaration --emitDeclarationOnly --outDir dist",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "pdf-core": "*"
+  },
+  "devDependencies": {
+    "pdf-core": "file:../../pdf-editor-rust-core/pkg",
+    "typescript": "^5.4.0",
+    "vite": "^5.0.0",
+    "vite-plugin-dts": "^4.0.0",
+    "vitest": "^1.0.0"
+  }
+}

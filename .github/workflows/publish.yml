@@ -1,0 +1,67 @@
+name: Publish npm packages
+
+on:
+  push:
+    tags:
+      - 'v*'   # Trigger on v0.1.0, v0.2.0, etc.
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # Required for npm provenance
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+
+      - name: Install Brotli (size check)
+        run: sudo apt-get install -y brotli
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Build WASM — viewer
+        working-directory: pdf-editor-rust-core
+        run: make wasm-viewer
+
+      - name: Build WASM — SDK
+        working-directory: pdf-editor-rust-core
+        run: make wasm-sdk
+
+      - name: Verify WASM sizes
+        working-directory: pdf-editor-rust-core
+        run: make check-size
+
+      - name: Build TypeScript SDK
+        working-directory: packages/sdk
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publish @pdf-core/viewer
+        working-directory: packages/viewer
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish @pdf-core/sdk
+        working-directory: packages/sdk
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

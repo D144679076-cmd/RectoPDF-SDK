@@ -1,0 +1,17 @@
+{
+    ///unest key: "anthropic_api_key",
+    "apiKeyHelper": "echo 'fe_oa_f430f92d1af50ca15bfcedfe77d83045afec134484b5bb47'",
+    "env": {
+        "ANTHROPIC_API_KEY": "fe_oa_f430f92d1af50ca15bfcedfe77d83045afec134484b5bb47",
+        "ANTHROPIC_BASE_URL": "https://api-cc.freemodel.dev",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    },
+    ///personal key 
+    // fe_oa_2b81d41ad278ff58345c325caed6d84da4f403d5b5b344cf
+    "apiKeyHelper": "echo 'fe_oa_2b81d41ad278ff58345c325caed6d84da4f403d5b5b344cf'",
+    "env": {
+        "ANTHROPIC_API_KEY": "fe_oa_2b81d41ad278ff58345c325caed6d84da4f403d5b5b344cf",
+        "ANTHROPIC_BASE_URL": "https://cc.freemodel.dev",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    }
+}

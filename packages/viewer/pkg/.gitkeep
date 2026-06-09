@@ -1,0 +1,2 @@
+# pkg/ is populated by: make wasm-viewer
+# Run from pdf-editor-rust-core/: make wasm-viewer

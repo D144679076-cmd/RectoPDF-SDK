@@ -1,0 +1,87 @@
+import type { WasmDocument } from 'pdf-core';
+import { getWasm } from './_wasm';
+import { PdfParseError, wrapWasmError } from './errors';
+import type { Annotation, OutlineItem, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';
+
+export class PdfDocument {
+  /** Do not call directly — use `PdfDocument.open()` or `PdfDocument.openWithPassword()`. */
+  constructor(private readonly _wasm: WasmDocument) {}
+
+  /** Parse PDF bytes and return a `PdfDocument`. */
+  static open(bytes: Uint8Array): PdfDocument {
+    const { WasmDocument } = getWasm();
+    try {
+      return new PdfDocument(WasmDocument.parse(bytes));
+    } catch (e) {
+      wrapWasmError(e, PdfParseError);
+    }
+  }
+
+  /** Parse a password-protected PDF. */
+  static openWithPassword(bytes: Uint8Array, password: string): PdfDocument {
+    const { WasmDocument } = getWasm();
+    try {
+      const enc = new TextEncoder().encode(password);
+      return new PdfDocument(WasmDocument.parse_with_password(bytes, enc));
+    } catch (e) {
+      wrapWasmError(e, PdfParseError);
+    }
+  }
+
+  /** Total number of pages. */
+  pageCount(): number {
+    return this._wasm.page_count();
+  }
+
+  /** Page size in PDF points (1 pt = 1/72 inch). */
+  pageSize(pageIndex: number): PageSize {
+    const arr = this._wasm.page_size(pageIndex);
+    return { widthPt: arr[0], heightPt: arr[1] };
+  }
+
+  /** Plain text of one page (0-based). */
+  extractText(pageIndex: number): string {
+    return this._wasm.extract_text(pageIndex);
+  }
+
+  /** Detailed text spans with position data for one page. Coordinates are PDF user-space (origin bottom-left). */
+  extractTextSpans(pageIndex: number): TextSpan[] {
+    return JSON.parse(this._wasm.extract_text_spans(pageIndex)) as TextSpan[];
+  }
+
+  /** Document-level metadata (title, author, etc.). */
+  getMetadata(): PdfMetadata {
+    return JSON.parse(this._wasm.get_metadata()) as PdfMetadata;
+  }
+
+  /** Bookmark tree (outline/table of contents). */
+  getOutline(): OutlineItem[] {
+    return JSON.parse(this._wasm.get_outline()) as OutlineItem[];
+  }
+
+  /** All annotations on a page. */
+  listAnnotations(pageIndex: number): Annotation[] {
+    return JSON.parse(this._wasm.list_annotations(pageIndex)) as Annotation[];
+  }
+
+  /**
+   * Search all pages for a query string. Returns matches with page index, surrounding text, and bounds.
+   * Bounds are PDF user-space coordinates [x1, y1, x2, y2] (origin bottom-left).
+   */
+  search(query: string, caseSensitive = false): SearchMatch[] {
+    type RawMatch = { page_index: number; text: string; bounds: [number, number, number, number] };
+    const raw = JSON.parse(this._wasm.search_text(query, caseSensitive)) as RawMatch[];
+    return raw.map((m) => ({ pageIndex: m.page_index, text: m.text, bounds: m.bounds }));
+  }
+
+  /** Resolve a PDF font resource key (e.g. `"F1"`) to the actual font name. */
+  resolveFontName(pageIndex: number, resourceKey: string): string {
+    return this._wasm.resolve_font_name(pageIndex, resourceKey);
+  }
+
+  /** Expose raw WASM object for composable integration (web-editor internal use). */
+  get raw(): WasmDocument { return this._wasm; }
+
+  free(): void { this._wasm.free(); }
+  [Symbol.dispose](): void { this.free(); }
+}

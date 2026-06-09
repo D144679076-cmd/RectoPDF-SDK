@@ -1,0 +1,26 @@
+{
+  "name": "@pdf-core/pdf-ui-core",
+  "version": "0.1.0",
+  "description": "Framework-agnostic coordinate math, DPI utilities, and canvas helpers for PDF rendering",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "peerDependencies": {
+    "pdf-core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

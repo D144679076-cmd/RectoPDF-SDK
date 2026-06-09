@@ -1,0 +1,19 @@
+{
+  "name": "@pdf-core/viewer",
+  "version": "0.1.0",
+  "description": "Fast PDF viewer — parse, render, search. Read-only. WASM-powered.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./pkg/pdf_core_viewer.js",
+      "types": "./pkg/pdf_core_viewer.d.ts"
+    }
+  },
+  "files": ["pkg"],
+  "sideEffects": false,
+  "keywords": ["pdf", "wasm", "viewer", "rust"],
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "cd ../../pdf-editor-rust-core && make wasm-viewer"
+  }
+}

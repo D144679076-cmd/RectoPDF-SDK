@@ -1,0 +1,11 @@
+{
+  "name": "pdf-core-packages",
+  "private": true,
+  "workspaces": [
+    "pdf-ui-core",
+    "pdf-react",
+    "pdf-vue",
+    "viewer",
+    "sdk"
+  ]
+}

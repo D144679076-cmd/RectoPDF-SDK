@@ -1,0 +1,35 @@
+{
+  "name": "pdf-web-editor",
+  "version": "0.1.0",
+  "description": "PDF editor UI powered by pdf-core WASM",
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build",
+    "lint": "eslint --ext .js,.ts,.vue src/",
+    "kill:9000": "kill -9 $(lsof -ti :9000) 2>/dev/null || echo 'Port 9000 is already free'"
+  },
+  "dependencies": {
+    "@quasar/extras": "^1.16.0",
+    "pinia": "^2.1.0",
+    "quasar": "^2.16.0",
+    "vue": "^3.4.0",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@quasar/app-vite": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "@vitejs/plugin-vue": "^5.0.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-vue": "^9.0.0",
+    "typescript": "^5.4.0",
+    "vite-plugin-top-level-await": "^1.4.0",
+    "vite-plugin-wasm": "^3.3.0"
+  },
+  "engines": {
+    "node": "^20 || ^22",
+    "npm": ">= 6.13.4",
+    "yarn": ">= 1.21.1"
+  }
+}
