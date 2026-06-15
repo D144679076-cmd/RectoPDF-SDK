@@ -1,0 +1,476 @@
+# Testing Guide — PDF Core & Web Editor
+
+**Last updated:** 2026-06-16  
+**Covers:** All completed phases + upcoming phases (Phase 1, Phase 2, SDK Phase 0, FE Phase 0)
+
+---
+
+## Quick Reference
+
+```bash
+# Run all Rust unit + integration tests
+cargo test --all-features
+
+# Run WASM build check
+cargo build --target wasm32-unknown-unknown --features wasm
+
+# Lint + format check
+cargo fmt --check && cargo clippy -- -D warnings
+
+# SDK tests
+cd packages/sdk && npm test
+
+# Web editor tests (Vitest)
+cd web-editor && npm test
+```
+
+---
+
+## Fixtures
+
+All integration tests require fixture PDFs in `pdf-editor-rust-core/tests/fixtures/`.
+
+| File | Purpose | How to create |
+|------|---------|---------------|
+| `minimal.pdf` | 1 page, no content | Manually crafted (checked in) |
+| `multipage.pdf` | 3 pages with text streams | Manually crafted (checked in) |
+| `with_stream.pdf` | 1 page, FlateDecode stream | Manually crafted (checked in) |
+| `encrypted_aes256.pdf` | AES-256 encrypted, password=`test` | `qpdf --encrypt test test 256 -- minimal.pdf encrypted_aes256.pdf` |
+| `form_fields.pdf` | AcroForm with text, checkbox, combo | `python3 -c "import fpdf; ..."` or use existing fixture |
+| `multipage.pdf` | Used by search, page-split, bookmarks | Checked in |
+
+---
+
+## Phase 1 — Demo Sprint
+
+### Phase 1-A: AES-256 Decryption
+
+**Feature gate:** `--features crypto`
+
+**Create fixture:**
+```bash
+cd pdf-editor-rust-core
+qpdf --encrypt test test 256 -- tests/fixtures/minimal.pdf tests/fixtures/encrypted_aes256.pdf
+```
+
+**Run tests:**
+```bash
+cargo test --features crypto -- aes256
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `aes256_encrypted_pdf_opens_with_password` | `tests/real_pdf.rs` | Opens successfully, page count = 1 |
+| `aes256_encrypted_pdf_wrong_password_fails` | `tests/real_pdf.rs` | Returns `Err` on wrong password |
+
+**Manual check:**
+1. Open `encrypted_aes256.pdf` in web editor
+2. Password dialog appears
+3. Enter `test` → document loads
+4. Enter wrong password → error shown
+
+---
+
+### Phase 1-B: Full Text Search
+
+**Feature gate:** none (built into default)
+
+**Run tests:**
+```bash
+cargo test -- search
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `search_finds_text_on_correct_page` | `src/text/search.rs` (unit) | `search_document(&doc, "Page 2", true)` → result on page index 1 |
+| `search_case_insensitive` | `src/text/search.rs` (unit) | `"page 2"` matches with `case_sensitive=false` |
+| `search_no_match_returns_empty` | `src/text/search.rs` (unit) | `"xyznotfound"` → empty vec |
+| `search_returns_bbox_coordinates` | `src/text/search.rs` (unit) | Each result has non-zero `rect` |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm
+```
+
+**Manual check (web editor):**
+1. Open multipage PDF
+2. Press Ctrl+F
+3. Type word present in document → matches highlighted
+4. Navigate with Enter/Shift+Enter
+
+---
+
+### Phase 1-C: Form Filling (Read + Write)
+
+**Feature gate:** `--features forms`
+
+**Run tests:**
+```bash
+cargo test --features forms -- form
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `read_form_fields_text_and_checkbox` | `tests/forms.rs` | Reads field names, types, values |
+| `set_text_field_updates_value` | `tests/forms.rs` | Write → re-parse → value matches |
+| `set_checkbox_updates_appearance` | `tests/forms.rs` | `/AS` name changes to `Yes` / `Off` |
+| `set_combo_or_list_validates_options` | `tests/forms.rs` | Out-of-option value → `Err` |
+| `read_form_empty_doc_returns_empty` | `tests/forms.rs` | No `/AcroForm` → empty `Vec` |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,forms
+```
+
+**Manual check:**
+1. Open PDF with form fields
+2. Click text field → type → value updates
+3. Click checkbox → toggles
+4. Save → reopen → values preserved
+
+---
+
+### Phase 1-D: Annotation Flatten
+
+**Feature gate:** `--features writer`
+
+**Run tests:**
+```bash
+cargo test --features writer -- annotation_flatten
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `flatten_freetext_annotation` | `tests/write_edit.rs` | Content stream contains text op after flatten |
+| `flatten_removes_annot_from_dict` | `tests/write_edit.rs` | `/Annots` array empty after flatten |
+| `flatten_preserves_page_count` | `tests/write_edit.rs` | Page count unchanged |
+| `flatten_all_types` | `tests/write_edit.rs` | Stamp, Ink, Highlight, Square, Circle each flatten |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm
+```
+
+---
+
+### Phase 1-E: Page Split / Extract
+
+**Feature gate:** `--features writer`
+
+**Run tests:**
+```bash
+cargo test --features writer -- extract_pages
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `extract_single_page` | `tests/merge_redact.rs` | Result doc has 1 page |
+| `extract_page_range` | `tests/merge_redact.rs` | `[1..=2]` from 3-page doc → 2 pages |
+| `extract_invalid_range_fails` | `tests/merge_redact.rs` | Out-of-bounds index → `Err` |
+| `extracted_pdf_valid_header` | `tests/merge_redact.rs` | Output starts with `%PDF-` |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm
+```
+
+---
+
+### Phase 1-F: Licensing
+
+**Feature gate:** `--features crypto`  
+**Requires env var:** `PDF_CORE_LICENSE_SECRET` set at build time
+
+**Build setup:**
+```bash
+export PDF_CORE_LICENSE_SECRET=test-secret-32-bytes-minimum-len
+cargo test --features crypto -- license
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `free_tier_blocks_pro_feature` | `src/license/mod.rs` (unit) | Calling Pro API without license → `Err(LicenseRequired)` |
+| `valid_pro_key_unlocks_pro` | `src/license/mod.rs` (unit) | Valid signed key → `Tier::Pro` accepted |
+| `expired_key_fails` | `src/license/mod.rs` (unit) | Past expiry timestamp → `Err` |
+| `tampered_key_fails` | `src/license/mod.rs` (unit) | Modified HMAC → `Err` |
+| `enterprise_key_unlocks_signatures` | `src/license/mod.rs` (unit) | `Tier::Enterprise` passes signature gate |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,crypto
+```
+
+---
+
+## Phase 2 — Production v1
+
+### Phase 2-A: Missing Annotation Types
+
+**Feature gate:** `--features writer`
+
+**Run tests:**
+```bash
+cargo test --features writer -- annotation
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `stamp_annotation_roundtrip` | `tests/write_edit.rs` | Add stamp → save → re-parse → stamp present |
+| `polygon_annotation_has_vertices` | `tests/write_edit.rs` | `/Vertices` array length correct |
+| `polyline_annotation_roundtrip` | `tests/write_edit.rs` | Open/closed polyline |
+| `file_attachment_annotation` | `tests/write_edit.rs` | `/FS` entry present |
+| `caret_annotation_roundtrip` | `tests/write_edit.rs` | Caret with `/Sy` key |
+| `all_annotation_types_have_ap` | `tests/write_edit.rs` | `/AP /N` stream present on each type |
+
+---
+
+### Phase 2-B: Digital Signatures
+
+**Feature gate:** `--features signatures`
+
+**Setup (generate test keys):**
+```bash
+openssl genrsa -out tests/fixtures/test_key.pem 2048
+openssl req -new -x509 -key tests/fixtures/test_key.pem \
+  -out tests/fixtures/test_cert.pem -days 365 -subj "/CN=Test"
+openssl pkcs8 -topk8 -nocrypt -in tests/fixtures/test_key.pem \
+  -outform DER -out tests/fixtures/test_key.der
+openssl x509 -in tests/fixtures/test_cert.pem -outform DER \
+  -out tests/fixtures/test_cert.der
+```
+
+**Run tests:**
+```bash
+cargo test --features signatures -- sign
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `sign_and_verify_round_trip` | `tests/signatures.rs` | Sign → verify → `SignatureStatus::Valid` |
+| `tampered_signature_invalid` | `tests/signatures.rs` | Flip one byte in content → `Invalid` |
+| `verify_no_signature_returns_empty` | `tests/signatures.rs` | Unsigned PDF → empty `Vec` |
+| `sign_creates_sig_field` | `tests/signatures.rs` | `/Sig` field in `/AcroForm` |
+| `sign_byterange_covers_all_content` | `tests/signatures.rs` | `/ByteRange` surrounds `/Contents` |
+| `verify_certificate_issuer_extracted` | `tests/signatures.rs` | `cert_subject` == `"Test"` |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,signatures
+```
+
+**Manual check (web editor):**
+1. Open unsigned PDF → signature panel shows "Not signed"
+2. Click "Sign" → provide key → save
+3. Reopen → signature shows "Valid"
+4. Modify signed PDF in hex editor → reopen → "Invalid"
+
+---
+
+### Phase 2-C: FDF/XFDF Import + Export
+
+**Feature gate:** `--features forms`
+
+**Run tests:**
+```bash
+cargo test --features forms -- fdf
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `export_fdf_contains_header` | `tests/forms.rs` | Output starts with `%FDF-1.2` |
+| `export_xfdf_well_formed` | `tests/forms.rs` | Contains `<xfdf` and `</xfdf>` |
+| `import_fdf_fills_fields` | `tests/forms.rs` | Import FDF → `read_form_fields` returns correct values |
+| `import_xfdf_fills_fields` | `tests/forms.rs` | Same for XFDF |
+| `round_trip_fdf` | `tests/forms.rs` | Export → import → values identical |
+
+---
+
+### Phase 2-D: Bookmarks Write
+
+**Feature gate:** `--features writer`
+
+**Run tests:**
+```bash
+cargo test --features writer -- outline
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `set_outline_creates_bookmarks` | `tests/write_edit.rs` | 2 chapters → `/Outlines` present |
+| `nested_outline_entries` | `tests/write_edit.rs` | Section 2.1 nested under Chapter 2 |
+| `outline_roundtrip` | `tests/write_edit.rs` | Write → re-parse → same titles and page refs |
+| `clear_outline` | `tests/write_edit.rs` | Empty `vec![]` → no `/Outlines` entry |
+
+---
+
+## SDK Phase 0 — JS/TS Wrapper
+
+**Location:** `packages/sdk/`
+
+**Run tests:**
+```bash
+cd packages/sdk
+npm test
+# or
+npx vitest run
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `PdfDocument.open returns document` | `src/__tests__/document.test.ts` | Opens minimal.pdf → page count correct |
+| `PdfDocument.getMetadata returns typed object` | `src/__tests__/document.test.ts` | No manual JSON.parse needed |
+| `PdfDocument.getOutline returns nested items` | `src/__tests__/document.test.ts` | Array of `OutlineItem` |
+| `PdfEditor wraps editor lifecycle` | `src/__tests__/editor.test.ts` | `commitEdit` → `getBytes()` non-empty |
+| `PdfRenderer renders page to canvas` | `src/__tests__/renderer.test.ts` | Canvas pixel data non-zero |
+| `DisposableDocument frees WASM memory` | `src/__tests__/memory.test.ts` | `using` block → `.free()` called |
+| `TypedPdfError has errorCode` | `src/__tests__/errors.test.ts` | Wrong password → `WrongPasswordError` |
+
+**Type-check:**
+```bash
+cd packages/sdk
+npx tsc --noEmit
+```
+
+---
+
+## FE Phase 0 — Component Library
+
+**Locations:** `packages/pdf-react/`, `packages/pdf-vue/`, `packages/pdf-ui-core/`
+
+**Run tests:**
+```bash
+cd packages/pdf-ui-core && npm test
+cd packages/pdf-react && npm test
+cd packages/pdf-vue && npm test
+```
+
+**Tests to verify:**
+
+### pdf-ui-core
+
+| Test | File | Checks |
+|------|------|--------|
+| `ptToPx converts correctly at 96dpi` | `src/__tests__/coords.test.ts` | 72pt → 96px |
+| `fitToContainer returns scale` | `src/__tests__/layout.test.ts` | Scale ≤ 1 for large page |
+| `renderToCanvas does not throw` | `src/__tests__/canvas.test.ts` | No exception on mock doc |
+
+### pdf-react
+
+| Test | File | Checks |
+|------|------|--------|
+| `PdfPage renders canvas` | `src/__tests__/PdfPage.test.tsx` | `<canvas>` in DOM |
+| `PdfViewer renders pages` | `src/__tests__/PdfViewer.test.tsx` | Correct page count rendered |
+| `usePdfDocument returns doc` | `src/__tests__/usePdfDocument.test.ts` | Hook resolves with page count |
+| `PdfSearchPanel shows results` | `src/__tests__/PdfSearchPanel.test.tsx` | Result list visible on query |
+
+### pdf-vue
+
+Same coverage as React, in Vue composable / SFC format.
+
+**Manual check (Storybook or demo app):**
+```bash
+cd packages/pdf-react
+npm run storybook
+```
+1. `PdfViewer` renders pages with zoom
+2. `PdfThumbnails` sidebar shows page previews
+3. `PdfSearchPanel` find bar highlights matches
+4. `AnnotationLayer` overlays annotations
+5. `FormLayer` shows fillable inputs
+
+---
+
+## Full Verification Matrix
+
+Run this before every release:
+
+```bash
+cd pdf-editor-rust-core
+
+# 1. Format
+cargo fmt --check
+
+# 2. Lint
+cargo clippy -- -D warnings
+
+# 3. All tests, all features
+cargo test --all-features
+
+# 4. WASM build
+cargo build --target wasm32-unknown-unknown --features wasm
+
+# 5. WASM build with signatures
+cargo build --target wasm32-unknown-unknown --features wasm,signatures
+
+# 6. SDK tests
+cd ../packages/sdk && npm test && npx tsc --noEmit
+
+# 7. Component library tests
+cd ../packages/pdf-ui-core && npm test
+cd ../packages/pdf-react && npm test
+cd ../packages/pdf-vue && npm test
+
+# 8. Web editor tests
+cd ../../web-editor && npm test
+```
+
+---
+
+## Adding New Test Fixtures
+
+1. Drop `.pdf` into `pdf-editor-rust-core/tests/fixtures/`
+2. Run `cargo test --test real_pdf` — auto-discovery picks it up
+3. For assertions, add a named test in `tests/real_pdf.rs`:
+
+```rust
+#[test]
+fn my_pdf_has_three_pages() {
+    let doc = load_fixture("my.pdf");
+    assert_eq!(doc.page_count().unwrap(), 3);
+}
+```
+
+---
+
+## CI Commands (GitHub Actions / CI pipeline)
+
+```yaml
+- name: Rust checks
+  run: |
+    cargo fmt --check
+    cargo clippy -- -D warnings
+    cargo test --all-features
+    cargo build --target wasm32-unknown-unknown --features wasm
+
+- name: SDK checks
+  run: |
+    cd packages/sdk && npm ci && npm test && npx tsc --noEmit
+
+- name: Component library
+  run: |
+    cd packages/pdf-ui-core && npm ci && npm test
+    cd packages/pdf-react && npm ci && npm test
+    cd packages/pdf-vue && npm ci && npm test
+```
