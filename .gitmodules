@@ -1,0 +1,3 @@
+[submodule "pdf-editor-rust-core"]
+	path = pdf-editor-rust-core
+	url = git@github.com:D144679076-cmd/RustPDF-core.git
