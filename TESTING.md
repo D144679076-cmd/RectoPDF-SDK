@@ -402,6 +402,191 @@ npm run storybook
 
 ---
 
+## Phase 3 — Competitive v2
+
+### Phase 3-A: Regex Search
+
+**Feature gate:** `--features search`  
+**Tier gate:** Pro  
+**Prerequisite:** Phase 1-B (full-text search) complete
+
+**Run tests:**
+```bash
+cargo test --features search -- regex
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `regex_finds_pattern` | `src/text/search.rs` (unit) | `r"Page\s+\d+"` matches 3 times in multipage.pdf |
+| `invalid_regex_returns_error` | `src/text/search.rs` (unit) | `r"[invalid"` → `Err` |
+| `regex_case_insensitive` | `src/text/search.rs` (unit) | `r"page"` with `case_sensitive=false` matches |
+| `regex_returns_bounding_boxes` | `src/text/search.rs` (unit) | Each result has non-zero `bounds` |
+| `regex_no_match_returns_empty` | `src/text/search.rs` (unit) | `r"xyznotfound"` → empty vec |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,search
+```
+
+**Manual check (web editor):**
+1. Open Ctrl+F → toggle "Regex" mode
+2. Type `\d{4}-\d{2}-\d{2}` → date pattern matches highlighted
+3. Invalid pattern → error shown in UI, no crash
+
+---
+
+### Phase 3-B: Watermark API
+
+**Feature gate:** `--features writer`  
+**Tier gate:** Pro
+
+**Run tests:**
+```bash
+cargo test --features writer -- watermark
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `add_text_watermark_produces_parseable_pdf` | `tests/write_edit.rs` | Save → `PdfDocument::parse` succeeds |
+| `add_watermark_all_pages_applies_to_each_page` | `tests/write_edit.rs` | 3-page doc → page count still 3 after watermark |
+| `add_image_watermark_parseable` | `tests/write_edit.rs` | Image watermark → save → re-parse ok |
+| `watermark_repeat_tile` | `tests/write_edit.rs` | `repeat=true` → content stream longer than single |
+| `watermark_default_options_work` | `tests/write_edit.rs` | `TextWatermark::default()` → no panic |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm
+```
+
+**Manual check:**
+1. Open PDF → click "Watermark" toolbar button
+2. Enter text "CONFIDENTIAL" → preview shows diagonal text
+3. Toggle repeat → tiles across all pages
+4. Save → reopen in external viewer → watermark visible
+
+---
+
+### Phase 3-C: Form Flatten
+
+**Feature gate:** `--features forms`  
+**Tier gate:** Pro  
+**Prerequisite:** Phase 1-C (form filling) + Phase 1-D (annotation flatten) complete
+
+**Fixture needed:** `tests/fixtures/form.pdf` — PDF with AcroForm fields
+
+**Run tests:**
+```bash
+cargo test --features forms -- flatten_form
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `flatten_form_removes_widget_annotations` | `tests/forms.rs` | No `Subtype=Widget` in `/Annots` after flatten |
+| `flattened_form_is_parseable` | `tests/forms.rs` | `PdfDocument::parse(saved)` succeeds |
+| `flatten_text_field_value_visible` | `tests/forms.rs` | Content stream contains field value text |
+| `flatten_checkbox_checked_shows_mark` | `tests/forms.rs` | Checked checkbox → path drawing ops in content |
+| `flatten_removes_fields_from_acroform` | `tests/forms.rs` | `/AcroForm /Fields` empty after flatten all |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,forms
+```
+
+**Manual check:**
+1. Open PDF with form fields → fill text field → flatten
+2. Resulting PDF shows values as static text (not editable)
+3. Adobe Reader / browser shows same static content
+
+---
+
+### Phase 3-D: JavaScript Actions Engine
+
+**Feature gate:** `--features js-actions`  
+**Tier gate:** Enterprise  
+**Note:** ~4–6 month effort; ~1MB WASM overhead from embedded QuickJS
+
+**Run tests:**
+```bash
+cargo test --features js-actions -- js_engine
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `js_engine_evaluates_simple_script` | `src/js/engine.rs` (unit) | `event.rc = true` → `result.rc == true` |
+| `js_keystroke_can_reject_value` | `src/js/engine.rs` (unit) | Non-numeric input → script sets `event.rc = false` |
+| `js_alert_captured_in_result` | `src/js/engine.rs` (unit) | `app.alert("msg")` → `result.alerts == ["msg"]` |
+| `js_field_modify_propagates` | `src/js/engine.rs` (unit) | Script sets `doc.getField("x").value = "y"` → in `result.modified_fields` |
+| `js_doc_open_action_runs` | `tests/js_integration.rs` | PDF with `/OpenAction /JS` → scripts execute on `enable_javascript()` |
+
+**WASM check:**
+```bash
+cargo build --target wasm32-unknown-unknown --features wasm,js-actions
+```
+
+---
+
+### Phase 3-E: REST Server API
+
+**Feature gate:** `--features server` (native only — no WASM)  
+**Tier gate:** Enterprise (Bearer token)  
+**Requires:** `axum-test` crate for integration tests
+
+**Build server:**
+```bash
+cargo build --features server --bin pdf-server
+```
+
+**Run tests:**
+```bash
+cargo test --features server -- server_
+```
+
+**Tests to verify:**
+
+| Test | File | Checks |
+|------|------|--------|
+| `server_health_check` | `tests/server.rs` | `GET /api/v1/health` → 200 `{status:"ok"}` |
+| `server_extract_text_from_multipage` | `tests/server.rs` | POST multipage.pdf → 3 pages in response |
+| `server_merge_two_pdfs` | `tests/server.rs` | POST 2 PDFs → merged PDF page count = sum |
+| `server_split_returns_subset` | `tests/server.rs` | POST 3-page, `?start=0&end=1` → 2-page PDF |
+| `server_missing_auth_returns_401` | `tests/server.rs` | No `Authorization` header → 401 |
+| `server_invalid_license_returns_401` | `tests/server.rs` | Bad key → 401 |
+| `server_invalid_pdf_returns_422` | `tests/server.rs` | Garbage bytes → 422 |
+| `server_watermark_endpoint` | `tests/server.rs` | POST PDF + JSON wm → valid PDF response |
+| `server_flatten_annotations_endpoint` | `tests/server.rs` | POST PDF → annotations removed |
+| `server_export_fdf_endpoint` | `tests/server.rs` | POST form PDF → FDF starts with `%FDF-1.2` |
+
+**Manual curl test:**
+```bash
+# Start server
+PDF_CORE_LICENSE=<enterprise_key> cargo run --features server --bin pdf-server
+
+# Health check
+curl http://localhost:3000/api/v1/health
+
+# Extract text
+curl -X POST http://localhost:3000/api/v1/extract-text \
+  -H "X-API-Key: $LICENSE_KEY" \
+  --data-binary @tests/fixtures/multipage.pdf
+
+# Merge
+curl -X POST http://localhost:3000/api/v1/merge \
+  -H "X-API-Key: $LICENSE_KEY" \
+  -F "files=@tests/fixtures/minimal.pdf" \
+  -F "files=@tests/fixtures/multipage.pdf" \
+  -o merged.pdf
+```
+
+---
+
 ## Full Verification Matrix
 
 Run this before every release:
