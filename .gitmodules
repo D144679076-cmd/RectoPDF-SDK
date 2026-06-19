@@ -3,13 +3,13 @@
 	url = git@github.com:D144679076-cmd/RustPDF-core.git
 [submodule "pdf-app-core"]
 	path = pdf-app-core
-	url = /home/duy/Documents/Workspace/work/pdf-app-core
+	url = git@github.com:D144679076-cmd/RustPDF-app-core.git
 	branch = main
 [submodule "pdf-desktop"]
 	path = pdf-desktop
-	url = /home/duy/Documents/Workspace/work/pdf-desktop
+	url = git@github.com:D144679076-cmd/RustPDF-desktop.git
 	branch = main
 [submodule "pdf-mobile"]
 	path = pdf-mobile
-	url = /home/duy/Documents/Workspace/work/pdf-mobile
+	url = git@github.com:D144679076-cmd/RustPDF-mobile.git
 	branch = main
