@@ -1,3 +1,15 @@
 [submodule "pdf-editor-rust-core"]
 	path = pdf-editor-rust-core
 	url = git@github.com:D144679076-cmd/RustPDF-core.git
+[submodule "pdf-app-core"]
+	path = pdf-app-core
+	url = /home/duy/Documents/Workspace/work/pdf-app-core
+	branch = main
+[submodule "pdf-desktop"]
+	path = pdf-desktop
+	url = /home/duy/Documents/Workspace/work/pdf-desktop
+	branch = main
+[submodule "pdf-mobile"]
+	path = pdf-mobile
+	url = /home/duy/Documents/Workspace/work/pdf-mobile
+	branch = main
