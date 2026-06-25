@@ -15,10 +15,13 @@
 import { ref, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
 import { usePdfStore } from 'src/stores/usePdfStore'
 import { renderQueue } from 'src/composables/useRenderQueue'
+import { useTouchGestures } from 'src/composables/useTouchGestures'
 import LazyPageCanvas from './LazyPageCanvas.vue'
 
 const store    = usePdfStore()
 const scrollEl = ref<HTMLElement | null>(null)
+
+useTouchGestures(scrollEl, (s) => store.setScale(s), () => store.scale)
 const pageRefs: Record<number, ComponentPublicInstance> = {}
 
 // Feed the render queue a scroll hint (direction + whether the user is flinging)

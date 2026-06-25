@@ -1,4 +1,6 @@
+import { ref } from 'vue'
 import { useQuasar } from 'quasar'
+import { openRemote } from '@pdf-core/sdk'
 import { usePdfStore } from 'src/stores/usePdfStore'
 import PasswordDialog from 'src/components/PasswordDialog.vue'
 
@@ -89,4 +91,32 @@ export function useFileOps() {
   }
 
   return { openFile, newPdf, savePdf }
+}
+
+/** Open a remote PDF via HTTP Range requests with progress tracking. */
+export function useRemoteOpen() {
+  const $q = useQuasar()
+  const store = usePdfStore()
+  const loadProgress = ref(0)
+
+  async function openFromUrl(url: string): Promise<void> {
+    loadProgress.value = 0
+    $q.loading.show({ message: 'Loading PDF…' })
+    try {
+      const doc = await openRemote(url, {
+        onProgress: (loaded, total) => {
+          loadProgress.value = total > 0 ? Math.round((loaded / total) * 100) : 0
+        },
+      })
+      await store.setDocumentInstance(doc)
+      loadProgress.value = 100
+      $q.notify({ type: 'positive', message: 'PDF loaded', timeout: 1500 })
+    } catch (e) {
+      $q.notify({ type: 'negative', message: `Failed to load PDF: ${String(e)}` })
+    } finally {
+      $q.loading.hide()
+    }
+  }
+
+  return { loadProgress, openFromUrl }
 }

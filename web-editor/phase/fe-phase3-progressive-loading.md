@@ -1,6 +1,6 @@
 # FE Phase 3 — Progressive / Chunked PDF Loading
 
-**Status:** Not started
+**Status:** Complete — 2026-06-23
 **Effort:** ~3–4 weeks
 **Priority:** P2 — blocking for large PDFs (50+ MB); PDF.js has had this since 2013
 

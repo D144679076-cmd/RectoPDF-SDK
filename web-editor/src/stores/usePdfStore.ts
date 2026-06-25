@@ -243,6 +243,23 @@ export const usePdfStore = defineStore('pdf', () => {
     }
   }
 
+  function clearDocument(): void {
+    editor.value?.free()
+    doc.value?.free()
+    editor.value = null
+    doc.value = null
+    pageCount.value = 0
+    currentPage.value = 0
+    filename.value = 'Untitled.pdf'
+    dirty.value = false
+    loading.value = false
+    editFrames.value = new Map()
+    pageSizeCache.clear()
+    searchMatches.value = []
+    searchMatchIdx.value = 0
+    renderQueue.setActiveEditor(null)
+  }
+
   function savePdf(): Uint8Array {
     if (!editor.value) throw new Error('No document open')
     // DIAGNOSTIC: savePdf currently does NOT flush the text-edit model first.
@@ -970,7 +987,7 @@ export const usePdfStore = defineStore('pdf', () => {
     historyEpoch,
     jumpToHistory,
     registerScrollFn, setLoaded,
-    openFile, openFileWithPassword, isEncrypted, newPdf, savePdf,
+    openFile, openFileWithPassword, isEncrypted, newPdf, savePdf, clearDocument,
     undo, redo, printPdf,
     addBlankPage, deletePage,
     addHighlight, addUnderline, addStrikeout, addSquiggly, addNote, addLink,

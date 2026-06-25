@@ -25,6 +25,12 @@
 // ── Reset / base ───────────────────────────────────────────────────────────────
 * { box-sizing: border-box; }
 
+// WCAG 2.1 AA: ensure focus outline is always visible (never removed by resets)
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 // ── Header bar (row 1) ────────────────────────────────────────────────────────
 .header-bar {
   height: 56px;

@@ -3,20 +3,33 @@
     <div v-if="!store.doc" class="text-grey-6 text-caption q-pa-sm">
       No document open
     </div>
-    <div v-else-if="nodes.length === 0" class="text-grey-6 text-caption q-pa-sm">
-      No bookmarks
-    </div>
-    <q-tree
-      v-else
-      :nodes="nodes"
-      node-key="id"
-      label-key="label"
-      dense
-      @lazy-load="() => {}"
-      @update:selected="handleSelect"
-      :selected="selectedId"
-      selected-color="primary"
-    />
+    <template v-else>
+      <div class="row items-center q-pa-xs q-gutter-xs">
+        <q-btn
+          flat dense no-caps size="sm" icon="bookmark_add" label="Add"
+          color="grey-7"
+          :disable="true"
+          aria-label="Add bookmark (coming in phase 2)"
+        >
+          <q-tooltip>Bookmark write support coming in phase 2</q-tooltip>
+        </q-btn>
+      </div>
+      <q-separator color="grey-3" />
+      <div v-if="nodes.length === 0" class="text-grey-6 text-caption q-pa-sm">
+        No bookmarks
+      </div>
+      <q-tree
+        v-else
+        :nodes="nodes"
+        node-key="id"
+        label-key="label"
+        dense
+        @lazy-load="() => {}"
+        @update:selected="handleSelect"
+        :selected="selectedId"
+        selected-color="primary"
+      />
+    </template>
   </div>
 </template>
 

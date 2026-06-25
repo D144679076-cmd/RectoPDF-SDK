@@ -11,7 +11,7 @@
       <q-spinner color="primary" size="24px" :thickness="2" />
     </div>
 
-    <canvas ref="canvasRef" v-show="!showSkeleton" />
+    <canvas ref="canvasRef" v-show="!showSkeleton" :data-page="props.pageIndex" />
     <canvas
       ref="editorCanvasRef"
       v-show="!showSkeleton"

@@ -1,6 +1,6 @@
 # FE Phase 1 — Web Editor Missing Features
 
-**Status:** Not started
+**Status:** Complete — 2026-06-19
 **Effort:** ~6–10 weeks
 **Priority:** P1 — required for a shippable editor product
 

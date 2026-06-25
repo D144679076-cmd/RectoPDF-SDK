@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>PdfCore.Client</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>pdf-core</Authors>
+    <Description>.NET client for the pdf-core REST API</Description>
+    <PackageTags>pdf;wasm;rust;rest</PackageTags>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

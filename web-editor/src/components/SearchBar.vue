@@ -15,6 +15,7 @@
       dense outlined
       placeholder="Find in document…"
       style="width: 220px"
+      data-testid="search-input"
       @keyup.enter="onEnter"
       @keyup.escape="$emit('close')"
     />

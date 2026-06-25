@@ -1,6 +1,6 @@
 # FE Phase 2 — E2E, Visual Regression & Performance Testing
 
-**Status:** Not started
+**Status:** Complete — 2026-06-23
 **Effort:** ~3–4 weeks
 **Priority:** P1 — required before any public release; catches rendering regressions the Rust unit tests cannot
 

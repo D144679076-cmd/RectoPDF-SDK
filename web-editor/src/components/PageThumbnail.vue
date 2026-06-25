@@ -2,7 +2,13 @@
   <div
     class="thumbnail-item"
     :class="{ active: isActive }"
+    data-testid="thumbnail"
+    :aria-current="isActive ? 'page' : undefined"
+    :aria-label="`Page ${pageIndex + 1}`"
+    role="button"
+    tabindex="0"
     @click="store.setPage(pageIndex)"
+    @keydown.enter="store.setPage(pageIndex)"
   >
     <canvas ref="canvasRef" />
     <span class="thumb-number">{{ pageIndex + 1 }}</span>

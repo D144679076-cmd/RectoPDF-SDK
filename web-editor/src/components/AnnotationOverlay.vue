@@ -31,6 +31,7 @@
         v-if="annot.subtype === 'Highlight'"
         v-for="(r, ri) in annot.rects"
         :key="ri"
+        data-testid="annotation-highlight"
         :x="r.x" :y="r.y" :width="r.w" :height="r.h"
         :fill="annot.fill"
         stroke="none"

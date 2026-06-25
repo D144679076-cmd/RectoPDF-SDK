@@ -61,11 +61,13 @@
             size="sm"
             style="font-size:12px; padding: 6px 16px"
             :disable="!store.doc"
+            data-testid="save-button"
             @click="handleSave"
           />
           <q-btn flat dense round icon="search" size="sm"
             :color="showSearch ? 'red' : 'grey-7'"
             :disable="!store.doc"
+            aria-label="Search document (Ctrl+F)"
             @click="toggleSearch" />
           <input ref="fileInput" type="file" accept=".pdf"
             style="display:none" @change="onFileChange" />
@@ -95,8 +97,14 @@
         </button>
       </div>
 
+      <!-- ── Row 2b: Tab bar (shown when multiple tabs open) ──────────────── -->
+      <TabBar
+        v-if="tabManager.tabs.value.length > 1"
+        @open-new="triggerOpen"
+      />
+
       <!-- ── Row 3: Toolbar ────────────────────────────────────────────────── -->
-      <div class="toolbar-bar">
+      <div class="toolbar-bar" role="toolbar" aria-label="Document tools">
 
         <!-- Hand tool (both modes) -->
         <button class="tool-btn"
@@ -233,11 +241,11 @@
         <q-space />
 
         <!-- Right: Undo / Redo -->
-        <button class="tool-btn-icon" :disabled="!store.canUndo" @click="store.undo()">
+        <button class="tool-btn-icon" :disabled="!store.canUndo" @click="store.undo()" aria-label="Undo">
           <q-icon name="undo" />
           <q-tooltip>Undo (Ctrl+Z)</q-tooltip>
         </button>
-        <button class="tool-btn-icon" :disabled="!store.canRedo" @click="store.redo()">
+        <button class="tool-btn-icon" :disabled="!store.canRedo" @click="store.redo()" aria-label="Redo">
           <q-icon name="redo" />
           <q-tooltip>Redo (Ctrl+Y)</q-tooltip>
         </button>
@@ -247,22 +255,27 @@
         <!-- Zoom controls -->
         <button class="tool-btn-icon"
           :disabled="!store.doc || store.scale <= 0.25"
+          aria-label="Zoom out"
           @click="store.zoomOut()">
           <q-icon name="remove" />
+          <q-tooltip>Zoom out (Ctrl+-)</q-tooltip>
         </button>
-        <span class="zoom-label" @click="resetZoom" style="cursor:pointer">
+        <span class="zoom-label" @click="resetZoom" style="cursor:pointer" title="Reset zoom (Ctrl+0)"
+          role="button" aria-label="Reset zoom">
           {{ Math.round(store.scale * 100) }}%
         </span>
         <button class="tool-btn-icon"
           :disabled="!store.doc || store.scale >= 3.0"
+          aria-label="Zoom in"
           @click="store.zoomIn()">
           <q-icon name="add" />
+          <q-tooltip>Zoom in (Ctrl+=)</q-tooltip>
         </button>
-        <button class="tool-btn-icon" :disabled="!store.doc" @click="fitWidth()">
+        <button class="tool-btn-icon" :disabled="!store.doc" @click="fitWidth()" aria-label="Fit width">
           <q-icon name="swap_horiz" />
           <q-tooltip>Fit width</q-tooltip>
         </button>
-        <button class="tool-btn-icon" :disabled="!store.doc" @click="fitPage()">
+        <button class="tool-btn-icon" :disabled="!store.doc" @click="fitPage()" aria-label="Fit page">
           <q-icon name="crop_free" />
           <q-tooltip>Fit page</q-tooltip>
         </button>
@@ -287,6 +300,7 @@
           <button class="tool-btn"
             :class="{ active: store.tool === 'edit-text' }"
             :disabled="!store.doc"
+            :data-testid="store.tool === 'edit-text' ? 'text-edit-active' : undefined"
             @click="store.setTool(store.tool === 'edit-text' ? 'select' : 'edit-text')">
             <q-icon :name="store.tool === 'edit-text' ? 'edit_off' : 'edit'" />
             {{ store.tool === 'edit-text' ? 'Stop Editing' : 'Edit Text' }}
@@ -315,6 +329,7 @@
             class="tool-btn"
             :class="{ active: store.tool === t.tool }"
             :disabled="!store.doc"
+            :data-testid="t.tool === 'highlight' ? 'tool-highlight' : undefined"
             @click="store.setTool(t.tool as any)">
             <q-icon :name="t.icon" />
             {{ t.label }}
@@ -412,6 +427,7 @@
       <div class="sidebar-icon-strip">
         <q-btn flat round dense icon="view_list" size="sm"
           :color="activePanel === 'pages' && sidebarOpen ? 'red' : 'grey-6'"
+          data-testid="toggle-thumbnails"
           @click="togglePanel('pages')">
           <q-tooltip anchor="center right" self="center left">Pages</q-tooltip>
         </q-btn>
@@ -594,7 +610,7 @@
           @keyup.enter="($event.target as HTMLInputElement).blur()"
           style="width:36px; font-size:11px; text-align:center; color:var(--text-primary); background:transparent; border:1px solid var(--border-color); border-radius:3px; padding:1px 2px"
         />
-        <span class="status-bar-text q-mx-xs">/ {{ store.pageCount }}</span>
+        <span class="status-bar-text q-mx-xs">/ <span data-testid="page-count">{{ store.pageCount }}</span></span>
         <q-btn flat dense round icon="chevron_right" size="xs" color="grey-7"
           :disable="!store.doc || store.currentPage >= store.pageCount - 1"
           @click="store.setPage(store.currentPage + 1)" />
@@ -630,14 +646,17 @@ import OutlinePanel from 'src/components/OutlinePanel.vue'
 import VersionHistoryPanel from 'src/components/VersionHistoryPanel.vue'
 import HistoryMapPanel from 'src/components/HistoryMapPanel.vue'
 import SearchBar from 'src/components/SearchBar.vue'
+import TabBar from 'src/components/TabBar.vue'
 import MetadataDialog from 'src/components/MetadataDialog.vue'
 import LicenseStatusBadge from 'src/components/LicenseStatusBadge.vue'
 import { useVersionControl } from 'src/composables/useVersionControl'
+import { useTabManager } from 'src/composables/useTabManager'
 
 const $q = useQuasar()
 const store = usePdfStore()
 const fileOps = useFileOps()
 const vc = useVersionControl()
+const tabManager = useTabManager()
 
 // ── UI state ──────────────────────────────────────────────────────────────────
 const sidebarOpen   = ref(true)
@@ -698,6 +717,7 @@ function triggerImageInsert() {
 async function handleNewPdf(): Promise<void> {
   vc.clearAll()
   await fileOps.newPdf()
+  tabManager.registerCurrentAsTab()
 }
 
 async function onFileChange(e: Event) {
@@ -705,6 +725,7 @@ async function onFileChange(e: Event) {
   if (file) {
     vc.clearAll()
     await fileOps.openFile(file)
+    tabManager.registerCurrentAsTab()
     ;(e.target as HTMLInputElement).value = ''
   }
 }
@@ -987,12 +1008,15 @@ function onKeyDown(e: KeyboardEvent) {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable) return
 
   if (e.ctrlKey || e.metaKey) {
-    switch (e.key.toLowerCase()) {
+    switch (e.key) {
       case 's': e.preventDefault(); handleSave(); break
       case 'z': e.preventDefault(); store.undo(); break
       case 'y': e.preventDefault(); store.redo(); break
       case 'p': e.preventDefault(); store.printPdf(); break
       case 'f': e.preventDefault(); if (store.doc) showSearch.value = true; break
+      case '=': case '+': e.preventDefault(); if (store.doc) store.zoomIn(); break
+      case '-': e.preventDefault(); if (store.doc) store.zoomOut(); break
+      case '0': e.preventDefault(); if (store.doc) store.setScale(1.0); break
     }
     return
   }

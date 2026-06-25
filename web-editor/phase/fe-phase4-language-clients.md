@@ -1,6 +1,6 @@
 # FE Phase 4 — Python / Java / .NET REST Client Libraries
 
-**Status:** Not started
+**Status:** Complete — 2026-06-24
 **Effort:** ~6–8 weeks
 **Priority:** P2 — enables server-side workflows in any language
 **Depends on:** `phase3-rest-api.md` (the Rust HTTP server must be running and have a stable API)

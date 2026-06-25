@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PDF Render Benchmark</title>
+</head>
+<body>
+<h1>PDF Render Benchmark</h1>
+<p id="status">Loading…</p>
+<canvas id="canvas"></canvas>
+
+<script type="module">
+/**
+ * Benchmarks pdf-core WASM render vs pdfjs-dist for page 0 of a given PDF.
+ * Exposed as window.runBenchmark(pdfUrl) for Playwright perf tests.
+ */
+
+const RUNS = 5;
+
+async function fetchBytes(url) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Failed to fetch ${url}: ${resp.status}`);
+  return new Uint8Array(await resp.arrayBuffer());
+}
+
+async function benchmarkPdfCore(bytes) {
+  const mod = await import('/src/pkg/pdf_core.js');
+  await mod.default();   // init WASM
+
+  const doc = mod.WasmDocument.parse(bytes);
+  const times = [];
+  for (let i = 0; i < RUNS; i++) {
+    const t0 = performance.now();
+    const result = mod.WasmRenderer.render_page(doc, 0, 1.0);
+    result.free();
+    times.push(performance.now() - t0);
+  }
+  doc.free();
+  return times.reduce((a, b) => a + b, 0) / RUNS;
+}
+
+async function benchmarkPdfjs(bytes) {
+  const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/pdf.worker.min.mjs';
+
+  const times = [];
+  for (let i = 0; i < RUNS; i++) {
+    const t0 = performance.now();
+    const loadTask = pdfjs.getDocument({ data: bytes.slice() });
+    const pdfDoc = await loadTask.promise;
+    const pdfPage = await pdfDoc.getPage(1);
+    const vp = pdfPage.getViewport({ scale: 1.0 });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    times.push(performance.now() - t0);
+  }
+  return times.reduce((a, b) => a + b, 0) / RUNS;
+}
+
+async function runBenchmark(pdfUrl) {
+  document.getElementById('status').textContent = `Benchmarking ${pdfUrl}…`;
+  const bytes = await fetchBytes(pdfUrl);
+
+  const [pdfCoreMs, pdfjsMs] = await Promise.all([
+    benchmarkPdfCore(bytes),
+    benchmarkPdfjs(bytes),
+  ]);
+
+  document.getElementById('status').textContent =
+    `pdf-core: ${pdfCoreMs.toFixed(1)}ms  |  PDF.js: ${pdfjsMs.toFixed(1)}ms  (avg of ${RUNS} runs)`;
+
+  return { pdfCoreMs, pdfjsMs };
+}
+
+window.runBenchmark = runBenchmark;
+
+// Auto-run when loaded directly
+runBenchmark('/fixtures/multipage.pdf').catch(err => {
+  document.getElementById('status').textContent = 'Error: ' + err.message;
+  console.error(err);
+});
+</script>
+</body>
+</html>

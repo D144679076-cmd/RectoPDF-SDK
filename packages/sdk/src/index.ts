@@ -10,6 +10,8 @@ export { PdfError, PdfParseError, PdfRenderError, PdfEditError } from './errors'
 export { activateLicense, currentLicenseInfo, currentLicenseTier, isPdfEncrypted, availableFonts, initLogging } from './license';
 
 export { openDocument, openEditor } from './memory';
+export { openRemote } from './remote';
+export type { RemoteOpenOptions } from './remote';
 
 export type {
   PdfMetadata, OutlineItem, TextSpan, Annotation, PageSize,
