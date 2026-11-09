@@ -1,0 +1,171 @@
+# Rank-Improvement Plan — Closing Gaps to Rival Engines
+
+**Date:** 2026-11-09
+**Scope:** Remediation of §3 gaps (§3.1–§3.8) from `docs/competitive-feature-report-2026-11-07.md`
+**Goal:** Move pdf-core from "naive/🟡/❌" per-column standing to ✅/🟡 on the capabilities buyers compare first, without breaking WASM target (R2) or other repo rules.
+
+## Ranking principle
+
+Order by (buyer-visible impact × effort). A gap blocks *parity claims* when rivals have it in every cell. Priority order:
+
+| Rank | Gap | Why first | Effort |
+|---|---|---|---|
+| P0 | Render completeness (§3.1) | Blocks "general viewer" parity; every rival full ✅ | 8–11 wk |
+| P1 | Xref recovery (§3.6) | Tiny effort, unblocks every real corpus; failure is binary | 1–2 wk |
+| P2 | Text extraction (§3.2) | Undercuts RAG/AI market diff using our best-in-class editor story | 4–6 wk |
+| P3 | Encrypt on write | Single `grep = 0` column cell; likely the cheapest full ✅ | 2–3 wk |
+| P4 | PAdES LTV/DSS revocation (§3.4 signatures) | Enterprise/gov signing is the paid tier | 6–9 wk |
+| P5 | Fonts & shaping (§3.4) | rustybuzz lands big win cheap; CMaps are data problem | 4–6 wk |
+| P6 | Interactive annotations + OCG (§3.7) | Visibility features, low parity pain (some rivals 🟡 too) | 3–4 wk |
+| P7 | Ecosystem (§3.8) — converters, barcodes, npm publish | Product surface, not engine core; publish unlocks ranking | 4–8 wk parallel |
+
+## Phase 0 — Groundwork (start immediately, 0.5 wk)
+
+- Build `tests/fixtures/` regression corpus: shaded gradients (types 1/4/5/6/7), Type3 glyph sheets, JPX/JBIG2/CCITT scans, hard/soft-mask pages, blend proofs, Arabic/Hebrew RTB docs, 2-column layouts, rotated text, corrupt-xref PDFs (truncated tail, wrong /Prev, missing objstm). One fixture per planned feature.
+- Goldennapshot harness in `e2e/` for render output (pixel-diff vs MuPDF reference where licensing allows — Artifex AGPL only if we stay AGPL-compliant; else hand-crafted expected images). Decision needed before Phase 1 starts.
+- Add priority matrix to `docs/status-report-*.md` so progress is visible per phase.
+
+**Exit:** fixtures committed, harness green on today's passing set.
+
+## Phase 1 — Render completeness (P0, 8–11 wk)
+
+Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item = one `.doc/` report + tests per R5.
+
+### 1.1 Shading types 1/4/5/6/7 (3–4 wk)
+- **STATUS (2026-11-09): types 1/4/5 DONE** — report `.doc/render-mesh-shading-2026-11-09.md` (in `pdf-editor-rust-core/`). FunctionType 4 PostScript evaluator (`shading/ps.rs`), Gouraud mesh decode+rasterize 4/5 (`shading/mesh.rs`), function-based type 1 (`shading/function_shaded.rs`), `paint_shading` now receives resolved PdfObject (stream-aware). 838 lib tests green, wasm32 green. Remaining: **types 6/7** (Coons/Tensor Bézier patches — hardest single item, isolate as `shading/patch.rs`) and mesh `/Function` override wiring.
+- **Files:** `src/render/shading.rs`, `src/render/shading/{ps,mesh,function_shaded}.rs`, `src/render/tile.rs`.
+- Types 1 (function) requires sh function evaluation already in place for axial — extend to 2-D sampling grid. ✅ done via PostScript calculator.
+- Types 4/5 (free/lattice Gouraud): parse vertex streams, rasterize triangles with barycentric interpolation of colors. ✅ done (pdf.js-mirrored flag machine).
+- Types 6/7 (Coons/Tensor): degree-6 Bézier patch surface, bilinear→bicubic interpolation. hardest single item — do last, isolate as `shading/patch.rs`.
+- Tests: crafted binary streams per type (R5) ✅ for 1/4/5; snapshot render **pending** (harness reference decision open: MuPDF AGPL renders vs hand-crafted images).
+
+### 1.2 Type 3 fonts (1 wk)
+- **Files:** `src/content/interpreter.rs:542`, `src/render/page_renderer.rs`, `src/fonts/`.
+- Implement `d0`/`d1` handling: push Type3 charproc content stream through the interpreter inside a `qs A`-acked sub-context using cached rendered-bitmap-then-composite path (simplest correct route in our current pipeline).
+- Cache rendered glyph bitmaps in `glyph_cache.rs` keyed by `/Name`+font dict.
+
+### 1.3 CCITT fax decode (0.5–1 wk) — pure Rust, do first of the codecs
+- **Files:** `src/parser/filters.rs:24–33`, new `src/parser/ccitt.rs` (<600 LOC, R4).
+- MMR/T.4 2-D coding tables — port of the classic Huffman tables from CCITT spec. Required also by JBIG2 segments later, so build shared `bitreader` util.
+- Tests crafted from spec example codes (R5).
+
+### 1.4 JBIG2 decode (2–3 wk)
+- No mature pure-Rust decoder exists. Options: (a) port jbig2dec segment dispatch (top-most segments: MMIR, halftone skipped in v1), (b) native-only C binding behind `#[cfg(not(wasm32))]` + placeholder-on-wasm. **Recommend (a) partial port** — segment types 4/11/20 pattern + text regions cover most scan corpora; halftone region type 5 deferred with `log::warn!`.
+- /JBIG2Globals sharing across images: handle in image dict resolution (`render/image.rs:34`).
+
+### 1.5 JPX / JPEG2000 (2–3 wk)
+- Pure-Rust JPX decoders are immature; `openjpeg` bindings are C (breaks R2 for wasm). **Plan:** native feature `jpx-openjpeg` (cc crate, `cfg(not(target_arch = "wasm32"))`), wasm keeps gray-passthrough until a pure-Rust decoder (e.g. `jp2` style crate) reaches T.81+n baseline coverage — track candidates, revisit quarterly.
+- Alternative accepted: implement narrow "wavelet-lite" JPX subset (tile parts, 5-3 wavelet, no ROI) — ~1.5 wk, covers most scan blobs; log warn for unsupported codestream features.
+
+### 1.6 Hard mask `/Mask` + soft-mask-under-text (1 wk)
+- **Files:** `src/render/image.rs`, `src/render/canvas.rs`, `src/render/page_renderer.rs` (grep `/Mask` = 0 today).
+- Hard mask: 1-bit stencil composited during image draw (alpha = 1 - sample).
+- Soft-mask: move mask computation ahead of text draw; when graphics state carries SMask and text operator runs, route through same masked-composite path.
+
+### 1.7 Blend modes (0.5–1 wk)
+- **Files:** `src/render/graphics_state.rs:208–222` — implement Luminosity/Color/Hue/Saturation (13 of 17 today are Normal fallback). All RGB<->HSL math per PDF spec Table 7.2.
+- Hard part is not math: is per-op-group band compositing already structured right? Check `tile.rs` — if not, keep per-pixel fallback path and revisit.
+
+**Exit criterion for Phase 1:** every fixture in the Phase-0 render set renders pixel-close to reference; snapshot diffs green; wasm build still passes (`cargo build --target wasm32-unknown-unknown`).
+
+## Phase 2 — Xref recovery (P1, 1–2 wk)
+
+> **Status: COMPLETE — 2026-11-09.** Report: `pdf-editor-rust-core/.doc/xref-recovery-2026-11-09.md`
+
+- **Files:** `src/parser/xref.rs` (no recovery paths today), `src/parser/lexer.rs`, `src/parser/objects.rs`.
+- Algorithm standard across engines, implement scan-rebuild:
+  1. Linear scan for `N 0 obj` markers with alternating greedy offsets (pdf.js style — marker scan at offset ≡ 0 mod some base + concat check).
+  2. Track used/consumed objects, then `trailer` heuristic for /Root if startxref chain broken.
+  3. Conservative: on clean xref, skip recovery entirely; on failure deriving offset map, emit `log::warn!("xref recovery engaged")`.
+- Acceptance: `corrupt_xref_tail.pdf`, `corrupt_startxref.pdf`, `missing_objstm.pdf` fixtures all open and iter pages.
+- Add top-level `PdfError` variant only if needed (R7 offsets already fine).
+
+## Phase 3 — Text extraction (P2, 4–6 wk)
+
+- **Files:** `src/text/extractor.rs` (294 LOC baseline), new submodules to respect R4:
+  - `src/text/bidi.rs` (Unicode UAX#9 via `unicode-bidi` crate, WASM-safe);
+  - `src/text/columns.rs` (gap-driven column split, VL/HL detection);
+  - `src/text/dehyphenate.rs` (soft-hyphen join + EOL hyphen heuristics);
+  - `src/text/rotated.rs` (run-matrix-grouping for 90/180/270).
+- Rotation-aware reads come free if we treat extraction as building a `Line` per baselined glyph sequence already — verify `Layout` type (`text/layout.rs`) carries matrix; extend otherwise.
+- Acceptance: RTL fixture extracts with correct RTL order, 2-col fixture preserves column boundaries, rotated fixture dumps per-orientation runs.
+- Wire all into REST handler + WASM text-extraction API + Python/.NET/Java wrappers (`clients/`).
+
+## Phase 4 — Encrypt on write (P3, 2–3 wk)
+
+- **Files:** new `src/writer/encrypt.rs` (crypto feature already supports RC4/AES decrypt — reuse primitives; new path only).
+- RC4 (legacy), AES-128, AES-256 R6 (already have KDF from decrypt side — reuse from crypto).
+- /Encrypt dict + incremental append support.
+- Salvage existing decrypt plumbing: signer already appends; save_new already rewrites — plumb bytes-through-crypt.
+- Acceptance: fixture round-trip (write encrypted → decrypt with our own reader) + non-Rust sanity (pdf.js or qpdf).
+
+## Phase 5 — PAdES LTV/DSS (P4, 6–9 wk)
+
+- **Files:** extend `src/signatures/{dss.rs, verifier.rs, signer.rs}`; **Files narrow dependency graph:**
+- New deps (all RustCrypto, pure Rust, WASM-safe — R2 green):
+  - `x509-cert`, `der`, `spki` for cert chain parsing;
+  - `x509-ocsp` for OCSP responses;
+  - custom minimal CRL parser (ASN.1 DER already via `der`).
+- Chain validation: path building (cross-cert aware) + key-usage/EKU/hn sane defaults.
+- Revocation: CRL check (remove `verifier.rs:231 skip` line) + OCSP fetch (native http via feature; wasm via fetch binding).
+- DSS writer: write /DSS into catalogue with embedded CRLs/OCSPs, convert signature to LTV-complete.
+- TSA timestamping: RFC 3161 signingTime token on sign side; verify side validates nonce+integrity.
+- PAdES B-LT / B-LTA level target documented; eIDAS mention should wait until chain validation passes an actual trusted-chain test.
+- Acceptance: fixture chain test (sign with intermediate → trust DSS → re-verify revocation still OK after removing cert from trust store).
+
+## Phase 6 — Fonts & shaping (P5, 4–6 wk)
+
+### 6.1 Shaping via rustybuzz (1 wk) — biggest win, cheapest
+- Add `rustybuzz` (pure Rust HarfBuzz port, WASM-safe). Replace direct cmap→glyph per-char pipeline in `render/glyph_cache.rs` / `font_resolver.rs` shaping path for complex scripts.
+- Keep fast-path (simple Latin) unchanged for perf.
+- **Files:** `src/render/glyph_cache.rs`, `src/render/font_resolver.rs`.
+- Corrects Arabic contextual forms, ligatures (fi/fl), bypasses our broken complex-script path.
+
+### 6.2 System-font fallback chain (1 wk)
+- Extend `font_resolver.rs`: on unmatched embedded/standard-14, walk family match → CJK fallback via system font dirs (`#[cfg(not(wasm))]`; wasm uses bundled fonts subset).
+- Add `font-kit`-like discovery (pure Rust) behind native feature.
+
+### 6.3 CJK CMap resources (2–3 wk)
+- Vend minimal Adobe-Japan1/GB1/CNS1/Korea1 `Unicode` CMaps as data assets (check licensing — Adobe CMaps are distributable free; verify terms before commit).
+- Serve from `src/fonts/cmap.rs` loader keyed by CMap name (Δ fonts under `commercial-fonts/` already exist, pattern established).
+- Compress with `.br` embed or split, watch wasm size — gate bundles with `cjk` feature (R3).
+
+## Phase 7 — Interactive annotations + OCG (P6, 3–4 wk)
+
+- OCG: parse `/OCProperties`, filter content streams at interpreter level (`content/interpreter.rs` iterator pre-check), add get/set API + WASM exports.
+- RichMedia/3D/Movie/Sound/Screen: bullet layers — read-only presence + placeholder poster until real 3D/renderable stack chosen (defer to separate plan; partners use this).
+- FileAttachment `files/` browsing: implement `embedded_file_stream` registry + list API (moderate).
+- Link-widget depth: ensure /A GoTo R etc. resolution (already partial).
+
+## Phase 8 — Ecosystem (P7, parallel track, 4–8 wk)
+
+- **npm publish:** publish existing workspace packages (`web-editor/`, `wasm/`) with proper SDK structure + versioning per R10. Unblocks "OSS adoption" rank metric.
+- **Barcode module:** feature-gated `barcode` (pure-Rust crates exist: `rxing` port or `barcodes`; check maintenance + WASM). Scope: Codabar/QR/Code128 render + PDF417 read first.
+- **PDF→HTML/SVG:** build on existing text/geometry primitives; separate plan, post-Phase-3 dependency.
+- **Office ingest:** defer indefinitely — huge, disjoint from core value prop; document as honest ❌.
+
+## Cross-cutting rules (apply to every phase)
+
+- Every phase = multiple `.doc/<scope>-<date>.md` reports (R12) + `cargo fmt --check`, `rtk cargo clippy -- -D warnings`, `rtk cargo test`, `rtk cargo build --target wasm32-unknown-unknown` green.
+- No new dep without WASM-compat check + `Cargo.toml` change triggering full wasm build (R2).
+- Feature flags for every big surface: `jpx`, `jbig2`, `ccitt` (cheap, on by default later), `cjk`, `barcode`, `pades` (R3).
+- Semver: pre-1.0 breaking changes bump minor + CHANGELOG (R10). None of this is breaking — additive types/enums.
+
+## Milestone/ranking checkpoints
+
+| Milestone | Cumulative weeks | Rank improvement delivered |
+|---|---|---|
+| M1 = P1 (xref recovery) | ~2 | open-corpus robustness parity |
+| M2 = P0.1–P0.3 + CCITT (shading 1/4/5 + Type3 + CCITT) | ~6 | render ✅-ish on subset; parity no longer binary-fail |
+| M3 = P3 (encrypt-on-write) | ~9 | one more full ✅ column |
+| M4 = P2 (text extraction) | ~15 | RAG story unblocked; partner-usable |
+| M5 = P0 finished (all render) | ~17 | full "general viewer" parity claim |
+| M6 = P4 (LTV) | ~26 | enterprise signing tier |
+| M7 = P5/P6/P8 rolling | ongoing | font parity, OCG, ecosystem rank signals |
+
+## Open questions (block before starting)
+
+1. **Snapshot harness reference engine** — MuPDF fixtures under AGPL vs hand-crafted expected images. Decide before Phase 1.
+2. **JPX route** — narrow pure-Rust subsetport vs native-only openjpeg vs wait-for-crate. Recommendation documented in 1.5, needs sign-off.
+3. **Commercial CMap licensing** — verify Adobe CMap redistribution terms before vendoring (Phase 6.3).
+4. **crypto deps** — confirm `x509-ocsp`/`rustybuzz` latest versions resolve on our MSRV.
