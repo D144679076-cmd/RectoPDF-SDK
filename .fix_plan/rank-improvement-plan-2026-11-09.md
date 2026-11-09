@@ -37,7 +37,7 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Types 1 (function) requires sh function evaluation already in place for axial — extend to 2-D sampling grid. ✅ done via PostScript calculator.
 - Types 4/5 (free/lattice Gouraud): parse vertex streams, rasterize triangles with barycentric interpolation of colors. ✅ done (pdf.js-mirrored flag machine).
 - Types 6/7 (Coons/Tensor): degree-6 Bézier patch surface, bilinear→bicubic interpolation. hardest single item — do last, isolate as `shading/patch.rs`.
-- Tests: crafted binary streams per type (R5) ✅ for 1/4/5; snapshot render **pending** (harness reference decision open: MuPDF AGPL renders vs hand-crafted images).
+- Tests: crafted binary streams per type (R5) ✅ for 1/4/5; snapshot render ✅ — `tests/snapshot.rs` MuPDF golden-master harness landed (60 ref pages green, thresholds calibrated; run `tests/gen_snapshot_refs.sh` to (re)generate refs).
 
 ### 1.2 Type 3 fonts (1 wk)
 - **Files:** `src/content/interpreter.rs:542`, `src/render/page_renderer.rs`, `src/fonts/`.
@@ -165,7 +165,7 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 
 ## Open questions (block before starting)
 
-1. **Snapshot harness reference engine** — MuPDF fixtures under AGPL vs hand-crafted expected images. Decide before Phase 1.
+1. **Snapshot harness reference engine** — ✅ DECIDED (2026-11-09): MuPDF golden-master (Option A), user sign-off; harness live in `tests/snapshot.rs`. Only rendered images consumed at test time, none committed.
 2. **JPX route** — narrow pure-Rust subsetport vs native-only openjpeg vs wait-for-crate. Recommendation documented in 1.5, needs sign-off.
 3. **Commercial CMap licensing** — verify Adobe CMap redistribution terms before vendoring (Phase 6.3).
 4. **crypto deps** — confirm `x509-ocsp`/`rustybuzz` latest versions resolve on our MSRV.
