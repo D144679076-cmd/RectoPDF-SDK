@@ -40,6 +40,7 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Tests: crafted binary streams per type (R5) ✅ for 1/4/5; snapshot render ✅ — `tests/snapshot.rs` MuPDF golden-master harness landed (60 ref pages green, thresholds calibrated; run `tests/gen_snapshot_refs.sh` to (re)generate refs).
 
 ### 1.2 Type 3 fonts (1 wk)
+- **STATUS (2026-11-09): DONE** — report `.doc/type3-fonts-2026-11-09.md`. Charproc-exec path via `show_text_type3` (glyph CTM = trm ∘ FontMatrix, FontBBox+d1 clips, /Widths advances, depth guard), `fonts/type3.rs` dict parser, `d1` pushes glyph clip, `TextSpan.is_type3` (extractor keeps spans, renderer skips double-draw), fixture `tests/fixtures/type3.pdf` + `gen_type3_fixture.py`. Snapshot parity: mean Δ 0.42 / 0.17% divergent vs MuPDF. 845 tests green. Follow-ups: charproc nested-text state subset, editing-model glyph mapping.
 - **Files:** `src/content/interpreter.rs:542`, `src/render/page_renderer.rs`, `src/fonts/`.
 - Implement `d0`/`d1` handling: push Type3 charproc content stream through the interpreter inside a `qs A`-acked sub-context using cached rendered-bitmap-then-composite path (simplest correct route in our current pipeline).
 - Cache rendered glyph bitmaps in `glyph_cache.rs` keyed by `/Name`+font dict.
