@@ -45,10 +45,9 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Implement `d0`/`d1` handling: push Type3 charproc content stream through the interpreter inside a `qs A`-acked sub-context using cached rendered-bitmap-then-composite path (simplest correct route in our current pipeline).
 - Cache rendered glyph bitmaps in `glyph_cache.rs` keyed by `/Name`+font dict.
 
-### 1.3 CCITT fax decode (0.5–1 wk) — pure Rust, do first of the codecs
-- **Files:** `src/parser/filters.rs:24–33`, new `src/parser/ccitt.rs` (<600 LOC, R4).
-- MMR/T.4 2-D coding tables — port of the classic Huffman tables from CCITT spec. Required also by JBIG2 segments later, so build shared `bitreader` util.
-- Tests crafted from spec example codes (R5).
+### 1.3 CCITT fax decode (0.5–1 wk) — pure Rust, do first of the codecs — ✅ DONE 2026-11-10
+- **Files:** `src/parser/ccitt.rs` + `src/parser/ccitt_tables.rs` (new), `src/parser/objects.rs` decode/decode_with_doc wiring, `tests/ccitt-reference.js` + generator scripts.
+- Port of pdf.js v3.11.174 `ccitt.js` (K=0 / K>0 / K<0, EOL, byte-align, BlackIs1, EOFB, RTC). Node-validated test vectors; report `.doc/ccitt-decode-2026-11-10.md`. Note: shared `bitreader` util deferred — folded into the decoder for now, extract when JBIG2 (1.4) needs it.
 
 ### 1.4 JBIG2 decode (2–3 wk)
 - No mature pure-Rust decoder exists. Options: (a) port jbig2dec segment dispatch (top-most segments: MMIR, halftone skipped in v1), (b) native-only C binding behind `#[cfg(not(wasm32))]` + placeholder-on-wasm. **Recommend (a) partial port** — segment types 4/11/20 pattern + text regions cover most scan corpora; halftone region type 5 deferred with `log::warn!`.
