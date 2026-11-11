@@ -58,10 +58,11 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Alternative accepted: implement narrow "wavelet-lite" JPX subset (tile parts, 5-3 wavelet, no ROI) — ~1.5 wk, covers most scan blobs; log warn for unsupported codestream features.
 - **Implemented as wavelet-lite subset** (`src/parser/jpx/`, 8 files): 5-3 reversible only, no ROI/9-7/precincts; MQ arithmetic decoder ported from OpenJPEG 1.5.2 `mqc.c` (validated decision-exact vs compiled C harness), tag trees, T1, T2 packet parser, tile DWT. Pixel-exact vs OpenJPEG 2.5.4 (glymur) on 7 fixtures incl. RGB/MCT + multi-tile (`tests/jpx_parity.rs`). Wired into `render/image.rs` `JPXDecode` → RGBA. See `pdf-editor-rust-core/.doc/jpx-decode-2026-11-11.md`.
 
-### 1.6 Hard mask `/Mask` + soft-mask-under-text (1 wk)
+### 1.6 Hard mask `/Mask` + soft-mask-under-text — **DONE** (2026-11-11)
 - **Files:** `src/render/image.rs`, `src/render/canvas.rs`, `src/render/page_renderer.rs` (grep `/Mask` = 0 today).
 - Hard mask: 1-bit stencil composited during image draw (alpha = 1 - sample).
 - Soft-mask: move mask computation ahead of text draw; when graphics state carries SMask and text operator runs, route through same masked-composite path.
+- **Implemented:** stencil-stream + chroma-key-array hard masks (`decode_hard_mask`/`decode_chroma_key` in image.rs, wired into `draw_image_xobject` with encrypted-stream decrypt + dimension rescale); text spans now route through the soft-mask temp-canvas composite (Phase-3 gap closed). 11 new unit tests, 508 lib total; snapshot suite clean. See `pdf-editor-rust-core/.doc/hard-soft-masks-2026-11-11.md`.
 
 ### 1.7 Blend modes (0.5–1 wk)
 - **Files:** `src/render/graphics_state.rs:208–222` — implement Luminosity/Color/Hue/Saturation (13 of 17 today are Normal fallback). All RGB<->HSL math per PDF spec Table 7.2.
