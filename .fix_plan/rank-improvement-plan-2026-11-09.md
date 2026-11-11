@@ -64,9 +64,10 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Soft-mask: move mask computation ahead of text draw; when graphics state carries SMask and text operator runs, route through same masked-composite path.
 - **Implemented:** stencil-stream + chroma-key-array hard masks (`decode_hard_mask`/`decode_chroma_key` in image.rs, wired into `draw_image_xobject` with encrypted-stream decrypt + dimension rescale); text spans now route through the soft-mask temp-canvas composite (Phase-3 gap closed). 11 new unit tests, 508 lib total; snapshot suite clean. See `pdf-editor-rust-core/.doc/hard-soft-masks-2026-11-11.md`.
 
-### 1.7 Blend modes (0.5–1 wk)
+### 1.7 Blend modes — **DONE** (2026-11-11)
 - **Files:** `src/render/graphics_state.rs:208–222` — implement Luminosity/Color/Hue/Saturation (13 of 17 today are Normal fallback). All RGB<->HSL math per PDF spec Table 7.2.
 - Hard part is not math: is per-op-group band compositing already structured right? Check `tile.rs` — if not, keep per-pixel fallback path and revisit.
+- **Implemented:** all 17 modes — 4 non-separable variants added to enum+parser; 6 separable modes that silently fell back to Normal (ColorDodge/ColorBurn/HardLight/SoftLight/Difference/Exclusion) now implement spec §11.3.5 math. `tile.rs` has no band compositing (all blending funnels through `composite_over`) → per-pixel path kept, no restructure needed. 13 new tests, 521 lib total. See `pdf-editor-rust-core/.doc/blend-modes-2026-11-11.md`.
 
 **Exit criterion for Phase 1:** every fixture in the Phase-0 render set renders pixel-close to reference; snapshot diffs green; wasm build still passes (`cargo build --target wasm32-unknown-unknown`).
 
