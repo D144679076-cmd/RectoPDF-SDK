@@ -53,9 +53,10 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - **STATUS (2026-11-11): DONE (full pdf.js port, exceeded plan scope)** — report `.doc/jbig2-decode-2026-11-11.md` (in `pdf-editor-rust-core/`). Ported pdf.js v3.11.174 `jbig2.js`: symbol dict (0), text regions (4/6/7), generic regions (36/38/39, MMR + arithmetic), refinement, pattern dict (16), halftone regions (20/22/23 incl. Annex C gray planes), custom Huffman tables (53), page info (48). `/JBIG2Globals` sharing wired in `PdfStream::decode_with_doc` (objects.rs). 7 node-validated parity fixtures (fixture generator `tests/gen_jbig2_fixtures.py` validates every stream against the real pdf.js decoder under node); 363 lib tests green, wasm32 green, clippy clean. Halftone skip / non-OR operator / refinement+Huffman / refinement LTP rejected as `PdfError`.
 - /JBIG2Globals sharing across images: handle in image dict resolution (`render/image.rs:34`).
 
-### 1.5 JPX / JPEG2000 (2–3 wk)
+### 1.5 JPX / JPEG2000 — **DONE** (2026-11-11)
 - Pure-Rust JPX decoders are immature; `openjpeg` bindings are C (breaks R2 for wasm). **Plan:** native feature `jpx-openjpeg` (cc crate, `cfg(not(target_arch = "wasm32"))`), wasm keeps gray-passthrough until a pure-Rust decoder (e.g. `jp2` style crate) reaches T.81+n baseline coverage — track candidates, revisit quarterly.
 - Alternative accepted: implement narrow "wavelet-lite" JPX subset (tile parts, 5-3 wavelet, no ROI) — ~1.5 wk, covers most scan blobs; log warn for unsupported codestream features.
+- **Implemented as wavelet-lite subset** (`src/parser/jpx/`, 8 files): 5-3 reversible only, no ROI/9-7/precincts; MQ arithmetic decoder ported from OpenJPEG 1.5.2 `mqc.c` (validated decision-exact vs compiled C harness), tag trees, T1, T2 packet parser, tile DWT. Pixel-exact vs OpenJPEG 2.5.4 (glymur) on 7 fixtures incl. RGB/MCT + multi-tile (`tests/jpx_parity.rs`). Wired into `render/image.rs` `JPXDecode` → RGBA. See `pdf-editor-rust-core/.doc/jpx-decode-2026-11-11.md`.
 
 ### 1.6 Hard mask `/Mask` + soft-mask-under-text (1 wk)
 - **Files:** `src/render/image.rs`, `src/render/canvas.rs`, `src/render/page_renderer.rs` (grep `/Mask` = 0 today).
