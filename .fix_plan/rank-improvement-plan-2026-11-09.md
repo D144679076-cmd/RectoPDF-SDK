@@ -50,7 +50,7 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Port of pdf.js v3.11.174 `ccitt.js` (K=0 / K>0 / K<0, EOL, byte-align, BlackIs1, EOFB, RTC). Node-validated test vectors; report `.doc/ccitt-decode-2026-11-10.md`. Note: shared `bitreader` util deferred — folded into the decoder for now, extract when JBIG2 (1.4) needs it.
 
 ### 1.4 JBIG2 decode (2–3 wk)
-- No mature pure-Rust decoder exists. Options: (a) port jbig2dec segment dispatch (top-most segments: MMIR, halftone skipped in v1), (b) native-only C binding behind `#[cfg(not(wasm32))]` + placeholder-on-wasm. **Recommend (a) partial port** — segment types 4/11/20 pattern + text regions cover most scan corpora; halftone region type 5 deferred with `log::warn!`.
+- **STATUS (2026-11-11): DONE (full pdf.js port, exceeded plan scope)** — report `.doc/jbig2-decode-2026-11-11.md` (in `pdf-editor-rust-core/`). Ported pdf.js v3.11.174 `jbig2.js`: symbol dict (0), text regions (4/6/7), generic regions (36/38/39, MMR + arithmetic), refinement, pattern dict (16), halftone regions (20/22/23 incl. Annex C gray planes), custom Huffman tables (53), page info (48). `/JBIG2Globals` sharing wired in `PdfStream::decode_with_doc` (objects.rs). 7 node-validated parity fixtures (fixture generator `tests/gen_jbig2_fixtures.py` validates every stream against the real pdf.js decoder under node); 363 lib tests green, wasm32 green, clippy clean. Halftone skip / non-OR operator / refinement+Huffman / refinement LTP rejected as `PdfError`.
 - /JBIG2Globals sharing across images: handle in image dict resolution (`render/image.rs:34`).
 
 ### 1.5 JPX / JPEG2000 (2–3 wk)
