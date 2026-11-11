@@ -83,16 +83,16 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Acceptance: `corrupt_xref_tail.pdf`, `corrupt_startxref.pdf`, `missing_objstm.pdf` fixtures all open and iter pages.
 - Add top-level `PdfError` variant only if needed (R7 offsets already fine).
 
-## Phase 3 — Text extraction (P2, 4–6 wk)
+## Phase 3 — Text extraction (P2, 4–6 wk) — **IN PROGRESS** (core modules 2026-11-11, report: `pdf-editor-rust-core/.doc/text-extraction-core-2026-11-11.md`)
 
 - **Files:** `src/text/extractor.rs` (294 LOC baseline), new submodules to respect R4:
-  - `src/text/bidi.rs` (Unicode UAX#9 via `unicode-bidi` crate, WASM-safe);
-  - `src/text/columns.rs` (gap-driven column split, VL/HL detection);
-  - `src/text/dehyphenate.rs` (soft-hyphen join + EOL hyphen heuristics);
-  - `src/text/rotated.rs` (run-matrix-grouping for 90/180/270).
+  - `src/text/bidi.rs` (Unicode UAX#9 via `unicode-bidi` crate, WASM-safe); ✅ DONE
+  - `src/text/columns.rs` (gap-driven column split, VL/HL detection); ✅ DONE (word-based gutter detection)
+  - `src/text/dehyphenate.rs` (soft-hyphen join + EOL hyphen heuristics); ✅ DONE
+  - `src/text/rotated.rs` (run-matrix-grouping for 90/180/270). ✅ DONE
 - Rotation-aware reads come free if we treat extraction as building a `Line` per baselined glyph sequence already — verify `Layout` type (`text/layout.rs`) carries matrix; extend otherwise.
-- Acceptance: RTL fixture extracts with correct RTL order, 2-col fixture preserves column boundaries, rotated fixture dumps per-orientation runs.
-- Wire all into REST handler + WASM text-extraction API + Python/.NET/Java wrappers (`clients/`).
+- Acceptance: RTL fixture extracts with correct RTL order, 2-col fixture preserves column boundaries, rotated fixture dumps per-orientation runs. ⏳ fixtures pending
+- Wire all into REST handler + WASM text-extraction API + Python/.NET/Java wrappers (`clients/`). ⏳ new APIs not yet exposed (existing `extract_text` unchanged)
 
 ## Phase 4 — Encrypt on write (P3, 2–3 wk)
 
