@@ -50,7 +50,7 @@ Enable only what you need — each flag adds WASM binary size.
 
 | Flag | What it adds | Dependencies |
 |------|-------------|-------------|
-| *(none)* | Parser, document structure, text extraction | nom, thiserror, flate2, weezl |
+| *(none)* | Parser, document structure, text extraction | nom, thiserror, flate2, weezl, unicode-bidi |
 | `render` | Page rasterizer (RGB pixel output) | fontdue, tiny-skia |
 | `writer` | Incremental PDF writer, merge, redact, extract pages | — |
 | `forms` | AcroForm read/fill, FDF/XFDF import+export | implies `writer` |
@@ -163,20 +163,66 @@ for item in &outline {
 ### `text` — Text extraction + search
 
 ```rust
-use pdf_core::text::{extract_text_from_page, search_document};
+use pdf_core::document::catalog::Catalog;
+use pdf_core::document::page::Page;
+use pdf_core::text::TextExtractor;
 
-// Extract text from page 0
-let spans = extract_text_from_page(&doc, 0)?;
-for span in &spans {
-    println!("{} at ({:.1}, {:.1})", span.text, span.x, span.y);
-}
+let catalog = Catalog::from_document(&doc)?;
+let page_dict = catalog.get_page_dict(&doc, 0)?;
+let page = Page::from_dict(&doc, &page_dict)?;
 
-// Full-document search
-let results = search_document(&doc, "invoice", /*case_sensitive=*/false)?;
-for r in &results {
-    println!("Page {} bbox {:?}", r.page_index, r.rect);
+let extractor = TextExtractor::extract_from_page(&doc, &page)?;
+
+// Plain text — words flow left-to-right / top-to-bottom per baseline
+let text = extractor.plain_text();
+
+// Column-aware reading order (Phase 3): `min_gap` is the minimum gutter
+// width in user-space units that counts as a column separator (a good
+// default is twice the body font size, e.g. 24.0 for 12 pt text).
+let columns = extractor.plain_text_columns(24.0);
+
+// Hyphen repair (Phase 3): joins line-end hyphenated words, strips soft hyphens
+let dehyphenated = extractor.plain_text_dehyphenated();
+
+// Structure: words, lines, per-column word lists
+let words = extractor.words();
+let lines = extractor.into_lines();
+let columns = extractor.into_columns(24.0);
+
+// Rotated runs (Phase 3): Vec<(orientation_degrees, lines)>
+// 0° text is excluded; skewed runs are bucketed as OTHER.
+let rotated = extractor.rotated_lines();
+for (deg, lines) in &rotated {
+    println!("{deg}°: {}", lines.len());
 }
 ```
+
+RTL text emitted in *visual* order (the common case) is recovered to logical
+order via Unicode UAX #9 (`text::bidi`, `unicode-bidi` crate, WASM-safe).
+
+```rust
+// Full-document search (Pro-tier licensed under the `crypto` feature)
+use pdf_core::text::search_document;
+
+let results = search_document(&doc, "invoice", /*case_sensitive=*/false)?;
+for r in &results {
+    println!("Page {} {:?} — {:?}", r.page_index, r.bounds, r.text);
+}
+```
+
+`SearchResult` carries `page_index`, `text`, and `bounds: [f64; 4]`
+(user-space `[x1, y1, x2, y2]`, origin bottom-left). Regex search is
+available as `search_document_regex` / `search_page_regex`.
+
+The same extraction modes are exposed on the API surfaces:
+
+| Surface | Calls |
+|---|---|
+| WASM | `extract_text`, `extract_text_columns(page, minGap)`, `extract_text_dehyphenated(page)` |
+| REST | `POST /api/v1/extract-text?mode=plain\|columns\|dehyphenated&min_gap=` |
+| Python | `client.extract_text(pdf, page, mode=..., min_gap=...)` |
+| Java | `client.extractText(pdf)` / `extractText(pdf, page)` / `extractText(pdf, mode, minGap)` |
+| .NET | `client.ExtractTextAsync(pdf)` / `(pdf, page)` / `(pdf, mode, minGap)` |
 
 ---
 
@@ -216,19 +262,31 @@ std::fs::write("output.pdf", &new_bytes)?;
 ### `render` — Page rasterizer (requires `render` feature)
 
 ```rust
-use pdf_core::render::Renderer;
-
-let mut renderer = Renderer::new(&doc)?;
+use pdf_core::render::render_page_rgba;
 
 // Render page 0 at 2× scale (144 DPI)
-let bitmap = renderer.render_page(0, 2.0)?;
-// bitmap.width, bitmap.height, bitmap.pixels: Vec<u8> RGBA
+let (width, height, rgba) = render_page_rgba(&doc, 0, 2.0)?;
+// rgba: width × height × 4 bytes, RGBA (1 byte per channel, origin top-left)
 
 // Save as PNG (native only)
-image::save_buffer("page0.png",
-    &bitmap.pixels, bitmap.width, bitmap.height,
-    image::ColorType::Rgba8)?;
+image::save_buffer("page0.png", &rgba, width, height, image::ColorType::Rgba8)?;
 ```
+
+There is no `Renderer` struct — the rasterizer exposes free functions in
+`pdf_core::render`:
+
+| Function | Notes |
+|---|---|
+| `render_page_rgba(&doc, page_index, scale)` | Returns `(width, height, RGBA bytes)` — the simple entry point |
+| `render_page(&doc, &page, scale)` | Returns a `PixmapBuffer` (page already loaded) |
+| `render_tile_*` / `render_page_with_*` | Cache-aware and custom-resolver variants for incremental/tile use |
+
+Rendering covers all 17 blend modes (ISO 32000-1 §11.3.5, incl. the four
+non-separable HSL modes), shadings 1–7 (function/axial/radial + free-form,
+lattice-form, Coons and tensor mesh patches with `/Function` override),
+image decodes DCT/CCITT/JBIG2/JPX (JPEG 2000 wavelet-lite subset), hard
+`/Mask` (stencil + chroma-key) and ExtGState soft masks — including soft
+masks applied under text.
 
 ---
 
