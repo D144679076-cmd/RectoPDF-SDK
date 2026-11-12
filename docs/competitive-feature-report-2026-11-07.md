@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-07
 **Scope:** Feature-level comparison of the `pdf-core` engine (`pdf-editor-rust-core`, 53,131 LOC, 119 files) against rival PDF libraries and SDKs.
-**Method:** Engine claims verified against source code (file:line evidence from audit of 2026-11-07, session `ses_e4a5fdee5ffevNcGMyUkUyW8i2`). Rival capabilities from public vendor documentation and the in-repo market report (`pdf-editor-rust-core/.doc/market-product-report-2026-06-05.md`), updated to knowledge current as of late 2025. ⚠️ = needs live verification (web search unavailable at audit time).
+**Method:** Engine claims verified against source code (file:line evidence from audit of 2026-11-07, session `ses_e4a5fdee5ffevNcGMyUkUyW8i2`; §3 and §6 re-verified against source 2026-11-12). Rival capabilities from public vendor documentation and the in-repo market report (`pdf-editor-rust-core/.doc/market-product-report-2026-06-05.md`), updated to knowledge current as of late 2025. ⚠️ = needs live verification (web search unavailable at audit time).
 
 **Rivals compared:** MuPDF (Artifex), PDFium (Chrome), pdf.js (Mozilla), Apryse (PDFTron), Nutrient (PSPDFKit), Foxit SDK, iText 7/9, ONLYOFFICE PdfFile (the C++ original this crate rebuilds), pdf-lib / pdfium-render (Rust/JS niches).
 
@@ -78,46 +78,42 @@ Zero unsafe-C surface (all `unsafe` blocks commented per R8). Rivals carry decad
 
 ## 3. Where We Are WORSE (ranked by impact)
 
-### 3.1 Rendering completeness — the biggest technical gap
-| Missing vs rivals | Evidence | Who has it |
-|---|---|---|
-| Shading types 1 (function), 4 (free triangle), 5 (lattice gouraud), 6 (coons), 7 (tensor) — only axial (2) and radial (3) | `render/shading.rs:203,276` errors out | all major engines |
-| Type 3 fonts — glyf streams ignored in rendering | `interpreter.rs:542` `Type3Width => {}` | all |
-| JPX (JPEG2000) / JBIG2 / CCITT decode — passthrough → gray placeholder | `parser/filters.rs:24–33`, `render/image.rs:34` | all (JPX/JBIG2 libraries exist in Rust ecosystem, e.g. jbig2dec ports pending) |
-| Hard mask (`/Mask`) | 0 hits in `page_renderer.rs` | all |
-| Luminosity/Color/Hue/Saturation blend modes fall back to Normal | `graphics_state.rs:208–222` (13 of 17 modes) | all |
-| Text under soft-mask rendered unmasked | soft-masks doc "Known Limitation" | all |
+> **Re-verified 2026-11-12.** The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). The ranking below reflects the remaining gaps, re-verified against source on 2026-11-12. §1 matrix rows for these capabilities are now stale — re-check before quoting.
 
-**Net:** fine-line/fancy-gradient scans and legacy scanned blobs render wrong or blank. This alone blocks "general viewer" parity claims.
+### 3.1 Digital signatures — enterprise depth (months behind norm)
+Sign + verify exist; PDF 2.0 DSS is **read-only** (parse/expose of `/Certs` `/OCSPs` `/CRLs` `/VRI` envelopes, `signatures/dss.rs` — cryptographic validation explicitly out of scope per plan §7). Still missing vs rivals:
+- No OCSP/CRL **cryptographic validation** — the CMS verifier still skips `[1]` CRL context tags (`verifier.rs:231`).
+- No RFC 3161 TSA timestamping at sign time, no LTV **embed-on-sign** (DSS write), no cert-chain validation, no PAdES-B/-T/-LT/-LTA profiles.
+- iText/Apryse/Nutrient ship eIDAS-grade PAdES. For enterprise/government signing we remain below commercial bar — though no longer "toy grade" (sign, verify, CMS, incremental save, DSS read all real).
 
-### 3.2 Text extraction — far below MuPDF/pdf.js for real-world text
-Pure sort-by-position clustering; **no BiDi/RTL, no hyphen handling, no column detection, no rotation-aware extraction, no dehyphenation** (`text/extractor.rs` is 294 lines vs MuPDF's stext device years of work). Bad consequences: broken extraction of Arabic/Hebrew docs, 2-column layouts, rotated scans — precisely the content RAG pipelines (an intended market per §4.2 of market report) need most. **The AI-pipeline differentiator is currently undercut by this.**
+### 3.2 Fonts: shaping + CJK (last big rendering-fidelity gap)
+- TrueType/CFF/Type1/Type3 parse fine and fontdue rasterizes, but there is **no HarfBuzz-class glyph shaping** — complex scripts, contextual Arabic shaping, Indic reordering, and GSUB/GPOS-driven ligatures are broken in *rendering* (ligature knowledge exists only in encoding/cmap decode tables, `fonts/encoding.rs:1185`, not in shaping). MuPDF/PDFium embed full shaping stacks.
+- No official Adobe-Japan1/GB1/CNS1/Korea1 CMaps in-repo (`grep Adobe-Japan src/fonts/` = 0); CJK works only via document-embedded ToUnicode/Identity CMaps. MuPDF/PDFium bundle CMap resources.
+- Mitigated since audit: the Standard-14 story is now a **three-tier font resolution** (embedded → runtime-registered host font → bundled open-source substitutes, `render/font_resolver.rs`, `.doc/core-fonts-fallback-report.md`) — Standard-14 renders correctly, which the audit-era "fallback only" claim understated. No native system-font chain, however.
 
-### 3.3 Digital signatures — months behind norm
-Sign + verify exist, but no LTV, no DSS, no timestamp authority, no CRL/OCSP revocation, no cert-chain validation (CRLs skipped, `verifier.rs:231`). iText/Apryse/Nutrient ship eIDAS-grade PAdES. For enterprise/government signing use cases we are "toy grade" today.
+### 3.3 Standards & compliance depth
+- **No tagged-PDF writer / PDF/UA generation** (`grep StructTreeRoot src/writer/` = 0) — reader exists (`document/structure.rs`); every major rival ships UA output.
+- **PDF/A conversion font-embedding is still a stub** (`compliance/pdfa.rs:517`, verified 2026-11-12) — auto-embedding during conversion can't fully close PDF/A-1b/2b/3b without it.
+- No linearization on write (MuPDF removed it too in 2025 — partly defensible).
+- PDF 2.0 feature set largely shipped (version model, Unicode R6 passwords, AF read+write, DSS read, `/PDF-2.0` writer opt-in) but OCSP/CRL validation deferred (`.doc/pdf2-support-plan-2026-11-07.md`) — overlaps §3.1.
 
-### 3.4 Fonts & CJK
-- TrueType/CFF/Type1 parse fine; fontdue is rasterization-only — **no HarfBuzz-class glyph shaping** (complex scripts, ligatures, contextual Arabic shaping broken in rendering).
-- No Adobe-Japan/GB/CNS official CMaps; CJK only works via preinstalled ToUnicode/identity CMaps (`grep Adobe-Japan src/fonts/`= 0). MuPDF/PDFium embed CMap resources.
-- Standard-14 fallback only; no system-font fallback chain.
+### 3.4 Codec fidelity — decoders exist, fidelity is partial
+The passthrough-to-gray problem is fixed, but the decoders are subsets of what rivals run:
+- **JPX is "wavelet-lite"**: 5-3 reversible wavelet only — the 9-7 irreversible (lossy) wavelet is **rejected at QCD/COD markers**; no ROI, no precinct partitions (`parser/jpx/mod.rs` scope notes). Lossy JPEG2000 scans (the common case in real corpora) still fall back to placeholder.
+- **JBIG2 is a partial pdf.js port** (`b132ea2`) — segment coverage narrower than jbig2dec/PDFium.
+- CCITT (T.4/T.6) shipped complete (`9f214d3`).
 
-### 3.5 Standards & compliance
-- PDF 2.0 feature set supported as of 2026-11 (was: documented defer) — version model, Unicode R6 passwords, Associated Files read+write, DSS/LTV read, writer `/PDF-2.0` opt-in; OCSP/CRL cryptographic validation remains deferred (`.doc/pdf2-support-plan-2026-11-07.md`).
-- No tagged-PDF **writer** / PDF/UA output (reader only).
-- PDF/A conversion font-embedding is a stub (`compliance/pdfa.rs:517`).
-- No linearization on write (MuPDF also removed this, so partly defensible).
-- Encryption on **write** entirely absent — cannot produce password-protected output at all.
+### 3.5 Interactive/edge annotations & OCG
+- **OCG / optional-content layers: still absent** (0 engine hits on 2026-11-12; only a doc-comment mention in `compliance/pdfa.rs:67`). A viewer parity checkbox every major engine ships.
+- No 3D/RichMedia/Movie/Sound/Screen annotation handling, no file-attachment stream management (FileAttachment annotation type exists; its embedded-file filesystem browsing doesn't).
 
-### 3.6 Input robustness
-No xref recovery/rebuild heuristics (Phase K not implemented). Corrupt/truncated xref = total parse failure. pdf.js/MuPDF reconstruct indexes from scanned file bodies in these situations; every real-world corpus hits broken files regularly.
-
-### 3.7 Interactive/edge annotations
-No OCG layers, no 3D/RichMedia/Movie/Sound/Screen annotation handling, no Link-widget depth, no file-attachment file-system browsing (FileAttachment annotation exists but attachment streams aren't managed).
-
-### 3.8 Ecosystem maturity
-- No PDF→HTML/SVG converters, no Office ingest (MuPDF now reads EPUB/XPS/Office via custom pipeline; Apryse/Nutrient/Foxit convert Office properly).
+### 3.6 Ecosystem maturity
+- Client packages exist (pdf-react, pdf-vue, pdf-ui-core, sdk, viewer in `packages/`; Python/.NET/Java REST wrappers in `clients/`) but **nothing is published** to npm/crates.io/PyPI — all workspace-local.
 - No barcode module (Apryse/Foxit ship it).
-- No official client SDKs on npm registry yet (all packages are workspace-local; nothing published).
+- No PDF→HTML/SVG converters, no Office/EPUB/XPS ingest (MuPDF reads EPUB/XPS/Office; Apryse/Nutrient/Foxit convert Office properly).
+
+### 3.7 Unverified rival-side claims (carry-over ⚠️)
+Bundle sizes (MuPDF ~4–10 MB, PDFium ~2–6 MB) and the March 2026 Apryse "leaner WASM" note remain unverified — web search unavailable at both audit passes. Do not quote publicly until benchmarked.
 
 ---
 
@@ -148,25 +144,25 @@ The June market report is good strategy but stale/mixed correctness on features:
 
 **Answer: what are we better/worse at?**
 
-- **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline.
-- **Worse:** rendering completeness (shading/codecs/Type3/OCG/hard-mask), text extraction intelligence (BiDi/columns/reading order), signature enterprise features (LTV/PAdES/revocation), CJK/shaping, PDF standards depth (2.0, PDF/UA writer, encryption-on-write, PDF/A auto-embed), corrupted-file recovery, published ecosystem artifacts.
+- **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline — **plus, as of 2026-11-12: full shading (types 1–7), Type3 fonts, CCITT/JBIG2/JPX decode, hard/soft masks, all 17 blend modes, BiDi/columns/rotated/dehyphenated extraction, xref recovery, and encryption-on-write with `save_new` re-encryption.**
+- **Worse:** signature enterprise depth (LTV embed-on-sign, TSA, OCSP/CRL validation, PAdES), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), OCG layers, JPX/JBIG2 fidelity (subsets), published ecosystem artifacts.
 
-**Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first):**
+**Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first) — re-ranked 2026-11-12 after the render/extraction/encryption sprint closed the original ranks 1–3, 5, 6:**
 
 | Rank | Work item | Rationale |
 |---|---|---|
-| 1 | Text extraction upgrade: BiDi + columns + reading order (layout analysis) | Directly unlocks the AI/RAG market gap §4.2 of market report — that segment cares about extraction, not rendering. |
-| 2 | Rendering compliance sprint: shading 1/4/5/6/7 + Type3 + hard-mask + blend-mode completion | Removes the #1 reason a viewer can't be sold; pure-engine work, no external deps. |
-| 3 | JPX/JBIG2/CCITT decoders (pure-Rust ports) | Scanned PDFs are a huge fraction of real corpora; currently they render gray. |
-| 4 | LTV/DSS/TSA on signatures | Unblocks Enterprise tier revenue story; gate behind `signatures` feature. |
-| 5 | `save_new` re-encryption + encryption-on-write | Data-integrity + closes a basic capability gap rivals all have. |
-| 6 | Xref recovery heuristics | Single biggest parser robustness win for real-world corpora. |
-| 7 | HarfBuzz-class shaping or a shaping-herb via WASM | Late — Arabic/CIndic rendering fidelity; expensive but needed to claim CJK/complex-script support. |
+| 1 | LTV embed-on-sign + RFC 3161 TSA + OCSP/CRL validation (chain validation) | Top remaining enterprise gap (§3.1); unblocks Enterprise tier + eIDAS/government story; gate behind `signatures` feature. |
+| 2 | HarfBuzz-class shaping + official Adobe CJK CMaps | Last big rendering-fidelity gap (§3.2); Arabic/CIndic/CJK fidelity needed to claim complex-script support. |
+| 3 | Tagged-PDF **writer** / PDF/UA output + finish PDF/A font-embed (un-stub `pdfa.rs:517`) | Compliance market; every major rival ships UA. |
+| 4 | JPX 9-7 (irreversible) wavelet + JBIG2 completeness | Lossy JPEG2000 scans still placeholder (§3.4); scanned-corpus coverage. |
+| 5 | OCG / optional-content layers | Viewer-parity checkbox (§3.5); pure-engine work. |
+| 6 | Publish npm/crates.io/PyPI artifacts from existing packages | Distribution (§3.6) — packages exist, just unlisted. |
+| 7 | WASM bundle-size benchmark vs rivals | Closes the ⚠️ marketing-claim gap (§2.1, §3.7). |
 
 ---
 
 ## Appendix — Confidence notes
 
-- Engine-side claims: high confidence (file:line verified on 2026-11-07).
+- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`). §1 matrix predates the 2026-11-09→12 sprint — several rows now stale.
 - Rival-side claims: medium confidence — web search was unavailable (HTTP 402), so rival feature tables rely on vendor docs through late-2025 and the in-repo market report; items marked ⚠️ (bundle sizes, Apryse WASM improvements announced March 2026) need fresh verification before quoting publicly.
 - MuPDF homepage fetch (2026-11-07) confirms: sign, redact, compress, merge, split, annotation, parse, render, convert-to-SVG/PNG/listed formats, EPUB/XPS/SVG/Office ingest — i.e., our claims about their breadth hold for features listed publicly.
