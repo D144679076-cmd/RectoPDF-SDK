@@ -83,16 +83,15 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Acceptance: `corrupt_xref_tail.pdf`, `corrupt_startxref.pdf`, `missing_objstm.pdf` fixtures all open and iter pages.
 - Add top-level `PdfError` variant only if needed (R7 offsets already fine).
 
-## Phase 3 — Text extraction (P2, 4–6 wk) — **IN PROGRESS** (core modules 2026-11-11, report: `pdf-editor-rust-core/.doc/text-extraction-core-2026-11-11.md`)
+## Phase 3 — Text extraction (P2, 4–6 wk) — **DONE (core + acceptance + wiring) — 2026-11-11/12** (reports: `pdf-editor-rust-core/.doc/text-extraction-core-2026-11-11.md`, `text-extraction-acceptance-2026-11-12.md`)
 
 - **Files:** `src/text/extractor.rs` (294 LOC baseline), new submodules to respect R4:
   - `src/text/bidi.rs` (Unicode UAX#9 via `unicode-bidi` crate, WASM-safe); ✅ DONE
-  - `src/text/columns.rs` (gap-driven column split, VL/HL detection); ✅ DONE (word-based gutter detection)
+  - `src/text/columns.rs` (gap-driven column split on words, outlier-wide exclusion); ✅ DONE
   - `src/text/dehyphenate.rs` (soft-hyphen join + EOL hyphen heuristics); ✅ DONE
-  - `src/text/rotated.rs` (run-matrix-grouping for 90/180/270). ✅ DONE
-- Rotation-aware reads come free if we treat extraction as building a `Line` per baselined glyph sequence already — verify `Layout` type (`text/layout.rs`) carries matrix; extend otherwise.
-- Acceptance: RTL fixture extracts with correct RTL order, 2-col fixture preserves column boundaries, rotated fixture dumps per-orientation runs. ⏳ fixtures pending
-- Wire all into REST handler + WASM text-extraction API + Python/.NET/Java wrappers (`clients/`). ⏳ new APIs not yet exposed (existing `extract_text` unchanged)
+  - `src/text/rotated.rs` (run-matrix-grouping for 90/180/270 + skew → OTHER). ✅ DONE
+- Acceptance: ✅ **DONE** — `tests/text_rtl.pdf` extracts "שלום" from visual-order stream; `tests/text_columns.pdf` preserves column boundaries via `plain_text_columns`; `tests/text_rotated.pdf` groups 90°/180°/270° runs (`tests/text_extraction.rs`, fixtures from `tests/gen_text_fixtures.py`).
+- Wiring: ✅ **DONE** — wasm `extract_text_columns`/`extract_text_dehyphenated`; REST `/api/v1/extract-text?mode=columns|dehyphenated&min_gap=`; python/java/dotnet clients gained mode params. `rotated_lines()` not yet exposed over the API boundary (follow-up).
 
 ## Phase 4 — Encrypt on write (P3, 2–3 wk)
 
