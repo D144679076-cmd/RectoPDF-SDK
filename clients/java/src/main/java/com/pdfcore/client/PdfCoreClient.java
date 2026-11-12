@@ -60,6 +60,20 @@ public class PdfCoreClient implements AutoCloseable {
         return postJson("/api/v1/extract-text?page=" + page, pdf);
     }
 
+    /**
+     * Extract text with a mode: {@code plain} (default), {@code columns}
+     * (column-aware reading order), or {@code dehyphenated} (repairs
+     * hyphen-broken words). {@code minGap} applies to columns mode.
+     */
+    public JSONObject extractText(byte[] pdf, String mode, double minGap)
+            throws IOException, PdfCoreException {
+        String url = "/api/v1/extract-text?mode=" + urlEncode(mode);
+        if (!"columns".equals(mode) || minGap <= 0) {
+            return postJson(url, pdf);
+        }
+        return postJson(url + "&min_gap=" + minGap, pdf);
+    }
+
     /** Search {@code pdf} for {@code query}. Returns {@code {"results":[...]}}. */
     public JSONObject search(byte[] pdf, String query) throws IOException, PdfCoreException {
         return postJson("/api/v1/search?q=" + urlEncode(query), pdf);
@@ -95,6 +109,37 @@ public class PdfCoreClient implements AutoCloseable {
     /** Flatten all annotations into page content. */
     public byte[] flattenAnnotations(byte[] pdf) throws IOException, PdfCoreException {
         return postBytes("/api/v1/annotate/flatten", pdf);
+    }
+
+    // ── Encrypt ───────────────────────────────────────────────────────────────
+
+    /** Encrypt a PDF with the default settings (AES-256, all permissions, empty user password). */
+    public byte[] encrypt(byte[] pdf) throws IOException, PdfCoreException {
+        return postBytes("/api/v1/encrypt", pdf);
+    }
+
+    /**
+     * Encrypt a PDF (full rewrite, standard security handler).
+     *
+     * @param userPassword user (open) password; empty string opens without a prompt
+     * @param ownerPassword owner password, or {@code null} to reuse the user password
+     * @param algorithm {@code aes256} (default), {@code aes128}, or {@code rc4}
+     * @param allow comma-separated permission list (default {@code all}), e.g.
+     *              {@code "print,copy"} or {@code "none"}; {@code null} for all
+     */
+    public byte[] encrypt(byte[] pdf, String userPassword, String ownerPassword,
+                          String algorithm, String allow) throws IOException, PdfCoreException {
+        StringBuilder u = new StringBuilder("/api/v1/encrypt?user_password=" + urlEncode(userPassword));
+        if (ownerPassword != null) {
+            u.append("&owner_password=").append(urlEncode(ownerPassword));
+        }
+        if (algorithm != null) {
+            u.append("&algorithm=").append(urlEncode(algorithm));
+        }
+        if (allow != null) {
+            u.append("&allow=").append(urlEncode(allow));
+        }
+        return postBytes(u.toString(), pdf);
     }
 
     // ── Optimize / Redact / Watermark ─────────────────────────────────────────

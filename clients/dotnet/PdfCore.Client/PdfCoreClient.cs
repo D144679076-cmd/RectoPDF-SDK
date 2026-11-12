@@ -54,6 +54,19 @@ public sealed class PdfCoreClient : IDisposable
         return await PostJsonAsync(url, pdf, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Extract text with a mode: <c>plain</c> (default), <c>columns</c>
+    /// (column-aware reading order), or <c>dehyphenated</c> (repairs
+    /// hyphen-broken words). <paramref name="minGap"/> applies to columns mode.
+    /// </summary>
+    public async Task<JsonNode> ExtractTextAsync(
+        byte[] pdf, string mode, double minGap = 24.0, CancellationToken ct = default)
+    {
+        var url = $"api/v1/extract-text?mode={Uri.EscapeDataString(mode)}";
+        if (mode == "columns" && minGap > 0) url += $"&min_gap={minGap}";
+        return await PostJsonAsync(url, pdf, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Search <paramref name="pdf"/> for <paramref name="query"/>. Returns <c>{"results":[...]}</c>.</summary>
     public async Task<JsonNode> SearchAsync(
         byte[] pdf, string query, bool caseSensitive = false, int? page = null,
@@ -96,6 +109,45 @@ public sealed class PdfCoreClient : IDisposable
     public async Task<byte[]> FlattenAnnotationsAsync(byte[] pdf, CancellationToken ct = default)
     {
         return await PostPdfAsync("api/v1/annotate/flatten", pdf, ct).ConfigureAwait(false);
+    }
+
+    // ── Encrypt ───────────────────────────────────────────────────────────────
+
+    /// <summary>Encrypt a PDF with the default settings (AES-256, all permissions, empty user password).</summary>
+    public async Task<byte[]> EncryptAsync(byte[] pdf, CancellationToken ct = default)
+    {
+        return await PostPdfAsync("api/v1/encrypt", pdf, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Encrypt a PDF (full rewrite, standard security handler).
+    /// </summary>
+    /// <param name="userPassword">User (open) password; empty string opens without a prompt.</param>
+    /// <param name="ownerPassword">Owner password, or null to reuse the user password.</param>
+    /// <param name="algorithm">"aes256" (default), "aes128", or "rc4".</param>
+    /// <param name="allow">Comma-separated permission list (default "all"), e.g. "print,copy" or "none".</param>
+    public async Task<byte[]> EncryptAsync(
+        byte[] pdf,
+        string userPassword = "",
+        string? ownerPassword = null,
+        string? algorithm = null,
+        string? allow = null,
+        CancellationToken ct = default)
+    {
+        var url = $"api/v1/encrypt?user_password={Uri.EscapeDataString(userPassword)}";
+        if (ownerPassword != null)
+        {
+            url += $"&owner_password={Uri.EscapeDataString(ownerPassword)}";
+        }
+        if (algorithm != null)
+        {
+            url += $"&algorithm={Uri.EscapeDataString(algorithm)}";
+        }
+        if (allow != null)
+        {
+            url += $"&allow={Uri.EscapeDataString(allow)}";
+        }
+        return await PostPdfAsync(url, pdf, ct).ConfigureAwait(false);
     }
 
     // ── Optimize / Redact / Watermark ─────────────────────────────────────────

@@ -43,9 +43,27 @@ class PdfCoreClient:
 
     # ── Document ──────────────────────────────────────────────────────────────
 
-    def extract_text(self, pdf: bytes, page: int | None = None) -> dict[str, Any]:
-        """Extract text from all pages or a specific page."""
-        params = {"page": page} if page is not None else {}
+    def extract_text(
+        self,
+        pdf: bytes,
+        page: int | None = None,
+        *,
+        mode: str | None = None,
+        min_gap: float | None = None,
+    ) -> dict[str, Any]:
+        """Extract text from all pages or a specific page.
+
+        `mode`: `"plain"` (default), `"columns"` (column-aware reading
+        order), or `"dehyphenated"` (repairs hyphen-broken words).
+        `min_gap` applies to columns mode (minimum gutter width).
+        """
+        params: dict[str, Any] = {}
+        if page is not None:
+            params["page"] = page
+        if mode is not None:
+            params["mode"] = mode
+        if min_gap is not None:
+            params["min_gap"] = min_gap
         return self._post_json("/api/v1/extract-text", content=pdf, params=params)
 
     def search(
@@ -86,6 +104,39 @@ class PdfCoreClient:
             "/api/v1/annotate/flatten",
             content=pdf,
             headers={"content-type": _PDF},
+        )
+        _raise(resp)
+        return resp.content
+
+    # ── Encrypt ───────────────────────────────────────────────────────────────
+
+    def encrypt(
+        self,
+        pdf: bytes,
+        user_password: str = "",
+        *,
+        owner_password: str | None = None,
+        algorithm: str | None = None,
+        allow: str | None = None,
+    ) -> bytes:
+        """Encrypt a PDF (full rewrite, standard security handler).
+
+        `algorithm`: `"aes256"` (default), `"aes128"`, or `"rc4"`.
+        `allow`: comma-separated permission list (default `all`), e.g.
+        `"print,copy"` or `"none"`.
+        """
+        params: dict[str, Any] = {"user_password": user_password}
+        if owner_password is not None:
+            params["owner_password"] = owner_password
+        if algorithm is not None:
+            params["algorithm"] = algorithm
+        if allow is not None:
+            params["allow"] = allow
+        resp = self._http.post(
+            "/api/v1/encrypt",
+            content=pdf,
+            headers={"content-type": _PDF},
+            params=params,
         )
         _raise(resp)
         return resp.content
