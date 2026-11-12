@@ -93,13 +93,14 @@ Sub-steps in dependency order. All behind `render` feature (R3). Each sub-item =
 - Acceptance: ✅ **DONE** — `tests/text_rtl.pdf` extracts "שלום" from visual-order stream; `tests/text_columns.pdf` preserves column boundaries via `plain_text_columns`; `tests/text_rotated.pdf` groups 90°/180°/270° runs (`tests/text_extraction.rs`, fixtures from `tests/gen_text_fixtures.py`).
 - Wiring: ✅ **DONE** — wasm `extract_text_columns`/`extract_text_dehyphenated`; REST `/api/v1/extract-text?mode=columns|dehyphenated&min_gap=`; python/java/dotnet clients gained mode params. `rotated_lines()` not yet exposed over the API boundary (follow-up).
 
-## Phase 4 — Encrypt on write (P3, 2–3 wk)
+## Phase 4 — Encrypt on write (P3, 2–3 wk) ✅ DONE (2026-11-12)
 
 - **Files:** new `src/writer/encrypt.rs` (crypto feature already supports RC4/AES decrypt — reuse primitives; new path only).
 - RC4 (legacy), AES-128, AES-256 R6 (already have KDF from decrypt side — reuse from crypto).
 - /Encrypt dict + incremental append support.
 - Salvage existing decrypt plumbing: signer already appends; save_new already rewrites — plumb bytes-through-crypt.
 - Acceptance: fixture round-trip (write encrypted → decrypt with our own reader) + non-Rust sanity (pdf.js or qpdf).
+- **Status:** DONE — `.doc/encrypt-on-write-2026-11-12.md`. Compute KDF (R2–R4 legacy, R5/R6 AES-256) + `writer/encrypt.rs` (3 suites, `EncryptOptions`, pool crypt) + two-pass `save_new` (fresh encryption + re-encrypt fix for the old TODO(crypto) plaintext-leak bug) + `PdfEditor::set_encryption`. Wired through WASM (`set_encryption`/`save_encrypted`), REST (`POST /api/v1/encrypt`), python/java/dotnet clients. Acceptance: 8/8 incl. MuPDF external sanity (correct+wrong pw ×3 suites, owner pw). Known follow-up: reader-side owner-password opening (Algorithm 7 / R6 /OE path) deferred.
 
 ## Phase 5 — PAdES LTV/DSS (P4, 6–9 wk)
 
