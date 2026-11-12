@@ -59,6 +59,36 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: e2e
 
+      # wasm-pack + wasi-sdk: web-editor/src/pkg is gitignored and rquickjs-sys
+      # (js-actions feature) needs a C sysroot to compile QuickJS for wasm32.
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.13.1
+
+      - name: Install wasi-sdk
+        run: |
+          curl -fsSL -o /tmp/wasi-sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+          mkdir -p "$HOME/.local/share"
+          tar xzf /tmp/wasi-sdk.tar.gz -C "$HOME/.local/share"
+
+      - name: Build WASM pkg for web editor
+        working-directory: pdf-editor-rust-core
+        env:
+          WASI_SDK: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux', env.HOME) }}
+          LIBCLANG_PATH: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux/lib', env.HOME) }}
+        run: |
+          SYSROOT="$WASI_SDK/share/wasi-sysroot"
+          export CC="$WASI_SDK/bin/clang"
+          export AR="$WASI_SDK/bin/ar"
+          export CFLAGS="--sysroot=$SYSROOT -D__wasi__ -DEMSCRIPTEN=1 -isystem $SYSROOT/include/wasm32-wasip1 -DFE_DOWNWARD=0 -DFE_UPWARD=0 --target=wasm32-unknown-unknown"
+          # bindgen workaround: override target with i386 (same ILP32 layout) as
+          # last arg, parse freestanding with the stub stdio.h — bindgen drops
+          # all functions under --target=wasm32-unknown-unknown.
+          export BINDGEN_EXTRA_CLANG_ARGS="-I e2e/toolchain/bindgen-include -xc -ffreestanding -m32 --target=i386-pc-linux-gnu -D__wasi__ -DEMSCRIPTEN=1 -DFE_DOWNWARD=0 -DFE_UPWARD=0"
+          make wasm-render-no-js
+
       - name: Run Playwright tests
         run: npx playwright test --project=${{ matrix.browser }}
         working-directory: e2e

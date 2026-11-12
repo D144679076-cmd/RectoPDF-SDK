@@ -6,8 +6,8 @@ test.describe('Search', () => {
     await page.goto('/');
     await openPdf(page, 'multipage.pdf');
     await page.keyboard.press('Control+f');
-    // The search input is inside q-input; the native <input> inside it should be focused
-    await expect(page.locator('[data-testid="search-input"] input')).toBeFocused();
+    // data-testid lands on the native <input> (Quasar attr fallthrough)
+    await expect(page.locator('[data-testid="search-input"]')).toBeFocused();
   });
 
   test('search finds text and navigates to match', async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe('Search', () => {
     await openPdf(page, 'multipage.pdf');
     await page.keyboard.press('Control+f');
 
-    const input = page.locator('[data-testid="search-input"] input');
+    const input = page.locator('[data-testid="search-input"]');
     await input.fill('the');
 
     // Trigger search (Enter or search button)
@@ -33,7 +33,7 @@ test.describe('Search', () => {
     await page.goto('/');
     await openPdf(page, 'multipage.pdf');
     await page.keyboard.press('Control+f');
-    await page.locator('[data-testid="search-input"] input').fill('the');
+    await page.locator('[data-testid="search-input"]').fill('the');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(400);
     // Close search with Escape

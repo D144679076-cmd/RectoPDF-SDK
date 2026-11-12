@@ -22,7 +22,30 @@ cd packages/sdk && npm test
 
 # Web editor tests (Vitest)
 cd web-editor && npm test
+
+# ── UI E2E pipeline (Playwright + CDP, agent-friendly) ────────────────────
+# One command: WASM build (if stale) → deps → Playwright → Markdown report
+cd e2e && ./run.sh
+
+# Variants
+./run.sh tests/search.spec.ts        # single spec
+E2E_BROWSER=firefox ./run.sh         # other browser
+E2E_SKIP_WASM=1 ./run.sh             # skip WASM rebuild check
+npx playwright test --ui             # interactive debugging
+node scripts/make-report.mjs         # regenerate report from last JSON run
 ```
+
+The pipeline writes `.doc/e2e-report-<date>.md` (pass/fail matrix + failure
+details + artifact paths). Playwright drives Chromium over CDP; the web-editor
+dev server is started automatically on port 9000.
+
+**Toolchain notes (wasm32 build with rquickjs):** the `wasm` feature includes
+`js-actions` → QuickJS C sources need a C sysroot. `e2e/run.sh` installs
+wasi-sdk 34.0 to `~/.local/share/` if missing and exports the required
+`CC`/`CFLAGS`/`BINDGEN_EXTRA_CLANG_ARGS` env. bindgen drops all function
+declarations under `--target=wasm32-unknown-unknown`, so it runs with
+`--target=i386-pc-linux-gnu` (same ILP32 layout) + a stub stdio.h in
+`e2e/toolchain/bindgen-include/` — see comments in `run.sh` and `ci.yml`.
 
 ---
 

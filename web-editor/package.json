@@ -9,6 +9,7 @@
     "kill:9000": "kill -9 $(lsof -ti :9000) 2>/dev/null || echo 'Port 9000 is already free'"
   },
   "dependencies": {
+    "@pdf-core/sdk": "file:../packages/sdk",
     "@quasar/extras": "^1.16.0",
     "pinia": "^2.1.0",
     "quasar": "^2.16.0",
@@ -31,5 +32,10 @@
     "node": "^20 || ^22",
     "npm": ">= 6.13.4",
     "yarn": ">= 1.21.1"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "esbuild@0.25.12": true,
+    "vue-demi@0.14.10": true
   }
 }

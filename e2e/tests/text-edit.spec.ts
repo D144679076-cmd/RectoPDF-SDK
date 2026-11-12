@@ -15,8 +15,13 @@ test.describe('Text Editing', () => {
     await page.waitForSelector('[data-testid="text-edit-active"]', { timeout: 5_000 })
       .catch(() => { /* Already in edit-text mode */ });
 
-    // Double-click on a text block on page 0 to enter edit mode
-    await page.dblclick('canvas[data-page="0"]', { position: { x: 100, y: 100 } });
+    // Double-click on a text block on page 0. In edit-text mode an SVG
+    // overlay (svg.annotation-overlay.tool-edit-text) sits on top of the
+    // canvas and is what receives the double-click, so target it directly.
+    await page
+      .locator('svg.annotation-overlay')
+      .first()
+      .dblclick({ position: { x: 100, y: 350 } });
 
     // Type text
     await page.keyboard.press('Control+A');
