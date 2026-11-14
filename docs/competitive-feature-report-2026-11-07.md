@@ -15,29 +15,29 @@ Legend: ✅ full · 🟡 partial · ❌ absent · — not applicable
 | Capability | pdf-core (ours) | MuPDF | PDFium | pdf.js | Apryse | Nutrient | Foxit | iText | ONLYOFFICE C++ |
 |---|---|---|---|---|---|---|---|---|---|
 | Parse PDF 1.x / xref streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Parse PDF 2.0 features | ✅ (version model, Unicode passwords, AF, DSS read, writer opt-in; OCSP/CRL validation 🟡 deferred — `.doc/pdf2-support-plan-2026-11-07.md`) | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| Parse PDF 2.0 features | ✅ (version model, Unicode passwords, AF, DSS read+**write**, offline OCSP/CRL + chain validation — `signatures/chain.rs`, `signatures/revocation.rs`, re-verified 2026-11-14) | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 |
 | Render fidelity | 🟡 (see §3) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — (no real renderer) | ✅ |
-| JPEG2000 decode | ❌ passthrough (`parser/filters.rs:30`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| JBIG2 / CCITT decode | ❌ passthrough | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| Shading types 1/4/5/6/7 | ❌ only axial+radial (`render/shading.rs:203,276`) | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | — | ✅ |
-| Type 3 fonts (render) | ❌ d0/d1 ignored (`interpreter.rs:542`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| JPEG2000 decode | 🟡 lossless 5-3 reversible only (`parser/jpx/`, OpenJPEG MQC port `ba979af`); lossy 9-7 wavelet rejected → placeholder (`§3.4`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| JBIG2 / CCITT decode | 🟡 JBIG2 partial pdf.js port (`b132ea2`) + CCITT G3/G4 complete (`9f214d3`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| Shading types 1/4/5/6/7 | ✅ all mesh/coons/tensor types shipped (`b459d37`, `d25a3fa`) | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | — | ✅ |
+| Type 3 fonts (render) | ✅ CharProc interpreter (`8f8bd55`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | OCG / layers | ❌ (0 grep hits) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
 | In-place text edit | ✅ **best-in-class ambition** | ❌ | ❌ | ❌ | 🟡 | 🟡 | 🟡 | 🟡 (stamp-like) | ✅ (our reference) |
 | True text-editor UX w/ styles, undo, drag-select | ✅ (~2600 LOC WASM text-edit API) | ❌ | ❌ | ❌ | 🟡 | 🟡 | 🟡 | ❌ | ✅ |
 | Annotation read + write (~12 subtypes) + flatten | ✅ | 🟡 (write minimal) | 🟡 | 🟡 (read) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | AcroForm fill + appearance streams | ✅ | 🟡 | 🟡 | ✅ (render) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | XFA | 🟡 detect + extract + LibreOffice shell-out (`server/handlers.rs:600+`) | 🟡 (static) | 🟡 | ❌ | ✅ (dynamic) | 🟡 | ✅ | ❌ | 🟡 |
-| Encrypt on **write** (create encrypted PDF) | ❌ (`grep encrypt src/writer/` = 0) | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Encrypt on **write** (create encrypted PDF) | ✅ `save_new` re-encryption (`68eb787`) | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Decrypt (RC4/AES-128/AES-256 R5/R6) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Sign (CMS/PKCS#7, incremental) | ✅ (`signatures/signer.rs:59`) | 🟡 | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Verify signatures | ✅ structure + coverage only (`verifier.rs:29,231`) | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LTV / DSS / TSA / revocation / PAdES | ❌ (0 hits; CRL skipped at `verifier.rs:231`) | 🟡 | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ (eIDAS) | ✅ |
+| Sign (CMS/PKCS#7, incremental) | ✅ + optional LTV embed-on-sign (`signatures/signer.rs:59`, `2119eb8`) | 🟡 | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Verify signatures | ✅ + chain/revocation/timestamp integrity (`verifier.rs:29`; `timestamp_trusted`, `chain`, `revocation` fields, `2119eb8`) | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LTV / DSS / TSA / revocation / PAdES | 🟡 DSS read+**write**, LTV embed-on-sign, offline OCSP/CRL + chain validation, RFC 3161 token integrity check — offline only; no network fetch/TSA client, no PAdES-B/-T/-LT/-LTA profile layer, no trust-anchor store (`2119eb8`, §3.1) | 🟡 | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ (eIDAS) | ✅ |
 | Redaction (forensic-safe rewrite) | ✅ (`redact.rs:73`; encrypted docs excepted) | ✅ | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Merge / split / extract / rotate / crop | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | PDF/A validate + convert 1b/2b/3b | 🟡 conversion stub font-embed (`compliance/pdfa.rs:517`) | 🟡 | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ (best) | 🟡 |
 | Tagged-PDF **reader** (struct tree, /Alt) | ✅ (`document/structure.rs`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Tagged-PDF **writer** / PDF/UA generation | ❌ (0 hits in writer) | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Text extraction sophistication | 🟡 naive geometric only — no BiDi/RTL/columns/rotation (`text/extractor.rs:95–125`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
+| Text extraction sophistication | ✅ BiDi/RTL/columns/rotated/dehyphenation shipped with acceptance fixtures (`b565e09`+`65a6a72`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
 | JS actions in PDF (event model) | ✅ rquickjs, DocOpen/PageOpen/field events (`js/engine.rs:21`) | ❌ | 🟡 (custom) | 🟡 | ✅ | ✅ | ✅ | ❌ | ✅ |
 | HTTP Range streaming open (incl. WASM) | ✅ (`wasm/streaming.rs`) | 🟡 | 🟡 | ✅ (browser range) | ✅ | ✅ | 🟡 | ❌ | ❌ |
 | Pure-WASM (no Emscripten) | ✅ Rust→wasm32 native | ❌ C via Emscripten | ❌ | ✅ (pure JS) | ❌ March 2026 note: Apryse reported leaner WASM ⚠️ | ❌ | ❌ | — | — |
@@ -74,17 +74,27 @@ Zero unsafe-C surface (all `unsafe` blocks commented per R8). Rivals carry decad
 ### 2.6 Test discipline
 828 tests passing on the full native feature set, all against real-world PDF fixtures. pdf.js and MuPDF test well but don't ship editable-document transformations at this surface; commercial rivals' internals are unverifiable.
 
+### 2.7 Offline-verifiable signatures in a pure-Rust core (new 2026-11-14)
+LTV/DSS embed-on-sign + offline chain/OCSP/CRL verification + RFC 3161 token integrity all in one pure-Rust, WASM-safe crate (`2119eb8`, 1097 tests). Among the compared field: pdf.js/pdfium-render/pdf-lib ship none of it; MuPDF/PDFium lack embed-on-sign; only the commercial SDKs (Apryse/Nutrient/iText) match or exceed it — and none of them are pure-Rust WASM-native.
+
 ---
 
 ## 3. Where We Are WORSE (ranked by impact)
 
-> **Re-verified 2026-11-12.** The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). The ranking below reflects the remaining gaps, re-verified against source on 2026-11-12. §1 matrix rows for these capabilities are now stale — re-check before quoting.
+> **Re-verified 2026-11-14** (submodule tip `2119eb8`). The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). **Phase 5 signatures (offline LTV/DSS) shipped 2026-11-13** (`2119eb8`) — §3.1 rewritten accordingly. The §1 matrix rows above are refreshed to match; anything not re-verified after 2026-11-12 remains flagged below.
 
-### 3.1 Digital signatures — enterprise depth (months behind norm)
-Sign + verify exist; PDF 2.0 DSS is **read-only** (parse/expose of `/Certs` `/OCSPs` `/CRLs` `/VRI` envelopes, `signatures/dss.rs` — cryptographic validation explicitly out of scope per plan §7). Still missing vs rivals:
-- No OCSP/CRL **cryptographic validation** — the CMS verifier still skips `[1]` CRL context tags (`verifier.rs:231`).
-- No RFC 3161 TSA timestamping at sign time, no LTV **embed-on-sign** (DSS write), no cert-chain validation, no PAdES-B/-T/-LT/-LTA profiles.
-- iText/Apryse/Nutrient ship eIDAS-grade PAdES. For enterprise/government signing we remain below commercial bar — though no longer "toy grade" (sign, verify, CMS, incremental save, DSS read all real).
+### 3.1 Digital signatures — enterprise depth (partially closed 2026-11-13; offline-capable, not yet eIDAS-grade)
+Sign + verify + **offline LTV all shipped** (`2119eb8`, `.doc/signatures-ltv-2026-11-13.md`):
+- ✅ **Cert-chain validation** over the embedded pool (CMS `[0]` ∪ DSS `/Certs` ∪ VRI `/Cert`): RSA PKCS#1v15 link verification (SHA-256/384/512; SHA-1 rejected), self-signed-root completion, loop detection, validity-window checks (`signatures/chain.rs`).
+- ✅ **Offline OCSP/CRL validation**: CRL via `x509-cert` (v2, issuer Name-DER match, CRL's own RSA signature verified), OCSP hand-walked per RFC 6960 (BasicOCSPResponse parse, responder-cert signature verify, SHA-1/SHA-256 certID match); `RevocationStatus::Good/Revoked/Unknown` surfaced in verify results and WASM JSON — the old "CRL skipped at `verifier.rs:231`" gap is gone.
+- ✅ **LTV embed-on-sign**: `SignatureOptions.ltv` writes `Catalog /DSS` (shared `/Certs` `/OCSPs` `/CRLs` pools deduped by DER bytes + `/VRI` per signature, keyed by SHA-1 of `/Contents`) as an incremental update outside the signed `/ByteRange` — the PAdES-LT-style "document carries its own revocation material" pattern.
+- ✅ **RFC 3161 timestamp integrity**: embedded `id-aa-timeStampToken` is checked offline (messageDigest over TSTInfo + RSA signedAttrs verify against the token's embedded TSA cert); `timestamp_trusted` exposed.
+
+Still missing vs rivals (the remaining eIDAS-grade gap):
+- No **network** OCSP/CRL fetching and no **TSA HTTP client at sign time** — revocation material and timestamps must arrive out-of-band (`ltv_crls`/`ltv_ocsps` caller-supplied); sign-time timestamping absent, so no PAdES-B/-T ordering.
+- No **trust-anchor policy**: "chain complete" means a self-signed cert in the embedded pool, not a trusted root; no name/path-length constraints, key-usage/EKU enforcement, or AIA path building.
+- No PAdES **profile layer** (B-B/B-T/B-LT/B-LTA conformance declarations, `DocTimeStamp` signature type) and no WASM-facing LTV API (JS binding passes `ltv: false` today).
+- iText/Apryse/Nutrient remain eIDAS-grade. We moved from "structure + coverage only" to **offline-verifiable signatures with embedded revocation material** — a real milestone — but enterprise/government signing still needs the fetch + trust-store + profile layer above.
 
 ### 3.2 Fonts: shaping + CJK (last big rendering-fidelity gap)
 - TrueType/CFF/Type1/Type3 parse fine and fontdue rasterizes, but there is **no HarfBuzz-class glyph shaping** — complex scripts, contextual Arabic shaping, Indic reordering, and GSUB/GPOS-driven ligatures are broken in *rendering* (ligature knowledge exists only in encoding/cmap decode tables, `fonts/encoding.rs:1185`, not in shaping). MuPDF/PDFium embed full shaping stacks.
@@ -95,7 +105,7 @@ Sign + verify exist; PDF 2.0 DSS is **read-only** (parse/expose of `/Certs` `/OC
 - **No tagged-PDF writer / PDF/UA generation** (`grep StructTreeRoot src/writer/` = 0) — reader exists (`document/structure.rs`); every major rival ships UA output.
 - **PDF/A conversion font-embedding is still a stub** (`compliance/pdfa.rs:517`, verified 2026-11-12) — auto-embedding during conversion can't fully close PDF/A-1b/2b/3b without it.
 - No linearization on write (MuPDF removed it too in 2025 — partly defensible).
-- PDF 2.0 feature set largely shipped (version model, Unicode R6 passwords, AF read+write, DSS read, `/PDF-2.0` writer opt-in) but OCSP/CRL validation deferred (`.doc/pdf2-support-plan-2026-11-07.md`) — overlaps §3.1.
+- PDF 2.0 feature set shipped (version model, Unicode R6 passwords, AF read+write, DSS read+**write**, `/PDF-2.0` writer opt-in, offline OCSP/CRL + chain validation `2119eb8`). Remaining overlaps with §3.1: sign-time TSA + network revocation fetch.
 
 ### 3.4 Codec fidelity — decoders exist, fidelity is partial
 The passthrough-to-gray problem is fixed, but the decoders are subsets of what rivals run:
@@ -133,7 +143,7 @@ Bundle sizes (MuPDF ~4–10 MB, PDFium ~2–6 MB) and the March 2026 Apryse "lea
 The June market report is good strategy but stale/mixed correctness on features:
 1. Claims "full PDF 1.0–2.0 parsing" (`README.md:21`, market report §1) — verified at the time: **no PDF 2.0 feature support anywhere**; outdated claim. Since 2026-11 the claim is substantially true (PDF 2.0 phases shipped; see `pdf-editor-rust-core/.doc/pdf2-support-plan-2026-11-07.md`).
 2. Claims "font subsetting" in writer (`README.md:44`) — **no subsetting module found in `src/writer/`**; only optimizer.
-3. Claims signatures "Phase 2, not started" — actually **shipped** since (signer+verifier+CMS with real cert fixtures), though without LTV (see §3.3).
+3. Claims signatures "Phase 2, not started" — actually **shipped** since (signer+verifier+CMS with real cert fixtures); as of 2026-11-13 offline LTV/chain/revocation are shipped too (`2119eb8`), leaving only sign-time TSA + network fetch + trust store (§3.1).
 4. Claims annotations "~45%" — now ~75% (Stamp/Polygon/Polyline/FileAttachment/Caret added since).
 5. Claims XFA Phase-4 not started — actually detect/extract/flatten-via-LibreOffice has shipped (not a real engine though).
 6. Claims WASM 2–4 MB — **never measured** in repo; needs a real benchmark before marketing use.
@@ -144,16 +154,16 @@ The June market report is good strategy but stale/mixed correctness on features:
 
 **Answer: what are we better/worse at?**
 
-- **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline — **plus, as of 2026-11-12: full shading (types 1–7), Type3 fonts, CCITT/JBIG2/JPX decode, hard/soft masks, all 17 blend modes, BiDi/columns/rotated/dehyphenated extraction, xref recovery, and encryption-on-write with `save_new` re-encryption.**
-- **Worse:** signature enterprise depth (LTV embed-on-sign, TSA, OCSP/CRL validation, PAdES), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), OCG layers, JPX/JBIG2 fidelity (subsets), published ecosystem artifacts.
+- **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline — **plus, as of 2026-11-12: full shading (types 1–7), Type3 fonts, CCITT/JBIG2/JPX decode, hard/soft masks, all 17 blend modes, BiDi/columns/rotated/dehyphenated extraction, xref recovery, and encryption-on-write with `save_new` re-encryption — plus, as of 2026-11-13: offline LTV/DSS signatures (chain validation, OCSP/CRL offline verification, DSS embed-on-sign, RFC 3161 token integrity, `2119eb8`).**
+- **Worse:** signature *network/enterprise* depth (sign-time TSA client, OCSP/CRL network fetch, trust-anchor store, PAdES profile layer), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), OCG layers, JPX/JBIG2 fidelity (subsets), published ecosystem artifacts.
 
-**Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first) — re-ranked 2026-11-12 after the render/extraction/encryption sprint closed the original ranks 1–3, 5, 6:**
+**Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first) — re-ranked 2026-11-14 after Phase 5 offline signatures closed the previous rank 1:**
 
 | Rank | Work item | Rationale |
 |---|---|---|
-| 1 | LTV embed-on-sign + RFC 3161 TSA + OCSP/CRL validation (chain validation) | Top remaining enterprise gap (§3.1); unblocks Enterprise tier + eIDAS/government story; gate behind `signatures` feature. |
-| 2 | HarfBuzz-class shaping + official Adobe CJK CMaps | Last big rendering-fidelity gap (§3.2); Arabic/CIndic/CJK fidelity needed to claim complex-script support. |
-| 3 | Tagged-PDF **writer** / PDF/UA output + finish PDF/A font-embed (un-stub `pdfa.rs:517`) | Compliance market; every major rival ships UA. |
+| 1 | HarfBuzz-class shaping + official Adobe CJK CMaps | Last big rendering-fidelity gap (§3.2); Arabic/Indic/CJK fidelity needed to claim complex-script support. |
+| 2 | Tagged-PDF **writer** / PDF/UA output + finish PDF/A font-embed (un-stub `pdfa.rs:517`) | Compliance market; every major rival ships UA. |
+| 3 | Signatures: sign-time TSA client + OCSP/CRL network fetch + trust-anchor store + PAdES profile layer | Closes the remaining eIDAS gap on top of the offline foundation (`2119eb8`); gate behind `signatures` feature. |
 | 4 | JPX 9-7 (irreversible) wavelet + JBIG2 completeness | Lossy JPEG2000 scans still placeholder (§3.4); scanned-corpus coverage. |
 | 5 | OCG / optional-content layers | Viewer-parity checkbox (§3.5); pure-engine work. |
 | 6 | Publish npm/crates.io/PyPI artifacts from existing packages | Distribution (§3.6) — packages exist, just unlisted. |
@@ -163,6 +173,6 @@ The June market report is good strategy but stale/mixed correctness on features:
 
 ## Appendix — Confidence notes
 
-- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`). §1 matrix predates the 2026-11-09→12 sprint — several rows now stale.
+- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`, and the signature rows/§3.1/§6 re-verified 2026-11-14 against tip `2119eb8`). §1 matrix rows refreshed 2026-11-14 for: PDF 2.0 parse, codecs, shading, Type3, encrypt-on-write, text extraction, sign/verify/LTV — remaining rows predate the 2026-11-09→13 sprint and are cited from the 2026-11-07 audit.
 - Rival-side claims: medium confidence — web search was unavailable (HTTP 402), so rival feature tables rely on vendor docs through late-2025 and the in-repo market report; items marked ⚠️ (bundle sizes, Apryse WASM improvements announced March 2026) need fresh verification before quoting publicly.
 - MuPDF homepage fetch (2026-11-07) confirms: sign, redact, compress, merge, split, annotation, parse, render, convert-to-SVG/PNG/listed formats, EPUB/XPS/SVG/Office ingest — i.e., our claims about their breadth hold for features listed publicly.
