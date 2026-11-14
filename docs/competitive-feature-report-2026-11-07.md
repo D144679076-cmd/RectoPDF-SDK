@@ -17,7 +17,7 @@ Legend: ✅ full · 🟡 partial · ❌ absent · — not applicable
 | Parse PDF 1.x / xref streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Parse PDF 2.0 features | ✅ (version model, Unicode passwords, AF, DSS read+**write**, offline OCSP/CRL + chain validation — `signatures/chain.rs`, `signatures/revocation.rs`, re-verified 2026-11-14) | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 |
 | Render fidelity | 🟡 (see §3) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — (no real renderer) | ✅ |
-| JPEG2000 decode | 🟡 lossless 5-3 reversible only (`parser/jpx/`, OpenJPEG MQC port `ba979af`); lossy 9-7 wavelet rejected → placeholder (`§3.4`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| JPEG2000 decode | ✅ reversible 5-3 (`ba979af`) + lossy 9-7 irreversible (`ad932ee`, 2026-11-14): CDF 9/7 float lifting, quantized QCD (derived/expounded), inverse ICT, glymur parity ≤2; no ROI/precincts (`§3.4`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | JBIG2 / CCITT decode | 🟡 JBIG2 partial pdf.js port (`b132ea2`) + CCITT G3/G4 complete (`9f214d3`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | Shading types 1/4/5/6/7 | ✅ all mesh/coons/tensor types shipped (`b459d37`, `d25a3fa`) | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | — | ✅ |
 | Type 3 fonts (render) | ✅ CharProc interpreter (`8f8bd55`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
@@ -82,7 +82,7 @@ LTV/DSS embed-on-sign + offline chain/OCSP/CRL verification + RFC 3161 token int
 
 ## 3. Where We Are WORSE (ranked by impact)
 
-> **Re-verified 2026-11-14** (submodule tip `2119eb8`). The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). **Phase 5 signatures (offline LTV/DSS) shipped 2026-11-13** (`2119eb8`) — §3.1 rewritten accordingly. **OCG layers shipped 2026-11-14** (`4f532d0`) — §3.5 updated; §6 rank 5 closed. The §1 matrix rows above are refreshed to match; anything not re-verified after 2026-11-12 remains flagged below.
+> **Re-verified 2026-11-14** (submodule tip `2119eb8`). The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). **Phase 5 signatures (offline LTV/DSS) shipped 2026-11-13** (`2119eb8`) — §3.1 rewritten accordingly. **OCG layers shipped 2026-11-14** (`4f532d0`) — §3.5 updated; §6 rank 5 closed. **JPX 9-7 lossy shipped 2026-11-14** (`ad932ee`) — §3.4 updated; §6 rank 4 JPX part closed. The §1 matrix rows above are refreshed to match; anything not re-verified after 2026-11-12 remains flagged below.
 
 ### 3.1 Digital signatures — enterprise depth (partially closed 2026-11-13; offline-capable, not yet eIDAS-grade)
 Sign + verify + **offline LTV all shipped** (`2119eb8`, `.doc/signatures-ltv-2026-11-13.md`):
@@ -110,7 +110,7 @@ Still missing vs rivals (the remaining eIDAS-grade gap):
 
 ### 3.4 Codec fidelity — decoders exist, fidelity is partial
 The passthrough-to-gray problem is fixed, but the decoders are subsets of what rivals run:
-- **JPX is "wavelet-lite"**: 5-3 reversible wavelet only — the 9-7 irreversible (lossy) wavelet is **rejected at QCD/COD markers**; no ROI, no precinct partitions (`parser/jpx/mod.rs` scope notes). Lossy JPEG2000 scans (the common case in real corpora) still fall back to placeholder.
+- **JPX 9-7 shipped 2026-11-14** (`ad932ee`): the 9-7 irreversible (lossy) wavelet now decodes — CDF 9/7 float lifting (OpenJPEG `opj_v8dwt_decode` port incl. the `two_invK` normalization quirk), quantized QCD (scalar derived + expounded), dequant `m·0.5·Δ` per `tcd.c`/`t1.c`, inverse ICT for lossy MCT. Glymur/OpenJPEG parity: reversible pixel-exact, lossy ≤ 2 max abs diff on committed fixtures. Remaining: ROI (`RGN`), precinct partitions, HT blocks.
 - **JBIG2 is a partial pdf.js port** (`b132ea2`) — segment coverage narrower than jbig2dec/PDFium.
 - CCITT (T.4/T.6) shipped complete (`9f214d3`).
 
@@ -156,7 +156,7 @@ The June market report is good strategy but stale/mixed correctness on features:
 **Answer: what are we better/worse at?**
 
 - **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline — **plus, as of 2026-11-12: full shading (types 1–7), Type3 fonts, CCITT/JBIG2/JPX decode, hard/soft masks, all 17 blend modes, BiDi/columns/rotated/dehyphenated extraction, xref recovery, and encryption-on-write with `save_new` re-encryption — plus, as of 2026-11-13: offline LTV/DSS signatures (chain validation, OCSP/CRL offline verification, DSS embed-on-sign, RFC 3161 token integrity, `2119eb8`).**
-- **Worse:** signature *network/enterprise* depth (sign-time TSA client, OCSP/CRL network fetch, trust-anchor store, PAdES profile layer), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), JPX/JBIG2 fidelity (subsets), published ecosystem artifacts. *(OCG layers closed 2026-11-14 — `4f532d0`.)*
+- **Worse:** signature *network/enterprise* depth (sign-time TSA client, OCSP/CRL network fetch, trust-anchor store, PAdES profile layer), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), JBIG2 segment coverage (partial pdf.js port), published ecosystem artifacts. *(OCG layers closed 2026-11-14 — `4f532d0`; JPX 9-7 lossy closed 2026-11-14 — `ad932ee`.)*
 
 **Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first) — re-ranked 2026-11-14 after Phase 5 offline signatures closed the previous rank 1:**
 
@@ -165,7 +165,7 @@ The June market report is good strategy but stale/mixed correctness on features:
 | 1 | HarfBuzz-class shaping + official Adobe CJK CMaps | Last big rendering-fidelity gap (§3.2); Arabic/Indic/CJK fidelity needed to claim complex-script support. |
 | 2 | Tagged-PDF **writer** / PDF/UA output + finish PDF/A font-embed (un-stub `pdfa.rs:517`) | Compliance market; every major rival ships UA. |
 | 3 | Signatures: sign-time TSA client + OCSP/CRL network fetch + trust-anchor store + PAdES profile layer | Closes the remaining eIDAS gap on top of the offline foundation (`2119eb8`); gate behind `signatures` feature. |
-| 4 | JPX 9-7 (irreversible) wavelet + JBIG2 completeness | Lossy JPEG2000 scans still placeholder (§3.4); scanned-corpus coverage. |
+| 4 | ~~JPX 9-7 (irreversible) wavelet~~ **DONE** (`ad932ee`) + JBIG2 completeness (open) | ~~Lossy JPEG2000 scans still placeholder (§3.4)~~ JPX shipped 2026-11-14; JBIG2 segment coverage still partial vs jbig2dec/PDFium. |
 | 5 | ~~OCG / optional-content layers~~ **DONE** (`4f532d0`) | ~~Viewer-parity checkbox (§3.5)~~ Shipped 2026-11-14; follow-ups: `/Usage` visibility, SDK layer panel. |
 | 6 | Publish npm/crates.io/PyPI artifacts from existing packages | Distribution (§3.6) — packages exist, just unlisted. |
 | 7 | WASM bundle-size benchmark vs rivals | Closes the ⚠️ marketing-claim gap (§2.1, §3.7). |
@@ -174,6 +174,6 @@ The June market report is good strategy but stale/mixed correctness on features:
 
 ## Appendix — Confidence notes
 
-- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`, and the signature rows/§3.1/§6 re-verified 2026-11-14 against tip `2119eb8`). §1 matrix rows refreshed 2026-11-14 for: PDF 2.0 parse, codecs, shading, Type3, encrypt-on-write, text extraction, sign/verify/LTV — remaining rows predate the 2026-11-09→13 sprint and are cited from the 2026-11-07 audit. **OCG row + §3.5 + §6 rank 5 refreshed 2026-11-14** against submodule commit `4f532d0` (11 integration tests, render pixel-diff verified; report: `.doc/ocg-layers-2026-11-14.md`).
+- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`, and the signature rows/§3.1/§6 re-verified 2026-11-14 against tip `2119eb8`). §1 matrix rows refreshed 2026-11-14 for: PDF 2.0 parse, codecs, shading, Type3, encrypt-on-write, text extraction, sign/verify/LTV — remaining rows predate the 2026-11-09→13 sprint and are cited from the 2026-11-07 audit. **OCG row + §3.5 + §6 rank 5 refreshed 2026-11-14** against submodule commit `4f532d0` (11 integration tests, render pixel-diff verified; report: `.doc/ocg-layers-2026-11-14.md`). **JPEG2000 row + §3.4 + §6 rank 4 JPX part refreshed 2026-11-14** against submodule commit `ad932ee` (lossy parity ≤2 vs glymur on committed fixtures; reversible stays pixel-exact; report: `.doc/jpx-97-2026-11-14.md`).
 - Rival-side claims: medium confidence — web search was unavailable (HTTP 402), so rival feature tables rely on vendor docs through late-2025 and the in-repo market report; items marked ⚠️ (bundle sizes, Apryse WASM improvements announced March 2026) need fresh verification before quoting publicly.
 - MuPDF homepage fetch (2026-11-07) confirms: sign, redact, compress, merge, split, annotation, parse, render, convert-to-SVG/PNG/listed formats, EPUB/XPS/SVG/Office ingest — i.e., our claims about their breadth hold for features listed publicly.
