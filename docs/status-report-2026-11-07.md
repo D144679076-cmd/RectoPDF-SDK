@@ -32,7 +32,7 @@ Verified in source, not just docs:
 | Area | Location | Maturity |
 |---|---|---|
 | Parser (xref, streams, PDF 1.0–2.0) | `src/parser/*` | ✅ Complete |
-| Filters | Flate/ASCII85/ASCIIHex/LZW/RunLength; DCT via zune-jpeg | ✅ (JPX/JBIG2/CCITT = passthrough only) |
+| Filters | Flate/ASCII85/ASCIIHex/LZW/RunLength; DCT via zune-jpeg; JPX (reversible 5-3 + lossy 9-7), JBIG2, CCITT decoded | ✅ |
 | Streaming/incremental load | `src/streaming/`, `wasm/streaming.rs` | ✅ Complete (2026-06-23) |
 | Document structure, outline, metadata | `src/document/*` | ✅ Complete (incl. outline writer) |
 | Text extraction + search (+regex) | `src/text/*` | ✅ Complete |
@@ -139,7 +139,7 @@ VitePress site: 6 guide pages, 5 API pages, 8 recipes, 5 framework guides, chang
 ### Engine (pdf-editor-rust-core)
 - [ ] Re-encrypt / carry `/Encrypt` in `save_new` (unblocks redaction of encrypted PDFs)
 - [ ] PDF/A automatic font embedding
-- [ ] JPXDecode (JPEG2000) / JBIG2 / CCITTFax image decoding (currently gray placeholders)
+- [x] JPXDecode (JPEG2000, reversible + lossy 9-7) / JBIG2 / CCITTFax image decoding (2026-11-12→14)
 - [ ] XRef recovery / rebuild heuristics (Phase K; broken/truncated xref currently = parse failure)
 - [ ] StrikeOut / Underline annotation appearance streams
 - [ ] Fix `tests/wasm_api.rs` re-exports; verify wasm32 build
