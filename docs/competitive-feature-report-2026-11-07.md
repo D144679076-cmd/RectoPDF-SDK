@@ -21,7 +21,7 @@ Legend: ✅ full · 🟡 partial · ❌ absent · — not applicable
 | JBIG2 / CCITT decode | 🟡 JBIG2 partial pdf.js port (`b132ea2`) + CCITT G3/G4 complete (`9f214d3`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | Shading types 1/4/5/6/7 | ✅ all mesh/coons/tensor types shipped (`b459d37`, `d25a3fa`) | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | — | ✅ |
 | Type 3 fonts (render) | ✅ CharProc interpreter (`8f8bd55`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| OCG / layers | ❌ (0 grep hits) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
+| OCG / layers | ✅ read+render+**write** (`4f532d0`, 2026-11-14): `/OCProperties` parse + `/OC`/`/OCMD` (Any/All/Rat) render suppression at BDC/EMC + XObject, `layers()` API, `set_layer_visibility` write + WASM `list_layers`/`set_layer_visibility`; `/Usage`-based visibility + UI layer panel pending | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
 | In-place text edit | ✅ **best-in-class ambition** | ❌ | ❌ | ❌ | 🟡 | 🟡 | 🟡 | 🟡 (stamp-like) | ✅ (our reference) |
 | True text-editor UX w/ styles, undo, drag-select | ✅ (~2600 LOC WASM text-edit API) | ❌ | ❌ | ❌ | 🟡 | 🟡 | 🟡 | ❌ | ✅ |
 | Annotation read + write (~12 subtypes) + flatten | ✅ | 🟡 (write minimal) | 🟡 | 🟡 (read) | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -63,6 +63,7 @@ ONLYOFFICE-style text-model editing (blocks, styles round-trip, drag-select, for
 Zero unsafe-C surface (all `unsafe` blocks commented per R8). Rivals carry decades of C/C++ memory-bug history (industry CVE data: pdfium/mupdf each average dozens of memory-safety CVEs per year). For security-sensitive buyers this is a real differentiator.
 
 ### 2.4 Built-in productization layers no rival core library ships
+
 - **REST server built into the engine crate** (axum, 16+ endpoints incl. render, split, optimize, PDF/A convert, XFA pack) — others sell this as a separate product.
 - **License/subscription gating** (offline HMAC, Free/Pro/Enterprise, trial watermark) compiled into the library.
 - **Three format clients ready** (Python/.NET/Java REST wrappers with mock tests).
@@ -81,7 +82,7 @@ LTV/DSS embed-on-sign + offline chain/OCSP/CRL verification + RFC 3161 token int
 
 ## 3. Where We Are WORSE (ranked by impact)
 
-> **Re-verified 2026-11-14** (submodule tip `2119eb8`). The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). **Phase 5 signatures (offline LTV/DSS) shipped 2026-11-13** (`2119eb8`) — §3.1 rewritten accordingly. The §1 matrix rows above are refreshed to match; anything not re-verified after 2026-11-12 remains flagged below.
+> **Re-verified 2026-11-14** (submodule tip `2119eb8`). The original 2026-11-07 audit listed rendering completeness (shading/Type3/codecs/masks/blend modes), text extraction, xref recovery, and encryption-on-write as our worst gaps. **All of those shipped between 2026-11-07 and 2026-11-12** (shading 1/4/5 `b459d37` + 6/7 `d25a3fa`, Type3 `8f8bd55`, CCITT `9f214d3`, JBIG2 `b132ea2`, JPX `ba979af`, hard/soft masks `384d321`, all 17 blend modes `953c94a`, xref recovery `77a34e0`, text extraction bidi/columns/dehyphenation/rotated `b565e09`+`65a6a72` with acceptance fixtures, encrypt-on-write + `save_new` re-encryption `68eb787`). **Phase 5 signatures (offline LTV/DSS) shipped 2026-11-13** (`2119eb8`) — §3.1 rewritten accordingly. **OCG layers shipped 2026-11-14** (`4f532d0`) — §3.5 updated; §6 rank 5 closed. The §1 matrix rows above are refreshed to match; anything not re-verified after 2026-11-12 remains flagged below.
 
 ### 3.1 Digital signatures — enterprise depth (partially closed 2026-11-13; offline-capable, not yet eIDAS-grade)
 Sign + verify + **offline LTV all shipped** (`2119eb8`, `.doc/signatures-ltv-2026-11-13.md`):
@@ -114,7 +115,7 @@ The passthrough-to-gray problem is fixed, but the decoders are subsets of what r
 - CCITT (T.4/T.6) shipped complete (`9f214d3`).
 
 ### 3.5 Interactive/edge annotations & OCG
-- **OCG / optional-content layers: still absent** (0 engine hits on 2026-11-12; only a doc-comment mention in `compliance/pdfa.rs:67`). A viewer parity checkbox every major engine ships.
+- **OCG / optional-content layers: shipped 2026-11-14** (`4f532d0`): read (`/OCProperties` + `/OC`/`/OCMD` evaluation, `layers()` listing), render suppression at `/BDC`/`/EMC` + XObject `/OC`, write (`set_layer_visibility` via `/D /ON`↔`/OFF`), WASM bindings. 11 integration tests incl. render pixel-diff + locked/unknown/absent error paths. Remaining: `/Usage`-based visibility, alternate-config rendering, SDK layer panel (engine + bridge done).
 - No 3D/RichMedia/Movie/Sound/Screen annotation handling, no file-attachment stream management (FileAttachment annotation type exists; its embedded-file filesystem browsing doesn't).
 
 ### 3.6 Ecosystem maturity
@@ -155,7 +156,7 @@ The June market report is good strategy but stale/mixed correctness on features:
 **Answer: what are we better/worse at?**
 
 - **Better:** WASM-native/edge story, in-place rich text editing, redaction safety, built-in REST + licensing + streaming, memory safety, test discipline — **plus, as of 2026-11-12: full shading (types 1–7), Type3 fonts, CCITT/JBIG2/JPX decode, hard/soft masks, all 17 blend modes, BiDi/columns/rotated/dehyphenated extraction, xref recovery, and encryption-on-write with `save_new` re-encryption — plus, as of 2026-11-13: offline LTV/DSS signatures (chain validation, OCSP/CRL offline verification, DSS embed-on-sign, RFC 3161 token integrity, `2119eb8`).**
-- **Worse:** signature *network/enterprise* depth (sign-time TSA client, OCSP/CRL network fetch, trust-anchor store, PAdES profile layer), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), OCG layers, JPX/JBIG2 fidelity (subsets), published ecosystem artifacts.
+- **Worse:** signature *network/enterprise* depth (sign-time TSA client, OCSP/CRL network fetch, trust-anchor store, PAdES profile layer), font shaping + official CMaps (CJK/complex-script rendering), tagged-PDF writer / PDF/UA, PDF/A font-embed (stub), JPX/JBIG2 fidelity (subsets), published ecosystem artifacts. *(OCG layers closed 2026-11-14 — `4f532d0`.)*
 
 **Highest-leverage fixes given the chosen strategy (WASM toolkit + AI pipeline + privacy-first) — re-ranked 2026-11-14 after Phase 5 offline signatures closed the previous rank 1:**
 
@@ -165,7 +166,7 @@ The June market report is good strategy but stale/mixed correctness on features:
 | 2 | Tagged-PDF **writer** / PDF/UA output + finish PDF/A font-embed (un-stub `pdfa.rs:517`) | Compliance market; every major rival ships UA. |
 | 3 | Signatures: sign-time TSA client + OCSP/CRL network fetch + trust-anchor store + PAdES profile layer | Closes the remaining eIDAS gap on top of the offline foundation (`2119eb8`); gate behind `signatures` feature. |
 | 4 | JPX 9-7 (irreversible) wavelet + JBIG2 completeness | Lossy JPEG2000 scans still placeholder (§3.4); scanned-corpus coverage. |
-| 5 | OCG / optional-content layers | Viewer-parity checkbox (§3.5); pure-engine work. |
+| 5 | ~~OCG / optional-content layers~~ **DONE** (`4f532d0`) | ~~Viewer-parity checkbox (§3.5)~~ Shipped 2026-11-14; follow-ups: `/Usage` visibility, SDK layer panel. |
 | 6 | Publish npm/crates.io/PyPI artifacts from existing packages | Distribution (§3.6) — packages exist, just unlisted. |
 | 7 | WASM bundle-size benchmark vs rivals | Closes the ⚠️ marketing-claim gap (§2.1, §3.7). |
 
@@ -173,6 +174,6 @@ The June market report is good strategy but stale/mixed correctness on features:
 
 ## Appendix — Confidence notes
 
-- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`, and the signature rows/§3.1/§6 re-verified 2026-11-14 against tip `2119eb8`). §1 matrix rows refreshed 2026-11-14 for: PDF 2.0 parse, codecs, shading, Type3, encrypt-on-write, text extraction, sign/verify/LTV — remaining rows predate the 2026-11-09→13 sprint and are cited from the 2026-11-07 audit.
+- Engine-side claims: high confidence (file:line verified on 2026-11-07; §3, §6 re-verified 2026-11-12 against submodule tip `9ed2c94`, and the signature rows/§3.1/§6 re-verified 2026-11-14 against tip `2119eb8`). §1 matrix rows refreshed 2026-11-14 for: PDF 2.0 parse, codecs, shading, Type3, encrypt-on-write, text extraction, sign/verify/LTV — remaining rows predate the 2026-11-09→13 sprint and are cited from the 2026-11-07 audit. **OCG row + §3.5 + §6 rank 5 refreshed 2026-11-14** against submodule commit `4f532d0` (11 integration tests, render pixel-diff verified; report: `.doc/ocg-layers-2026-11-14.md`).
 - Rival-side claims: medium confidence — web search was unavailable (HTTP 402), so rival feature tables rely on vendor docs through late-2025 and the in-repo market report; items marked ⚠️ (bundle sizes, Apryse WASM improvements announced March 2026) need fresh verification before quoting publicly.
 - MuPDF homepage fetch (2026-11-07) confirms: sign, redact, compress, merge, split, annotation, parse, render, convert-to-SVG/PNG/listed formats, EPUB/XPS/SVG/Office ingest — i.e., our claims about their breadth hold for features listed publicly.
