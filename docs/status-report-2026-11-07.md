@@ -36,7 +36,7 @@ Verified in source, not just docs:
 | Streaming/incremental load | `src/streaming/`, `wasm/streaming.rs` | ✅ Complete (2026-06-23) |
 | Document structure, outline, metadata | `src/document/*` | ✅ Complete (incl. outline writer) |
 | Text extraction + search (+regex) | `src/text/*` | ✅ Complete |
-| Render (tiny-skia, shading, masks, font fallback) | `src/render/*` | ✅ Complete w/ placeholder fallbacks |
+| Render (tiny-skia, shading, masks, font fallback) | `src/render/*` | ✅ Complete w/ placeholder fallbacks — + complex-script shaping (rustybuzz `8755443`) + bundled Adobe CMaps (`a1ded35`, 2026-11-15) |
 | Text editing (ONLYOFFICE-style) | `src/editor/` 19 files | ✅ **Most mature** — styles, undo/redo, drag-select, WASM |
 | Page ops, merge, extract | `editor/page_editor.rs`, `editor/merge.rs` | ✅ Complete |
 | Redaction (forensic-safe) | `editor/redact.rs` | ✅ Complete (encrypted docs excepted — see P1) |
