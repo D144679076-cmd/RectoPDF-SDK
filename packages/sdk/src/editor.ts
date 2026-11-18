@@ -3,6 +3,14 @@ import { getWasm } from './_wasm';
 import { PdfEditError, wrapWasmError } from './errors';
 import { PdfDocument } from './document';
 import type { EditBlock, EditState, FormField, TextEditCommitResult } from './types';
+import {
+  buildSignOptionsJson,
+  SIGNATURES_MISSING,
+  type FetchTransport,
+  type SignOptions,
+  type SignatureVerification,
+  type SigningWasm,
+} from './signing';
 
 export interface TextBoxOptions {
   fontName?: string;
@@ -289,6 +297,94 @@ export class PdfEditor {
   /** Whether this PDF carries a digital signature. Editing will invalidate it. */
   isSigned(): boolean {
     return this._wasm.is_signed();
+  }
+
+  /**
+   * Sign the PDF **offline** (no network I/O) and return the signed bytes.
+   *
+   * `options` follows {@link SignOptions} — a `tsaUrl` (or `padesLevel`
+   * B-T and above) requires {@link signPdfWithTransport} instead. The wasm
+   * build must include the `signatures` feature. Requires an Enterprise
+   * license.
+   */
+  signPdf(privateKey: Uint8Array, cert: Uint8Array, options: SignOptions): Uint8Array {
+    return this.signWithTransport(privateKey, cert, options, undefined);
+  }
+
+  /**
+   * Sign with a fetch callback for TSA/revocation network I/O — the path
+   * for PAdES B-T/B-LT/B-LTA (`tsaUrl`, `ltv` AIA chasing). Pass
+   * {@link createSyncXhrTransport} for the default synchronous XHR.
+   */
+  signPdfWithTransport(
+    privateKey: Uint8Array,
+    cert: Uint8Array,
+    options: SignOptions,
+    transport: FetchTransport,
+  ): Uint8Array {
+    return this.signWithTransport(privateKey, cert, options, transport);
+  }
+
+  private signWithTransport(
+    privateKey: Uint8Array,
+    cert: Uint8Array,
+    options: SignOptions,
+    transport?: FetchTransport,
+  ): Uint8Array {
+    const wasm = this._wasm as WasmEditor & SigningWasm;
+    try {
+      const json = buildSignOptionsJson(options);
+      if (transport) {
+        if (typeof wasm.sign_pdf_with_options_and_transport !== 'function') {
+          throw new PdfEditError(SIGNATURES_MISSING);
+        }
+        return wasm.sign_pdf_with_options_and_transport(privateKey, cert, json, transport);
+      }
+      if (typeof wasm.sign_pdf_with_options !== 'function') {
+        throw new PdfEditError(SIGNATURES_MISSING);
+      }
+      return wasm.sign_pdf_with_options(privateKey, cert, json);
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /**
+   * Verify all signatures (offline — embedded DSS/CMS material only) and
+   * return the parsed result list, each entry carrying `pades_level` (the
+   * derived PAdES profile) and `doc_timestamp`.
+   */
+  verifySignatures(): SignatureVerification[] {
+    return this.verifyWithTransport(undefined);
+  }
+
+  /**
+   * Verify, fetching missing revocation material (OCSP/CRL) over `transport`
+   * when an offline verdict comes back `unknown` (offline-first).
+   */
+  verifySignaturesWithTransport(transport: FetchTransport): SignatureVerification[] {
+    return this.verifyWithTransport(transport);
+  }
+
+  private verifyWithTransport(transport?: FetchTransport): SignatureVerification[] {
+    const wasm = this._wasm as WasmEditor & SigningWasm;
+    try {
+      let raw: string | undefined;
+      if (transport) {
+        if (typeof wasm.verify_signatures_with_transport !== 'function') {
+          throw new PdfEditError(SIGNATURES_MISSING);
+        }
+        raw = wasm.verify_signatures_with_transport(transport);
+      } else {
+        if (typeof wasm.verify_signatures !== 'function') {
+          throw new PdfEditError(SIGNATURES_MISSING);
+        }
+        raw = wasm.verify_signatures();
+      }
+      return JSON.parse(raw) as SignatureVerification[];
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
   }
 
   // ── Undo / redo ──────────────────────────────────────────────────────────

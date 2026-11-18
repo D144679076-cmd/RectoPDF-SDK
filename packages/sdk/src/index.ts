@@ -19,3 +19,5 @@ export type {
 } from './types';
 export type { RenderOptions, PageImageData } from './renderer';
 export type { TextBoxOptions, StrokeOptions, EditBlockImageData, PageImageData as EditorPageImageData } from './editor';
+export { buildSignOptionsJson, bytesToBase64, createSyncXhrTransport, SIGNATURES_MISSING } from './signing';
+export type { SignOptions, FetchTransport, SignatureVerification, SigningWasm, PadesLevel } from './signing';
