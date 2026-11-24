@@ -25,7 +25,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | P4 | 4 `fonts::predefined` tests fail with `--features writer` alone (need `cmaps`) | ✅ Fixed `7034f87` |
 | P5 | Crate `include_bytes!` reaches outside crate root (`../commercial-fonts/...`) → cannot package for crates.io | ✅ Fixed `627b92c` — Liberation 2.1.5 (OFL) + DejaVu vendored in `assets/fonts/`; crate 4.5 MiB compressed |
 | P6 | `ci.yml` has no Rust test/clippy job | ✅ Fixed `f369eee` (matrix no-features + full combo, `--all-features` clippy) |
-| P7 | Uncommitted JBIG2 WIP in submodule (`src/parser/jbig2/*`, `tests/jbig2_mq.py`, +519/−150) — owner unknown, never staged. WS2 ran `cargo fmt` (not `--check`) once, so formatting of these files may have been touched | Needs owner decision |
+| P7 | Uncommitted JBIG2 WIP in submodule (`src/parser/jbig2/*`, `tests/jbig2_mq.py`, +519/−150) — owner unknown, never staged. WS2 ran `cargo fmt` (not `--check`) once, so formatting of these files may have been touched | ✅ 2026-11-25 — pre-existing Phase G WIP (not from this push); saved to submodule branch `wip/jbig2-phase-g` (`ce6fafe`), removed from `main` working tree. Finish there (G9), merge only with maintainer approval |
 
 ## npm UI packages — gap vs. web-editor (found 2026-11-24)
 
@@ -75,3 +75,11 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | E2-2 | Unembedded Helvetica without `/Widths` (multipage.pdf, rotated-pages.pdf): the engine measures narrower than the substitute font renders, so the white cover/tile in the live preview is narrower than the original line (stray trailing glyphs visible while editing; the saved result is correct). Same root cause as E1-3 for search bounds. | Medium (engine) | Use the renderer's real advances for block width |
 | E2-3 | Search for a query with Vietnamese diacritics (`Việt`) on `tieng-viet.pdf` reports "Search unavailable" (error from the engine), ASCII `Viet` works (76 hits). Observed once while writing C1 tests, not investigated. | Medium | Reproduce in the engine search tests |
 | E2-4 | IME composition is inserted when it ends (nothing is previewed while composing). | Low | C2: preview with replace-composition if the engine gets an API for it |
+
+## After G1 (cm-order fix, submodule `beaaaeb`)
+
+| # | Issue | Severity | Fix |
+|---|---|---|---|
+| G1-1 | Redaction `text_bbox` still uses the unscaled Tf font size (only its CTM order was fixed) → redaction box can be taller than the text on scaled pages (over-covers, never under-covers) | Low | Use `font_size_page` / ascent-descent from G3 |
+| G1-2 | `cargo clippy --tests -D warnings` has ~30 pre-existing errors (not part of the gate) | Low | Clean up; then add `--tests` to the gate |
+| G1-3 | Local Playwright chromium needs `LD_LIBRARY_PATH=~/.cache/pdfe-pw-libs/root/usr/lib/x86_64-linux-gnu` (not the cache root) | Info | — |
