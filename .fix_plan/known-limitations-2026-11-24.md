@@ -1,0 +1,68 @@
+# Known Limitations & Follow-ups — 2026-11-24
+
+Tracked during Phase 1 (launch prep). Update status here as items close.
+
+## PDF/A font embedding (WS1 — submodule `345b296`)
+
+| # | Limitation | Impact | Follow-up |
+|---|---|---|---|
+| L1 | No font subsetting — whole TrueType face embedded (~100–200 KB per distinct face; shared across fonts using the same program) | Larger PDF/A output | Write glyf/loca subsetter (`writer::font_subset` also embeds whole faces) |
+| L2 | Validator `check_font_embedding` still exempts Standard-14 fonts and only inspects page-level `/Resources` | PDF/A validation can pass files with unembedded Helvetica etc. or fonts in XObjects/annotations | Tighten validator (may change results for existing callers — note in CHANGELOG) |
+| L3 | Symbol, ZapfDingbats and non-embedded Type0/CID fonts fail conversion unless the host registers a font program (`register_font`) | Conversion errors on such docs | Bundle open Symbol/Dingbats substitutes; CID embedding path |
+| L4 | `DirectoryFontResolver` not consulted; only `register_font` + bundled Helvetica/Times/Courier families | Hosts must register fonts manually | Wire directory resolver into `resolve_strict` |
+| L5 | Without `/Encoding`, Standard-encoded high codes remapped via WinAnsi (PDF/A-1 forbids `/Differences` on nonsymbolic TrueType) | Rare glyph mismatches for codes 128–255 | Per-glyph cmap check / warn |
+| L6 | Tiling-pattern and ExtGState font resources not walked | Fonts used only there stay unembedded | Extend walker |
+| L7 | On error the editor may hold partial edits | Caller must discard the editor | Make conversion transactional |
+| L8 | Writer-only builds now link ~2 MB bundled font data (resolver moved from `render` to `fonts`) when referenced | Bundle size for writer-only WASM | Measure in WS3; consider separate feature |
+
+## Pre-existing issues found in review (assigned to WS2)
+
+| # | Issue | Status |
+|---|---|---|
+| P1 | `tests/tagged_ua.rs::tagged_minimal_marked_content_parses` fails at baseline `0901e73` (left 2, right 4) — not caused by WS1 | ✅ Fixed `85acd31` — test expectation was wrong (2 runs = 2 BMC + 2 BDC + 4 EMC) |
+| P2 | `cargo clippy -- -D warnings` with no features fails (dead code in `fonts/predefined.rs`, `fonts/cmap.rs` when `cmaps` off) | ✅ Fixed `7034f87` (cfg-gated) |
+| P3 | Plain `cargo test` (no features) doesn't compile — tests reference `writer` | ✅ Fixed `7034f87` (examples `required-features`) |
+| P4 | 4 `fonts::predefined` tests fail with `--features writer` alone (need `cmaps`) | ✅ Fixed `7034f87` |
+| P5 | Crate `include_bytes!` reaches outside crate root (`../commercial-fonts/...`) → cannot package for crates.io | ✅ Fixed `627b92c` — Liberation 2.1.5 (OFL) + DejaVu vendored in `assets/fonts/`; crate 4.5 MiB compressed |
+| P6 | `ci.yml` has no Rust test/clippy job | ✅ Fixed `f369eee` (matrix no-features + full combo, `--all-features` clippy) |
+| P7 | Uncommitted JBIG2 WIP in submodule (`src/parser/jbig2/*`, `tests/jbig2_mq.py`, +519/−150) — owner unknown, never staged. WS2 ran `cargo fmt` (not `--check`) once, so formatting of these files may have been touched | Needs owner decision |
+
+## npm UI packages — gap vs. web-editor (found 2026-11-24)
+
+| # | Finding | Impact |
+|---|---|---|
+| U1 | `@pdf-core/pdf-react` (~600 LOC) and `@pdf-core/pdf-vue` (~530 LOC) only ship viewer-level UI: `PdfViewer`, `PdfPage`, `PdfThumbnails`, `PdfSearchPanel`, `AnnotationLayer`, `FormLayer`, `Toolbar` + hooks/composables | Buyers get a viewer, not an editor |
+| U2 | No in-place text-editing UI, signing UI, redaction UI, layer panel, outline/history panels in the npm packages — the flagship "best-in-class text editing" exists only in the `web-editor/` Quasar app (~7.7k LOC, `pdf-web-editor`, not packaged) and in `@pdf-core/sdk` (`editor.ts` API, no UI) | Main marketing differentiator not installable as a component |
+| U3 | ✅ Fixed `d1af19d` — peer is now `@pdf-core/sdk ^0.2.0`, imports `@pdf-core/sdk/wasm`. Was: `peerDependencies: { "pdf-core": "*" }` in sdk / pdf-ui-core / pdf-react / pdf-vue points to an npm name that is never published (the wasm-pack `pkg/`); pdf-react/pdf-vue depend on `workspace:*` | `npm install` of the UI packages would fail as-is |
+| U4 | `@pdf-core/viewer` has no TS source — just wasm-pack output from `make wasm-viewer` | OK as engine-only package |
+
+## Open after WS2 (publish blockers & small items)
+
+| # | Issue | Severity | Fix |
+|---|---|---|---|
+| R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | Blocker for Phase 2 | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) |
+| R2 | `.gitmodules` points submodule at `RustPDF-core` via SSH; CI `submodules: recursive` needs a deploy key / token | Blocker for CI | User adds deploy key or switches to HTTPS + token (Phase 2) |
+| R3 | sdk/viewer `npm pack` sizes (2.5 MB each) measured with a copied `pkg/`, not real `make wasm-sdk`/`wasm-viewer` output | Verify | Re-measure in WS3 |
+| R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | Separate tags (`crate-v*`, `npm-v*`) or align versions |
+| R5 | `pdf-react` tests don't run (`vi` not imported, no `globals`); `pdf-vue` has no tests | Medium | Fix during editor WS2b |
+| R6 | MSRV `rust-version = "1.87"` not verified with a 1.87 toolchain | Low | Add MSRV CI leg |
+| R7 | `Cargo.lock` has yanked transitive `spin 0.9.8` | Low | `cargo update -p spin` |
+| R8 | `src/wasm/text_edit.rs` test reads `Group-3.pdf`, excluded from the package | Low | Gate test or include fixture |
+| R9 | `pdf-ui-core` emits extensionless relative ESM imports (bundlers OK, bare Node ESM not) | Low | Add `.js` extensions |
+
+## Editor E1 (`@pdf-core/editor`, commits `7886143`..`35a9f19`)
+
+R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
+
+| # | Issue | Severity | Fix |
+|---|---|---|---|
+| E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | Fix text-bounds in engine search |
+| E1-2 | Search is Pro-only in the engine → Free tier shows "Search unavailable" | **Product decision** (affects homepage demo + free users) | Decide: make search Free, or keep gated |
+| E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Medium | Build e2e WASM with `signatures` feature in E4 |
+| E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | Medium | Add before E2 text editing |
+| E1-5 | Visual baselines generated on WSL without Inter font → first CI run may need `npm run e2e:update` | Low | Regenerate on CI |
+| E1-6 | `npm install` of the `packages/` workspace never validated locally (sandbox denied) — first CI run is the first real test | Medium | Watch first CI run |
+| E1-7 | Existing `e2e` CI job uses relative `-I e2e/toolchain/bindgen-include` from submodule dir → likely broken | Medium | Use absolute path like publish job |
+| E1-8 | No Vietnamese/CJK PDF fixtures in repo (only `text_rtl.pdf`) | Medium | Add fixtures for E2 text-edit tests |
+| E1-9 | Render queue dropped the low-res placeholder tier; cache holds `ImageData` | Low | Re-add if scrolling feels blank |
+| E1-10 | Agent environment: Playwright install removed old `~/.cache/ms-playwright/chromium-1234`, `ffmpeg-1011`; libs placed in `~/.cache/pdfe-pw-libs` | Info | — |
