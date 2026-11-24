@@ -113,6 +113,33 @@ Useful URL parameters: `src`, `lang=vi`, `theme=dark`, `zoom=fit-width`, `tools=
 | `tagged_*.pdf`, `pdf2-*.pdf` | assorted structure |
 | Any Vietnamese, CJK (Chinese/Japanese/Korean) and Arabic/Hebrew PDFs you have locally | no such files are checked in — copy yours next to the fixtures or use the Open button; check glyphs render, search finds diacritics (`ệ`, `ư`), highlight alignment |
 
+## J. E2-C1: Edit text tool (basic flow)
+
+Use `multipage.pdf` (Helvetica, unembedded: preview glyph spacing is wide, that is the engine, not a bug), `rotated-pages.pdf`
+and the Vietnamese files. Pro key is injected by the harness; with `?free=1` saved files carry the Free-tier watermark.
+
+44. Toolbar: "Edit text" appears after Select; click it: right panel changes to "Text format" with Cancel and Done (both disabled),
+    and a hint line. Select again: the Document panel returns.
+45. Hover text with the tool on: a dashed blue outline follows the line under the pointer, the cursor is a text cursor; nothing
+    outlined over blank paper.
+46. Click a line: blue outline, blinking caret at the clicked position, Done/Cancel enabled. Double-click a word: the word is selected.
+47. Type, Backspace, Delete, Left/Right (+Shift to select), Home/End (+Shift), Ctrl/Cmd+A, Ctrl/Cmd+C/X, paste (Ctrl+V): the preview
+    updates after every key; selection is a translucent blue band over the text.
+48. Drag inside the open line: selection follows the pointer. Click elsewhere in the same line: caret moves.
+49. Enter or Done: preview closes, page re-renders with the new text, footer shows "Unsaved changes". Esc or Cancel: text is unchanged,
+    nothing becomes "unsaved".
+50. Click on another line while one is open: the first is committed, the second opens. Click on blank paper: commit.
+51. Type a character the font lacks (e.g. a CJK character in Helvetica): a red message names the characters and the line stays open;
+    Esc discards it.
+52. Edit on page 2 and 3, then Save, re-open the download: all edits present, old words not found by search (single words).
+53. Change zoom while a line is open: the preview re-lays out and stays on the text. Scroll away and back: still correct.
+54. Rotated pages (`rotated-pages.pdf`, pages 2-4) and the MediaBox-origin page: preview text is oriented like the page, the outline sits on
+    the line, caret is at the end of the text. After Done the new text is where the old was.
+55. Vietnamese IME (Windows Unikey / macOS Telex / Linux ibus-bamboo): type `tieengs` -> `tiếng`: nothing appears while composing (known),
+    the finished syllable is inserted once (never doubled) in Chrome, Firefox and Safari. Pressing Esc/Enter during composition belongs to the IME.
+56. Keyboard: with the text tool open, Ctrl+Z does nothing to the document (undo is not wired yet); Ctrl+S saves and flushes the open line.
+57. Vietnamese fixtures (`tests/fixtures/vi/`): known to mis-place blocks (E2-1), only check that nothing crashes.
+
 ## Report
 
 At the end add a summary table (step | severity | one line) to the QA report and list anything that felt "off"

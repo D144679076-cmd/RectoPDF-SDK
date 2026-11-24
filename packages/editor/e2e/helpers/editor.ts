@@ -37,6 +37,11 @@ export class EditorPage {
   readonly eventLog: Locator;
   readonly header: Locator;
   readonly sidebar: Locator;
+  readonly textTool: Locator;
+  readonly doneButton: Locator;
+  readonly cancelButton: Locator;
+  readonly textInput: Locator;
+  readonly textMessage: Locator;
 
   constructor(readonly page: Page) {
     this.fileInput = page.locator('[data-testid="file-input"]');
@@ -65,6 +70,11 @@ export class EditorPage {
     this.eventLog = page.locator('[data-testid="event-log"]');
     this.header = page.locator('.pdfe-header');
     this.sidebar = page.locator('.pdfe-side');
+    this.textTool = page.locator('[data-tool="text"]');
+    this.doneButton = page.locator('[data-action="text-done"]');
+    this.cancelButton = page.locator('[data-action="text-cancel"]');
+    this.textInput = page.locator('.pdfe-tl-input');
+    this.textMessage = page.locator('[data-testid="text-message"]');
   }
 
   /** Load the harness page; `params` become attributes on <pdf-editor> (e.g. `{ src: '/fixtures/multipage.pdf' }`). */
@@ -132,5 +142,27 @@ export class EditorPage {
     if (!box) throw new Error('scroll area not visible');
     await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await this.page.mouse.wheel(0, dy);
+  }
+
+  /**
+   * Double-click the centre of the n-th (0-based) search hit of `query` with a real mouse,
+   * as a user would on a word they can see. The search highlight is cleared first.
+   */
+  async dblclickHit(query: string, nth = 0): Promise<void> {
+    await this.find(query);
+    for (let i = 0; i < nth; i++) await this.search.press('Enter');
+    const hit = this.page.locator('.pdfe-hit.is-current');
+    await expect(hit).toBeVisible();
+    const box = await hit.boundingBox();
+    if (!box) throw new Error('search hit not visible');
+    await this.search.fill('');
+    await expect(this.page.locator('.pdfe-hit')).toHaveCount(0);
+    await this.page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  /** Switch to the Edit text tool with a click. */
+  async useTextTool(): Promise<void> {
+    await this.textTool.click();
+    await expect(this.textTool).toHaveAttribute('aria-pressed', 'true');
   }
 }

@@ -1,0 +1,245 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { EditorPage } from '../helpers/editor';
+import { fixture, localFixture, viFixture } from '../helpers/fixtures';
+
+/** Save through the button and re-open the downloaded file through the file picker. */
+async function saveAndReopen(page: Page, ed: EditorPage, pages: number): Promise<void> {
+  const saved = await ed.keep(await ed.saveViaButton());
+  await page.reload();
+  await ed.openFile(saved);
+  await ed.expectOpen(pages);
+}
+
+async function openMultipage(page: Page): Promise<EditorPage> {
+  const ed = new EditorPage(page);
+  await ed.goto();
+  await ed.openFile(fixture('multipage.pdf'));
+  await ed.expectOpen(3);
+  await ed.useTextTool();
+  return ed;
+}
+
+test.describe('text editing: basic flow', () => {
+  test('double-click a word, replace the line, Done, save, reopen: new text found, old gone', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await expect(ed.textInput).toBeFocused();
+    await expect(ed.doneButton).toBeEnabled();
+    await expect(ed.cancelButton).toBeEnabled();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Seite 1');
+    await ed.doneButton.click();
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.status).toContainText('Unsaved');
+
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Seite');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Page');
+    await expect(ed.searchCount).toHaveText('1 / 2');
+  });
+
+  test('Esc cancels: nothing changes, document stays clean and the old text survives a save', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Discarded');
+    await page.keyboard.press('Escape');
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.status).not.toContainText('Unsaved');
+
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Page');
+    await expect(ed.searchCount).toHaveText('1 / 3');
+    await ed.find('Discarded');
+    await expect(ed.searchCount).toHaveText('No results');
+  });
+
+  test('Cancel button discards the edit', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Gone');
+    await ed.cancelButton.click();
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.status).not.toContainText('Unsaved');
+  });
+
+  test('Enter commits like Done', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Entered 1');
+    await page.keyboard.press('Enter');
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.status).toContainText('Unsaved');
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Entered');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('Backspace, Delete, Home, End and arrows edit the text', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Hxallo');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Delete'); // Hallo
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Backspace'); // Halo
+    await page.keyboard.press('Shift+Home');
+    await page.keyboard.type('Z'); // Zo
+    await ed.doneButton.click();
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Zo');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('clicking outside the text commits the edit', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Outside 1');
+    const box = (await ed.pages.first().boundingBox())!;
+    await page.mouse.click(box.x + box.width - 60, box.y + 300);
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.status).toContainText('Unsaved');
+  });
+
+  test('edits on page 2 of a multipage document', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page', 1);
+    await expect(ed.pageIndicator).toHaveText('Page 2 / 3');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Zwei 2');
+    await ed.doneButton.click();
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Zwei');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await expect(ed.pageIndicator).toHaveText('Page 2 / 3');
+    await ed.find('Page');
+    await expect(ed.searchCount).toHaveText('1 / 2');
+  });
+
+  test('editing two pages in one session keeps both edits', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Eins 1');
+    await ed.doneButton.click();
+    await ed.dblclickHit('Page', 1);
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Zwei 2');
+    await page.keyboard.press('Enter');
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Eins');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Zwei');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('saving while a block is open flushes the edit', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Flushed 1');
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Flushed');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('switching back to Select commits the open edit', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Tool 1');
+    await ed.page.locator('[data-tool="select"]').click();
+    await expect(ed.status).toContainText('Unsaved');
+    await expect(ed.page.locator('.pdfe-tl-input')).toHaveCount(0);
+    await saveAndReopen(page, ed, 3);
+    await ed.find('Tool');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('panel shows Text format with Cancel and Done only in the text tool', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await expect(page.getByRole('heading', { name: 'Document' })).toBeVisible();
+    await ed.useTextTool();
+    await expect(page.getByRole('heading', { name: 'Text format' })).toBeVisible();
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.cancelButton).toBeDisabled();
+    await page.locator('[data-tool="select"]').click();
+    await expect(page.getByRole('heading', { name: 'Document' })).toBeVisible();
+  });
+
+  test('hovering editable text outlines the block', async ({ page }) => {
+    const ed = await openMultipage(page);
+    await ed.find('Page');
+    const box = (await page.locator('.pdfe-hit.is-current').boundingBox())!;
+    await ed.search.fill('');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator('.pdfe-tl-hover:not([hidden])')).toHaveCount(1);
+    await page.mouse.move(box.x + 300, box.y + 300);
+    await expect(page.locator('.pdfe-tl-hover:not([hidden])')).toHaveCount(0);
+  });
+});
+
+test.describe('text editing: rotated pages and Vietnamese fixtures', () => {
+  // rotated-pages.pdf: page 2 = /Rotate 90, 3 = 180, 4 = 270, 5 = MediaBox origin (100,50).
+  const CASES = [
+    { n: 1, tag: 'R90', hit: { x: 140, y: 40, w: 24, h: 120 } },
+    { n: 2, tag: 'R180', hit: { x: 140, y: 140, w: 120, h: 24 } },
+    { n: 3, tag: 'R270', hit: { x: 36, y: 140, w: 24, h: 120 } },
+    { n: 4, tag: 'O0', hit: { x: 40, y: 36, w: 120, h: 24 } },
+  ];
+  for (const c of CASES) {
+    test(`edit on ${c.tag} lands where the original text was`, async ({ page }) => {
+      const ed = new EditorPage(page);
+      await ed.goto();
+      await ed.openFile(localFixture('rotated-pages.pdf'));
+      await ed.expectOpen(6);
+      await ed.useTextTool();
+      await ed.dblclickHit('Hello', c.n);
+      await page.keyboard.press('Control+A');
+      await page.keyboard.type('Howdy');
+      const pageBox = ed.pages.nth(c.n);
+      await page.mouse.move(0, 0);
+      await expect(pageBox).toHaveScreenshot(`textedit-live-${c.tag}.png`);
+      await ed.doneButton.click();
+      await expect(ed.doneButton).toBeDisabled();
+
+      await saveAndReopen(page, ed, 6);
+      await ed.find('Howdy');
+      await expect(ed.searchCount).toHaveText('1 / 1');
+      const hit = ed.pages.nth(c.n).locator('.pdfe-hit');
+      await expect(hit).toHaveCount(1);
+      const hb = (await hit.boundingBox())!;
+      const pb = (await ed.pages.nth(c.n).boundingBox())!;
+      expect(Math.abs(hb.x - pb.x - c.hit.x)).toBeLessThan(6);
+      expect(Math.abs(hb.y - pb.y - c.hit.y)).toBeLessThan(6);
+      await ed.search.fill('');
+      await page.mouse.move(0, 0);
+      await expect(ed.pages.nth(c.n)).toHaveScreenshot(`textedit-saved-${c.tag}.png`);
+    });
+  }
+
+  test('Vietnamese fixture: the text tool opens and stays responsive', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(viFixture('tieng-viet.pdf'));
+    await ed.expectOpen(17);
+    await ed.useTextTool();
+    await ed.dblclickHit('Viet');
+    await page.keyboard.press('Escape');
+    await expect(ed.eventLog).not.toContainText('error:');
+    await expect(ed.doneButton).toBeDisabled();
+    const download = await ed.saveViaButton();
+    expect(download.suggestedFilename()).toBe('tieng-viet.pdf');
+  });
+});

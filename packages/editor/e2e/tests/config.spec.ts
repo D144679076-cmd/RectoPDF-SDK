@@ -15,7 +15,7 @@ test.describe('attributes', () => {
   test('later-step tools are not rendered yet', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto();
-    for (const name of ['Edit text', 'Highlight', 'Draw', 'Note', 'Rectangle', 'Insert image', 'Forms', 'Redact', 'Sign']) {
+    for (const name of ['Highlight', 'Draw', 'Note', 'Rectangle', 'Insert image', 'Forms', 'Redact', 'Sign']) {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
     }
   });

@@ -66,3 +66,12 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | E1-8 | No Vietnamese/CJK PDF fixtures in repo (only `text_rtl.pdf`) | Medium | Add fixtures for E2 text-edit tests |
 | E1-9 | Render queue dropped the low-res placeholder tier; cache holds `ImageData` | Low | Re-add if scrolling feels blank |
 | E1-10 | Agent environment: Playwright install removed old `~/.cache/ms-playwright/chromium-1234`, `ffmpeg-1011`; libs placed in `~/.cache/pdfe-pw-libs` | Info | — |
+
+## Editor E2 part C1 (text tool, basic flow)
+
+| # | Issue | Severity | Fix |
+|---|---|---|---|
+| E2-1 | `textEditEnter` block x/y for the Chromium-printed Vietnamese fixtures (`tests/fixtures/vi/*.pdf`, A4 page) are far outside the page (e.g. y = 2663 on a 842 pt page): the content stream's top-level transform is not folded into block coordinates, so hover/click cannot hit blocks and the live preview would land off-page. Rotation/MediaBox-origin fixtures and plain PDFs are fine. | High (engine) | Fold the CTM into `EditBlock.x/y/width/fontSize` in `text_edit_enter` (and `text_edit_render_block` tile rect), add a test on `vi/tieng-viet.pdf` |
+| E2-2 | Unembedded Helvetica without `/Widths` (multipage.pdf, rotated-pages.pdf): the engine measures narrower than the substitute font renders, so the white cover/tile in the live preview is narrower than the original line (stray trailing glyphs visible while editing; the saved result is correct). Same root cause as E1-3 for search bounds. | Medium (engine) | Use the renderer's real advances for block width |
+| E2-3 | Search for a query with Vietnamese diacritics (`Việt`) on `tieng-viet.pdf` reports "Search unavailable" (error from the engine), ASCII `Viet` works (76 hits). Observed once while writing C1 tests, not investigated. | Medium | Reproduce in the engine search tests |
+| E2-4 | IME composition is inserted when it ends (nothing is previewed while composing). | Low | C2: preview with replace-composition if the engine gets an API for it |

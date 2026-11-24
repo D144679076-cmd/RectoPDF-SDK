@@ -24,6 +24,18 @@ test.describe('accessibility', () => {
     expect(await serious(page)).toEqual([]);
   });
 
+  test('no serious or critical axe violations in the text tool, idle and while editing', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await ed.useTextTool();
+    expect(await serious(page)).toEqual([]);
+    await ed.dblclickHit('Page');
+    await expect(ed.textInput).toBeFocused();
+    expect(await serious(page)).toEqual([]);
+  });
+
   test('no serious or critical axe violations in the password dialog and error state', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto();
@@ -46,7 +58,7 @@ test.describe('accessibility', () => {
 });
 
 test.describe('keyboard', () => {
-  test('Tab reaches tool, search, open, save, then thumbnails, page area and zoom controls', async ({ page }) => {
+  test('Tab reaches tools, search, open, save, then thumbnails, page area and zoom controls', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto();
     await ed.openFile(fixture('multipage.pdf'));
@@ -54,7 +66,7 @@ test.describe('keyboard', () => {
     await ed.page.locator('body').click({ position: { x: 1, y: 1 } });
 
     const select = page.getByRole('button', { name: 'Select' });
-    const order = [select, ed.search, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
+    const order = [select, ed.textTool, ed.search, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
     for (const target of order) {
       await page.keyboard.press('Tab');
       await expect(target).toBeFocused();
