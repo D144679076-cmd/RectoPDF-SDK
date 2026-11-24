@@ -32,6 +32,14 @@ export interface Annotation {
   contents?: string;
 }
 
+/** MediaBox (PDF user space) and `/Rotate` of a page. */
+export interface PageGeometry {
+  /** `[x1, y1, x2, y2]` MediaBox in user space. */
+  box: [number, number, number, number];
+  /** Page rotation in degrees clockwise: 0, 90, 180 or 270. */
+  rotate: 0 | 90 | 180 | 270;
+}
+
 export interface PageSize {
   widthPt: number;
   heightPt: number;

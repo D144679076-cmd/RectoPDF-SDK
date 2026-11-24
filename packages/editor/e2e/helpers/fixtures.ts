@@ -10,3 +10,13 @@ export function fixture(name: string): string {
 
 /** Password of encrypted_aes256.pdf (documented in the engine's tests). */
 export const ENCRYPTED_PASSWORD = 'test';
+
+/** Absolute path of a fixture in packages/editor/e2e/fixtures (see scripts/gen-rotation-fixtures.mjs). */
+export function localFixture(name: string): string {
+  return resolve(here, '../fixtures', name);
+}
+
+/** Absolute path of a Vietnamese fixture (`tieng-viet.pdf`, `truyen-kieu.pdf`; CC BY-SA, see tests/fixtures/vi/ATTRIBUTION.md). */
+export function viFixture(name: string): string {
+  return fixture(`vi/${name}`);
+}

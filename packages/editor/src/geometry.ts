@@ -1,10 +1,65 @@
-import { computeScale, makeViewport, pageCssSize, pdfRectToCss } from '@pdf-core/pdf-ui-core';
-import type { CssRect } from '@pdf-core/pdf-ui-core';
+import { computeScale, pageCssSize } from '@pdf-core/pdf-ui-core';
 
-/** Page size in PDF points. */
+/** CSS-pixel rectangle relative to the page's top-left corner. */
+export interface CssRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Page size in PDF points as DISPLAYED (already swapped for /Rotate 90/270).
+ * `box` (user-space MediaBox) and `rotate` (degrees clockwise) are needed to map
+ * user-space coordinates (search bounds, text-edit blocks) onto the render; when
+ * absent the page is an unrotated box with its origin at (0, 0).
+ */
 export interface PageDims {
   widthPt: number;
   heightPt: number;
+  box?: [number, number, number, number];
+  rotate?: 0 | 90 | 180 | 270;
+}
+
+/** Build display dims from a user-space MediaBox and rotation. */
+export function dimsFromGeometry(box: [number, number, number, number], rotate: 0 | 90 | 180 | 270): PageDims {
+  const w = Math.abs(box[2] - box[0]);
+  const h = Math.abs(box[3] - box[1]);
+  const swap = rotate === 90 || rotate === 270;
+  return { widthPt: swap ? h : w, heightPt: swap ? w : h, box, rotate };
+}
+
+function geom(page: PageDims): { box: [number, number, number, number]; rotate: number } {
+  return { box: page.box ?? [0, 0, page.widthPt, page.heightPt], rotate: page.rotate ?? 0 };
+}
+
+/** User-space point to display points (origin top-left of the rendered page, y down). */
+export function userToDisplay(page: PageDims, x: number, y: number): [number, number] {
+  const { box, rotate } = geom(page);
+  const [x1, y1, x2, y2] = box;
+  switch (rotate) {
+    case 90: return [y - y1, x - x1];
+    case 180: return [x2 - x, y - y1];
+    case 270: return [y2 - y, x2 - x];
+    default: return [x - x1, y2 - y];
+  }
+}
+
+/** Inverse of {@link userToDisplay}. */
+export function displayToUser(page: PageDims, dx: number, dy: number): [number, number] {
+  const { box, rotate } = geom(page);
+  const [x1, y1, x2, y2] = box;
+  switch (rotate) {
+    case 90: return [dy + x1, dx + y1];
+    case 180: return [x2 - dx, dy + y1];
+    case 270: return [x2 - dy, y2 - dx];
+    default: return [dx + x1, y2 - dy];
+  }
+}
+
+/** Display-space CSS pixel point (relative to the page box) to user-space point. */
+export function cssToUser(page: PageDims, cssX: number, cssY: number, scale: number): [number, number] {
+  return displayToUser(page, cssX / scale, cssY / scale);
 }
 
 /** Vertical layout constants (CSS px), mirrored by styles.css. */
@@ -118,19 +173,21 @@ export function scrollTopForPage(layout: PageLayout, index: number): number {
   return Math.max(0, top - PAD_TOP / 2);
 }
 
-/** Position of a PDF-space rect (`[x1, y1, x2, y2]`, origin bottom-left) in page CSS pixels. */
+/**
+ * Position of a user-space rect (`[x1, y1, x2, y2]`, origin bottom-left) in page CSS
+ * pixels, honouring MediaBox origin and page rotation.
+ */
 export function pdfRectToPageCss(
   bounds: [number, number, number, number],
   page: PageDims,
   scale: number,
-  dpr = 1,
 ): CssRect {
-  const vp = makeViewport(page.widthPt, page.heightPt, scale, dpr);
-  const r = pdfRectToCss(bounds, vp);
+  const [ax, ay] = userToDisplay(page, bounds[0], bounds[1]);
+  const [bx, by] = userToDisplay(page, bounds[2], bounds[3]);
   return {
-    left: Math.min(r.left, r.left + r.width),
-    top: Math.min(r.top, r.top + r.height),
-    width: Math.abs(r.width),
-    height: Math.abs(r.height),
+    left: Math.min(ax, bx) * scale,
+    top: Math.min(ay, by) * scale,
+    width: Math.abs(bx - ax) * scale,
+    height: Math.abs(by - ay) * scale,
   };
 }

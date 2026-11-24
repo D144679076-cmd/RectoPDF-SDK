@@ -5,6 +5,7 @@ import {
   isPdfEncrypted,
 } from '@pdf-core/sdk';
 import type { PdfDocument, SearchMatch, SignatureVerification } from '@pdf-core/sdk';
+import { dimsFromGeometry } from './geometry';
 import type { PageDims } from './geometry';
 import type { Pixels } from './view/render-queue';
 
@@ -71,7 +72,11 @@ export class DocSession {
   ) {
     this.doc = editor.committedDocument();
     const n = editor.pageCount();
-    this.sizes = Array.from({ length: n }, (_, i) => this.doc.pageSize(i));
+    this.sizes = Array.from({ length: n }, (_, i) => {
+      if (typeof this.doc.pageGeometry !== 'function') return this.doc.pageSize(i);
+      const g = this.doc.pageGeometry(i);
+      return dimsFromGeometry(g.box, g.rotate);
+    });
   }
 
   get pageCount(): number {

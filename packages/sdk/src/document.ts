@@ -1,7 +1,7 @@
 import type { WasmDocument } from '@pdf-core/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfParseError, wrapWasmError } from './errors';
-import type { Annotation, OutlineItem, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';
+import type { Annotation, OutlineItem, PageGeometry, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';
 
 export class PdfDocument {
   /** Do not call directly — use `PdfDocument.open()` or `PdfDocument.openWithPassword()`. */
@@ -37,6 +37,22 @@ export class PdfDocument {
   pageSize(pageIndex: number): PageSize {
     const arr = this._wasm.page_size(pageIndex);
     return { widthPt: arr[0], heightPt: arr[1] };
+  }
+
+  /**
+   * MediaBox and rotation of a page. Search bounds, text-edit blocks and annotation
+   * rects are in user space; use this to map them onto the (rotated) render.
+   * Falls back to a zero-origin, unrotated box on engines without `page_geometry`.
+   */
+  pageGeometry(pageIndex: number): PageGeometry {
+    const w = this._wasm as unknown as { page_geometry?: (i: number) => ArrayLike<number> };
+    if (typeof w.page_geometry === 'function') {
+      const a = w.page_geometry(pageIndex);
+      const r = (((a[4] ?? 0) % 360) + 360) % 360;
+      return { box: [a[0]!, a[1]!, a[2]!, a[3]!], rotate: (r === 90 || r === 180 || r === 270 ? r : 0) };
+    }
+    const s = this.pageSize(pageIndex);
+    return { box: [0, 0, s.widthPt, s.heightPt], rotate: 0 };
   }
 
   /** Plain text of one page (0-based). */
