@@ -71,6 +71,8 @@ export interface EditBlock {
   y: number;
   width: number;
   fontSize: number;
+  /** Font size in page space (Tf × vertical scale of Tm·CTM); use for on-page heights. */
+  fontSizePage?: number;
   fontName: string;
   fontKey: string;
   frameIds: number[];

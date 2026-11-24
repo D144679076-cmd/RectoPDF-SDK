@@ -420,11 +420,11 @@ export class PdfEditor {
    * Call `textEditExit()` when done to flush edits to the writer pool.
    */
   textEditEnter(pageIndex: number): EditBlock[] {
-    type RawBlock = { id: number; text: string; x: number; y: number; width: number; font_size: number; font_name: string; font_key: string; frame_ids: number[] };
+    type RawBlock = { id: number; text: string; x: number; y: number; width: number; font_size: number; font_size_page?: number; font_name: string; font_key: string; frame_ids: number[] };
     const raw = JSON.parse(this._wasm.text_edit_enter(pageIndex)) as RawBlock[];
     return raw.map((b) => ({
       id: b.id, text: b.text, x: b.x, y: b.y, width: b.width,
-      fontSize: b.font_size, fontName: b.font_name, fontKey: b.font_key,
+      fontSize: b.font_size, fontSizePage: b.font_size_page, fontName: b.font_name, fontKey: b.font_key,
       frameIds: b.frame_ids,
     }));
   }

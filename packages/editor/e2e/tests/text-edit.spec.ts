@@ -229,17 +229,27 @@ test.describe('text editing: rotated pages and Vietnamese fixtures', () => {
     });
   }
 
-  test('Vietnamese fixture: the text tool opens and stays responsive', async ({ page }) => {
+  test('Vietnamese (Chromium) fixture: edit a word on page 1, save, reopen, search finds the new word', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto();
     await ed.openFile(viFixture('tieng-viet.pdf'));
     await ed.expectOpen(17);
+    // Before the E2-1 fix the blocks of this Chromium-printed PDF were thousands
+    // of points off the page, so a real double-click on a word hit nothing.
+    await ed.find('Vietic');
+    await expect(ed.searchCount).toHaveText('1 / 4');
     await ed.useTextTool();
-    await ed.dblclickHit('Viet');
-    await page.keyboard.press('Escape');
+    await ed.dblclickHit('Vietic', 0);
+    await expect(ed.textInput).toBeVisible();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Zebrafish');
+    await ed.doneButton.click();
     await expect(ed.eventLog).not.toContainText('error:');
-    await expect(ed.doneButton).toBeDisabled();
-    const download = await ed.saveViaButton();
-    expect(download.suggestedFilename()).toBe('tieng-viet.pdf');
+
+    await saveAndReopen(page, ed, 17);
+    await ed.find('Zebrafish');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Vietic');
+    await expect(ed.searchCount).toHaveText('1 / 3');
   });
 });
