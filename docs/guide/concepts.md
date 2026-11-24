@@ -67,7 +67,7 @@ const result = WasmRenderer.render_page(doc, pageIndex, cssScale * dpr);
 
 | Tier | Capabilities |
 |---|---|
-| **Free** (default) | All APIs available. `save()` burns a visible watermark on every page. |
+| **Free** (default) | All APIs available, including text search (`search_text`, `search_text_regex`). `save()` burns a visible watermark on every page. |
 | **Pro** | No watermark. Page extraction (`extract_pages`). |
 | **Enterprise** | No watermark, page extraction, priority support. |
 

@@ -288,10 +288,10 @@ describe('search', () => {
     expect(q(el, '.pdfe-count').textContent).toBe('');
   });
 
-  it('reports an unavailable search (licence tier) without crashing', async () => {
+  it('reports a failing search engine call without crashing', async () => {
     const el = mount();
     await el.load(PDF);
-    sdk.state.searchError = "feature 'search_document' requires a Pro or Enterprise license";
+    sdk.state.searchError = 'search engine failure';
     const seen = events(el, ['error']);
     const input = q<HTMLInputElement>(el, '.pdfe-search input');
     input.value = 'Page';

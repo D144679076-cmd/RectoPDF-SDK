@@ -17,7 +17,7 @@ Fixture PDFs are served at `/fixtures/<name>` from `pdf-editor-rust-core/tests/f
 Open one by adding `?src=/fixtures/<name>` to the harness URL, or with the **Open** button
 (the native file dialog can only be used by a person; agents should use `?src=`).
 
-Useful URL parameters: `src`, `lang=vi`, `theme=dark`, `zoom=fit-width`, `tools=view`, `free=1` (no licence → search is disabled).
+Useful URL parameters: `src`, `lang=vi`, `theme=dark`, `zoom=fit-width`, `tools=view`, `free=1` (no licence key: Free tier; search still works).
 
 ## A. First impression (empty state)
 
@@ -71,7 +71,7 @@ Useful URL parameters: `src`, `lang=vi`, `theme=dark`, `zoom=fit-width`, `tools=
 26. Scroll the page area: the outlined thumbnail follows and stays visible in the sidebar.
 27. Tab to a thumbnail and press Enter/Space: same as click.
 
-## F. Search (needs the licensed harness — do not use `free=1`)
+## F. Search (works on both the licensed and the Free harness)
 
 28. Type `economics` in `Unit_1.pdf` and press Enter: counter shows "1 / N", page jumps, hit highlighted in orange.
 29. Enter again steps forward, Shift+Enter backwards, wrapping at the ends.
@@ -79,7 +79,7 @@ Useful URL parameters: `src`, `lang=vi`, `theme=dark`, `zoom=fit-width`, `tools=
     for some hits — note which, do not file twice.) Use `multipage.pdf` + `Page 2`, where it must be exact.
 31. Edit the query: highlights and counter clear immediately. Clear the box: counter empty.
 32. Search for nonsense: "No results". Press Ctrl+F while the page has focus: the search box is focused.
-33. With `?free=1&src=/fixtures/multipage.pdf`: search says "Search unavailable" (no crash).
+33. With `?free=1&src=/fixtures/multipage.pdf`: search for `Page 2` works exactly as with a licence ("1 / 1", page jumps).
 
 ## G. Saving
 

@@ -45,14 +45,21 @@ test.describe('search', () => {
     await expect(ed.searchCount).toHaveText('');
   });
 
-  test('on the Free tier search reports itself unavailable instead of failing silently', async ({ page }) => {
+  test('search works on the Free tier (no licence key)', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto({ free: '1' });
     await ed.openFile(fixture('multipage.pdf'));
     await ed.expectOpen(3);
+    await ed.find('Page 2');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await expect(ed.pageIndicator).toHaveText('Page 2 / 3');
+    await expect(ed.pages.nth(1).locator('.pdfe-hit.is-current')).toBeVisible();
     await ed.find('Page');
-    await expect(ed.searchCount).toHaveText('Search unavailable');
-    await expect(ed.eventLog).toContainText('error: search');
+    await expect(ed.searchCount).toHaveText('1 / 3');
+    await expect(page.locator('.pdfe-hit')).toHaveCount(3);
+    await ed.find('zzzzqq');
+    await expect(ed.searchCount).toHaveText('No results');
+    await expect(ed.eventLog).not.toContainText('error: search');
   });
 
   test('Ctrl+F focuses the search box', async ({ page }) => {

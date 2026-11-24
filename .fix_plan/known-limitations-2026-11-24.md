@@ -57,7 +57,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Fix |
 |---|---|---|---|
 | E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | Fix text-bounds in engine search |
-| E1-2 | Search is Pro-only in the engine → Free tier shows "Search unavailable" | **Product decision** (affects homepage demo + free users) | Decide: make search Free, or keep gated |
+| E1-2 | Search was Pro-only in the engine | Resolved | ✅ Search is Free tier (engine `551d032`); editor keeps graceful error path |
 | E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Medium | Build e2e WASM with `signatures` feature in E4 |
 | E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | Medium | Add before E2 text editing |
 | E1-5 | Visual baselines generated on WSL without Inter font → first CI run may need `npm run e2e:update` | Low | Regenerate on CI |
