@@ -1,0 +1,572 @@
+import css from './styles.css?inline';
+import { clear, h } from './dom';
+import { createTranslator } from './i18n';
+import type { Strings, Translate } from './i18n';
+import { clampZoom, fitWidthScale, stepZoom } from './geometry';
+import { SearchController } from './search';
+import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, openSession, tryActivateLicense } from './session';
+import type { DocSession } from './session';
+import { buildShell } from './view/shell';
+import { promptPassword } from './password-flow';
+import type { PasswordPrompt } from './password-flow';
+import { Store } from './state';
+import type { EditorState, StateKey } from './state';
+import { enabledTools, parseToolGroups } from './tools';
+import type { Footer } from './view/footer';
+import type { Panel } from './view/panel';
+import { RenderQueue } from './view/render-queue';
+import { emptyState, errorState, loadingState } from './view/states';
+import type { Thumbnails } from './view/thumbnails';
+import type { Toolbar } from './view/toolbar';
+import type { Viewport } from './view/viewport';
+import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
+
+export type PdfEditorErrorCode = 'fetch' | 'parse' | 'password' | 'save' | 'license' | 'render' | 'search';
+
+/** `detail` of the `error` event. */
+export interface PdfEditorErrorDetail {
+  error: unknown;
+  code: PdfEditorErrorCode;
+  message: string;
+}
+
+type Stage = { kind: 'empty' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'none' };
+
+/**
+ * `<pdf-editor>` — PDF viewer/editor Web Component.
+ *
+ * Attributes: `src`, `tools`, `lang`, `theme`, `zoom`, `license-key`, `wasm-url`.
+ * Events (CustomEvent): `ready`, `change`, `save`, `error`, `pagechange`.
+ */
+export class PdfEditorElement extends HTMLElement {
+  static observedAttributes = ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'wasm-url'];
+  private static active: PdfEditorElement | null = null;
+
+  private store = new Store();
+  private t: Translate = createTranslator('en');
+  private overrides: Strings = {};
+  private built = false;
+  private session: DocSession | null = null;
+  private queue: RenderQueue | null = null;
+  private search = new SearchController();
+  private loadId = 0;
+  private stage: Stage = { kind: 'empty' };
+  private dialog: PasswordPrompt | null = null;
+  private licenseApplied: string | null = null;
+  private unsub: (() => void) | null = null;
+  private ro: ResizeObserver | null = null;
+
+  private root!: HTMLElement;
+  private toolbar!: Toolbar;
+  private thumbs!: Thumbnails;
+  private viewport!: Viewport;
+  private panel!: Panel;
+  private footer!: Footer;
+  private stageEl!: HTMLElement;
+  private fileInput!: HTMLInputElement;
+
+  constructor() {
+    super();
+    const sr = this.attachShadow({ mode: 'open' });
+    if (typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype && 'adoptedStyleSheets' in sr) {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      sr.adoptedStyleSheets = [sheet];
+    } else {
+      sr.append(h('style', { text: css }));
+    }
+  }
+
+  // ── Public API ──────────────────────────────────────────────────────────
+
+  /** The underlying `@pdf-core/sdk` editor for advanced operations (null before a document is open). */
+  get editor() {
+    return this.session?.editor ?? null;
+  }
+
+  /** Override UI strings; missing keys fall back to the selected language, then English. */
+  get strings(): Strings {
+    return { ...this.overrides };
+  }
+  set strings(value: Strings) {
+    this.overrides = { ...value };
+    this.refreshLanguage();
+  }
+
+  /** Snapshot of the UI state (read-only). */
+  get state(): Readonly<EditorState> {
+    return this.store.state;
+  }
+
+  /**
+   * Open a PDF from a URL, `ArrayBuffer` or `Uint8Array`.
+   * Encrypted files prompt for a password unless `password` is given.
+   * Resolves when the document is displayed; rejects on failure (also emits `error`).
+   */
+  async load(source: string | ArrayBuffer | Uint8Array, password?: string, fileName?: string): Promise<void> {
+    this.ensureBuilt();
+    const id = ++this.loadId;
+    this.setStage({ kind: 'loading' });
+    this.store.set({ loading: true });
+    let bytes: Uint8Array;
+    let name = fileName ?? '';
+    try {
+      if (typeof source === 'string') {
+        bytes = await fetchBytes(source);
+        name = name || fileNameFromUrl(source);
+      } else {
+        bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
+      }
+    } catch (e) {
+      if (id === this.loadId) this.fail(e, 'fetch');
+      throw e;
+    }
+    if (id !== this.loadId) return;
+    await this.openBytes(bytes, name, password, id);
+  }
+
+  /** Serialise the document, emit `save` with the bytes and mark it clean. */
+  async save(): Promise<Uint8Array> {
+    const session = this.session;
+    if (!session) throw new Error('No document is open');
+    let bytes: Uint8Array;
+    try {
+      bytes = session.save();
+    } catch (e) {
+      this.emitError(e, 'save');
+      throw e;
+    }
+    this.store.set({ dirty: false, savedAt: Date.now() });
+    this.dispatchEvent(new CustomEvent('save', { detail: { bytes }, bubbles: true, composed: true }));
+    return bytes;
+  }
+
+  /** Select a tool by id. Unknown or disabled tools are ignored. */
+  setTool(tool: string): void {
+    if (!enabledTools(parseToolGroups(this.getAttribute('tools'))).some((t) => t.id === tool)) return;
+    this.store.set({ tool });
+  }
+
+  /** Undo the last committed edit. */
+  undo(): void {
+    this.step('undo');
+  }
+
+  /** Redo the last undone edit. */
+  redo(): void {
+    this.step('redo');
+  }
+
+  /** Scroll to a page (1-based). */
+  goToPage(page: number): void {
+    if (!this.session) return;
+    this.viewport.scrollToPage(Math.max(1, Math.min(page, this.session.pageCount)) - 1);
+  }
+
+  /** Set the zoom (`1` = 100%). */
+  setZoom(scale: number): void {
+    this.applyZoom(clampZoom(scale), false);
+  }
+  zoomIn(): void {
+    this.applyZoom(stepZoom(this.store.state.zoom, 1), false);
+  }
+  zoomOut(): void {
+    this.applyZoom(stepZoom(this.store.state.zoom, -1), false);
+  }
+  /** Zoom so the widest page fills the viewport width. */
+  fitWidth(): void {
+    if (!this.session) return;
+    this.applyZoom(this.fitScale(), true);
+  }
+
+  /** Mark the document as having unsaved changes (used by editing tools). */
+  markDirty(): void {
+    this.store.set({ dirty: true });
+    this.syncUndo();
+  }
+
+  // ── Custom element lifecycle ────────────────────────────────────────────
+
+  connectedCallback(): void {
+    this.ensureBuilt();
+    document.addEventListener('keydown', this.onDocKey);
+    const src = this.getAttribute('src');
+    if (src && !this.session) void this.load(src).catch(() => undefined);
+  }
+
+  disconnectedCallback(): void {
+    document.removeEventListener('keydown', this.onDocKey);
+    queueMicrotask(() => {
+      if (!this.isConnected) this.teardown();
+    });
+  }
+
+  attributeChangedCallback(name: string, oldValue: string | null, value: string | null): void {
+    if (!this.built || oldValue === value) return;
+    switch (name) {
+      case 'src':
+        if (value) void this.load(value).catch(() => undefined);
+        break;
+      case 'tools':
+        this.toolbar.setTools(enabledTools(parseToolGroups(value)), this.store.state.tool);
+        break;
+      case 'lang':
+        this.refreshLanguage();
+        break;
+      case 'zoom':
+        if (this.session) this.applyInitialZoom();
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ── Build ───────────────────────────────────────────────────────────────
+
+  private ensureBuilt(): void {
+    if (this.built) return;
+    this.built = true;
+    this.buildUI();
+  }
+
+  private buildUI(): void {
+    this.unsub?.();
+    this.viewport?.destroy();
+    this.ro?.disconnect();
+    const sr = this.shadowRoot!;
+    this.t = createTranslator(this.getAttribute('lang') ?? 'en', this.overrides);
+    const onFile = (f: File): void => void this.loadFile(f).catch(() => undefined);
+    const shell = buildShell(this.t, {
+      toolbar: {
+        onTool: (id) => this.setTool(id),
+        onUndo: () => this.undo(),
+        onRedo: () => this.redo(),
+        onFind: (q, back) => this.find(q, back),
+        onQueryChange: (q) => this.onQueryChange(q),
+        onOpen: () => this.fileInput.click(),
+        onSave: () => void this.saveAndDownload(),
+      },
+      footer: { onZoomIn: () => this.zoomIn(), onZoomOut: () => this.zoomOut(), onFitWidth: () => this.fitWidth() },
+      viewport: { onPageChange: (p) => this.store.set({ currentPage: p }), onError: (e) => this.emitError(e, 'render') },
+      onFile,
+      onPickPage: (i) => this.viewport.scrollToPage(i),
+    });
+    ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport } = shell);
+    ({ panel: this.panel, footer: this.footer, stageEl: this.stageEl, fileInput: this.fileInput } = shell);
+    this.toolbar.setTools(enabledTools(parseToolGroups(this.getAttribute('tools'))), this.store.state.tool);
+    this.root.addEventListener('keydown', this.onKey);
+    const mark = (): void => {
+      PdfEditorElement.active = this;
+    };
+    this.root.addEventListener('pointerdown', mark);
+    this.root.addEventListener('focusin', mark);
+    for (const n of [...sr.childNodes]) if (n.nodeName !== 'STYLE') sr.removeChild(n);
+    sr.append(this.root);
+
+    this.unsub = this.store.subscribe((changed, s) => this.onState(changed, s));
+    if (typeof ResizeObserver !== 'undefined') {
+      this.ro = new ResizeObserver(() => {
+        if (this.session && this.store.state.fitWidth) this.refit();
+      });
+      this.ro.observe(shell.scroller);
+    }
+    this.syncAll();
+    if (this.session) this.attachSession(this.session, false);
+    else this.setStage(this.stage);
+  }
+
+  // ── State sync ──────────────────────────────────────────────────────────
+
+  private onState(changed: ReadonlySet<StateKey>, s: Readonly<EditorState>): void {
+    this.toolbar.update(s);
+    this.footer.update(s);
+    if (changed.has('currentPage')) {
+      this.thumbs.setActive(s.currentPage);
+      if (s.hasDoc) {
+        this.dispatchEvent(
+          new CustomEvent('pagechange', { detail: { page: s.currentPage + 1, pageCount: s.pageCount }, bubbles: true, composed: true }),
+        );
+      }
+    }
+    if (s.hasDoc && (changed.has('dirty') || changed.has('canUndo') || changed.has('canRedo'))) {
+      this.dispatchEvent(
+        new CustomEvent('change', { detail: { dirty: s.dirty, canUndo: s.canUndo, canRedo: s.canRedo }, bubbles: true, composed: true }),
+      );
+    }
+  }
+
+  private syncAll(): void {
+    const s = this.store.state;
+    this.toolbar.update(s);
+    this.footer.update(s);
+  }
+
+  private syncUndo(): void {
+    const s = this.session;
+    this.store.set({ canUndo: !!s && s.canUndo(), canRedo: !!s && s.canRedo() });
+  }
+
+  private refreshLanguage(): void {
+    if (this.built) this.buildUI();
+  }
+
+  private setStage(stage: Stage): void {
+    this.stage = stage;
+    clear(this.stageEl);
+    const t = this.t;
+    if (stage.kind === 'empty') this.stageEl.append(emptyState(t, () => this.fileInput.click()));
+    else if (stage.kind === 'loading') this.stageEl.append(loadingState(t));
+    else if (stage.kind === 'error') this.stageEl.append(errorState(t, stage.message, () => this.fileInput.click()));
+  }
+
+  // ── Loading ─────────────────────────────────────────────────────────────
+
+  private async loadFile(file: File): Promise<void> {
+    const bytes = await readFileBytes(file);
+    return this.load(bytes, undefined, file.name);
+  }
+
+  private async openBytes(bytes: Uint8Array, name: string, password: string | undefined, id: number): Promise<void> {
+    try {
+      await ensureSdk(this.getAttribute('wasm-url') ?? undefined);
+    } catch (e) {
+      if (id === this.loadId) this.fail(e, 'parse');
+      throw e;
+    }
+    if (id !== this.loadId) return;
+    const key = this.getAttribute('license-key');
+    if (key && key !== this.licenseApplied) {
+      this.licenseApplied = key;
+      const err = tryActivateLicense(key);
+      if (err) this.emitError(new Error(err), 'license');
+    }
+    let session: DocSession;
+    try {
+      session = openSession(bytes, password);
+    } catch (e) {
+      if (e instanceof PasswordRequiredError || e instanceof PasswordIncorrectError) {
+        return this.askPassword(bytes, name, id, e instanceof PasswordIncorrectError);
+      }
+      this.fail(e, 'parse');
+      throw e;
+    }
+    this.install(session, name);
+  }
+
+  private askPassword(bytes: Uint8Array, name: string, id: number, wrong: boolean): Promise<void> {
+    this.store.set({ loading: false });
+    this.setStage(this.session ? { kind: 'none' } : { kind: 'empty' });
+    this.dialog?.dispose();
+    const prompt = promptPassword({
+      t: this.t,
+      host: this.root,
+      bytes,
+      wrong,
+      isStale: () => id !== this.loadId,
+      onOpened: (session) => this.install(session, name),
+      onFatal: (e) => this.fail(e, 'parse'),
+      onWrong: (e) => this.emitError(e, 'password'),
+    });
+    this.dialog = prompt;
+    return prompt.promise;
+  }
+
+  private install(session: DocSession, name: string): void {
+    this.queue?.clear();
+    this.session?.free();
+    this.session = session;
+    this.search.clear();
+    this.store.set({
+      hasDoc: true,
+      loading: false,
+      fileName: name || 'document.pdf',
+      pageCount: session.pageCount,
+      currentPage: 0,
+      dirty: false,
+      savedAt: null,
+      query: '',
+      matchIndex: -1,
+      matchCount: 0,
+      searchFailed: false,
+    });
+    this.syncUndo();
+    this.attachSession(session, true);
+    this.dispatchEvent(new CustomEvent('ready', { detail: { pageCount: session.pageCount }, bubbles: true, composed: true }));
+  }
+
+  private attachSession(session: DocSession, initial: boolean): void {
+    if (initial || !this.queue) {
+      this.queue = new RenderQueue((p, scale) => session.render(p, scale));
+    }
+    this.setStage({ kind: 'none' });
+    if (initial) this.applyInitialZoom(false);
+    this.viewport.setDocument(session.sizes, this.queue, this.store.state.zoom);
+    this.thumbs.setDocument(session.sizes, this.queue);
+    this.thumbs.setActive(this.store.state.currentPage);
+    this.panel.setInfo({
+      pageCount: session.pageCount,
+      version: session.pdfVersion,
+      encrypted: session.encrypted,
+      signatures: session.verifySignatures(),
+    });
+    if (initial && this.store.state.fitWidth) this.refit();
+    this.syncAll();
+  }
+
+  private fail(e: unknown, code: PdfEditorErrorCode): void {
+    this.queue?.clear();
+    this.session?.free();
+    this.session = null;
+    this.queue = null;
+    this.viewport.setDocument(null, null, this.store.state.zoom);
+    this.thumbs.setDocument(null, null);
+    this.panel.setInfo(null);
+    this.store.reset();
+    this.setStage({ kind: 'error', message: code === 'fetch' ? this.t('errorFetch') : this.t('errorParse') });
+    this.emitError(e, code);
+  }
+
+  private teardown(): void {
+    this.loadId++;
+    this.viewport.setDocument(null, null, this.store.state.zoom);
+    this.queue?.clear();
+    this.session?.free();
+    this.session = null;
+    this.queue = null;
+    this.dialog?.dispose();
+    this.dialog = null;
+  }
+
+  private emitError(error: unknown, code: PdfEditorErrorCode): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.dispatchEvent(new CustomEvent<PdfEditorErrorDetail>('error', { detail: { error, code, message }, bubbles: true, composed: true }));
+  }
+
+  // ── Zoom ────────────────────────────────────────────────────────────────
+
+  private fitScale(): number {
+    const maxW = Math.max(...(this.session?.sizes.map((s) => s.widthPt) ?? [0]));
+    return fitWidthScale(maxW, this.viewport.scroller.clientWidth);
+  }
+
+  private applyInitialZoom(apply = true): void {
+    const attr = (this.getAttribute('zoom') ?? '1').trim().toLowerCase();
+    if (attr === 'fit-width' || attr === 'fit') {
+      this.store.set({ fitWidth: true });
+      if (apply) this.refit();
+    } else {
+      const n = Number.parseFloat(attr);
+      this.store.set({ fitWidth: false, zoom: clampZoom(Number.isFinite(n) ? n : 1) });
+      if (apply) this.viewport.setScale(this.store.state.zoom);
+    }
+  }
+
+  private refit(): void {
+    const scale = this.fitScale();
+    if (Math.abs(scale - this.store.state.zoom) < 0.005 && this.viewport.scale === this.store.state.zoom) return;
+    this.store.set({ zoom: scale, fitWidth: true });
+    this.viewport.setScale(scale);
+  }
+
+  private applyZoom(scale: number, fit: boolean): void {
+    if (!this.session) return;
+    this.store.set({ zoom: scale, fitWidth: fit });
+    this.viewport.setScale(scale);
+  }
+
+  // ── Search ──────────────────────────────────────────────────────────────
+
+  private find(query: string, backward: boolean): void {
+    const session = this.session;
+    if (!session || !query) return;
+    try {
+      if (query !== this.search.query) this.search.start(query, (q) => session.search(q));
+      else this.search.step(backward);
+    } catch (e) {
+      this.search.clear();
+      this.viewport.setHits([], -1);
+      this.store.set({ query, matchIndex: -1, matchCount: 0, searchFailed: true });
+      this.emitError(e, 'search');
+      return;
+    }
+    this.showMatches();
+  }
+
+  private onQueryChange(query: string): void {
+    if (query === this.search.query) return;
+    this.search.clear();
+    this.viewport.setHits([], -1);
+    this.store.set({ query: '', matchIndex: -1, matchCount: 0, searchFailed: false });
+  }
+
+  private showMatches(): void {
+    const { matches, index, query } = this.search;
+    this.viewport.setHits(matches, index);
+    this.store.set({ query, matchIndex: index, matchCount: matches.length, searchFailed: false });
+    const cur = this.search.current();
+    if (cur) this.viewport.scrollToRect(cur.pageIndex, cur.bounds);
+  }
+
+  // ── Save / undo ─────────────────────────────────────────────────────────
+
+  private async saveAndDownload(): Promise<void> {
+    if (!this.session) return;
+    try {
+      const bytes = await this.save();
+      const name = this.store.state.fileName || 'document.pdf';
+      downloadBytes(bytes, /\.pdf$/i.test(name) ? name : `${name}.pdf`, this.shadowRoot!);
+    } catch {
+      /* already reported through the `error` event */
+    }
+  }
+
+  private step(kind: 'undo' | 'redo'): void {
+    const s = this.session;
+    if (!s) return;
+    const changed = kind === 'undo' ? s.undo() : s.redo();
+    if (changed) {
+      s.refresh();
+      this.queue?.clear();
+      this.viewport.invalidate();
+      this.store.set({ dirty: true });
+    }
+    this.syncUndo();
+  }
+
+  // ── Keyboard ────────────────────────────────────────────────────────────
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    const inField = e.composedPath().some((n) => n instanceof HTMLInputElement && n.type !== 'file');
+    if (key === 's') {
+      e.preventDefault();
+      void this.saveAndDownload();
+    } else if (key === 'f' && this.session) {
+      e.preventDefault();
+      this.toolbar.focusSearch();
+    } else if ((key === 'z' || key === 'y') && this.session && !inField) {
+      e.preventDefault();
+      if (key === 'y' || e.shiftKey) this.redo();
+      else this.undo();
+    }
+  };
+
+  /** Handles shortcuts when nothing in the page has focus (body) and this editor was last used. */
+  private onDocKey = (e: KeyboardEvent): void => {
+    if (e.composedPath().includes(this)) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body) return;
+    const act = PdfEditorElement.active;
+    if (act && act !== this) return;
+    if (!act && document.querySelectorAll('pdf-editor').length > 1) return;
+    this.onKey(e);
+  };
+}
+
+/** Register `<pdf-editor>` (idempotent). */
+export function defineEditor(tag = 'pdf-editor'): void {
+  if (typeof customElements !== 'undefined' && !customElements.get(tag)) {
+    customElements.define(tag, PdfEditorElement);
+  }
+}

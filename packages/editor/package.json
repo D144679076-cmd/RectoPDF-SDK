@@ -1,0 +1,76 @@
+{
+  "name": "@pdf-core/editor",
+  "version": "0.2.0",
+  "description": "Drop-in PDF editor Web Component (<pdf-editor>) built on @pdf-core/sdk — framework-free, Shadow DOM, themeable",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite --config vite.harness.config.ts",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "lint:e2e": "eslint e2e",
+    "e2e": "playwright test",
+    "e2e:update": "playwright test --update-snapshots",
+    "size": "node scripts/check-size.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "@pdf-core/sdk": "^0.2.0"
+  },
+  "dependencies": {
+    "@pdf-core/pdf-ui-core": "^0.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "@types/pngjs": "^6.0.5",
+    "@vitest/coverage-v8": "^1.6.0",
+    "eslint": "^9.0.0",
+    "jsdom": "^24.0.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^5.0.0",
+    "vite-plugin-dts": "^4.0.0",
+    "vitest": "^1.6.0"
+  },
+  "license": "Elastic-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK.git",
+    "directory": "packages/editor"
+  },
+  "homepage": "https://github.com/D144679076-cmd/RustPDF-SDK#readme",
+  "bugs": {
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK/issues"
+  },
+  "keywords": [
+    "pdf",
+    "pdf-editor",
+    "web-component",
+    "custom-element",
+    "wasm",
+    "rust"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": [
+    "./dist/index.js"
+  ]
+}

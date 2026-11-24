@@ -1,0 +1,171 @@
+import {
+  PdfEditor,
+  activateLicense,
+  initPdfSdk,
+  isPdfEncrypted,
+} from '@pdf-core/sdk';
+import type { PdfDocument, SearchMatch, SignatureVerification } from '@pdf-core/sdk';
+import type { PageDims } from './geometry';
+import type { Pixels } from './view/render-queue';
+
+/** Thrown when a PDF is encrypted and no password was supplied. */
+export class PasswordRequiredError extends Error {
+  constructor() {
+    super('PDF requires a password');
+    this.name = 'PasswordRequiredError';
+  }
+}
+
+/** Thrown when the supplied password does not open the PDF. */
+export class PasswordIncorrectError extends Error {
+  constructor() {
+    super('Incorrect PDF password');
+    this.name = 'PasswordIncorrectError';
+  }
+}
+
+let sdkReady: Promise<void> | null = null;
+
+/** Initialise the WASM module once per page. Pass `wasmUrl` when self-hosting the binary. */
+export function ensureSdk(wasmUrl?: string): Promise<void> {
+  if (!sdkReady) {
+    sdkReady = initPdfSdk(wasmUrl).catch((e) => {
+      sdkReady = null;
+      throw e;
+    });
+  }
+  return sdkReady;
+}
+
+/** Forget the cached init (tests only). */
+export function resetSdkForTests(): void {
+  sdkReady = null;
+}
+
+/** Activate a license key (never throws; returns the error message on failure). */
+export function tryActivateLicense(key: string): string | null {
+  try {
+    activateLicense(key);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
+/** Extract the `%PDF-x.y` header version, or `'?'`. */
+export function readPdfVersion(bytes: Uint8Array): string {
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+  const m = /%PDF-(\d+\.\d+)/.exec(head);
+  return m ? m[1]! : '?';
+}
+
+/** An open document: SDK editor + a committed-state document for read access. */
+export class DocSession {
+  readonly sizes: PageDims[];
+  private doc: PdfDocument;
+
+  constructor(
+    readonly editor: PdfEditor,
+    readonly bytes: Uint8Array,
+    readonly encrypted: boolean,
+  ) {
+    this.doc = editor.committedDocument();
+    const n = editor.pageCount();
+    this.sizes = Array.from({ length: n }, (_, i) => this.doc.pageSize(i));
+  }
+
+  get pageCount(): number {
+    return this.sizes.length;
+  }
+
+  get pdfVersion(): string {
+    return readPdfVersion(this.bytes);
+  }
+
+  /** Render a page at `scale` device px per PDF pt. Reflects committed edits. */
+  render(pageIndex: number, scale: number): Pixels {
+    const { imageData } = this.editor.renderPage(pageIndex, scale);
+    return imageData;
+  }
+
+  /** Full-text search across pages. */
+  search(query: string): SearchMatch[] {
+    return this.doc.search(query, false);
+  }
+
+  /** Verify signatures; `null` when the build has no signature support. */
+  verifySignatures(): SignatureVerification[] | null {
+    try {
+      return this.editor.verifySignatures();
+    } catch {
+      return null;
+    }
+  }
+
+  /** Serialise the current state to PDF bytes. */
+  save(): Uint8Array {
+    return this.editor.save();
+  }
+
+  canUndo(): boolean {
+    return this.editor.canUndo();
+  }
+
+  canRedo(): boolean {
+    return this.editor.canRedo();
+  }
+
+  undo(): boolean {
+    return this.editor.undo();
+  }
+
+  redo(): boolean {
+    return this.editor.redo();
+  }
+
+  /** Refresh the read-only view after an edit. */
+  refresh(): void {
+    this.doc.free();
+    this.doc = this.editor.committedDocument();
+  }
+
+  free(): void {
+    try {
+      this.doc.free();
+    } catch {
+      /* already freed */
+    }
+    try {
+      this.editor.free();
+    } catch {
+      /* already freed */
+    }
+  }
+}
+
+function safeIsEncrypted(bytes: Uint8Array): boolean {
+  try {
+    return isPdfEncrypted(bytes);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Open PDF bytes. Throws `PasswordRequiredError` / `PasswordIncorrectError`
+ * for encrypted files, or the SDK's `PdfEditError` for damaged input.
+ */
+export function openSession(bytes: Uint8Array, password?: string): DocSession {
+  const encrypted = safeIsEncrypted(bytes);
+  try {
+    const editor =
+      encrypted && password !== undefined ? PdfEditor.openWithPassword(bytes, password) : PdfEditor.open(bytes);
+    return new DocSession(editor, bytes, encrypted);
+  } catch (e) {
+    if (encrypted) {
+      if (password === undefined) throw new PasswordRequiredError();
+      throw new PasswordIncorrectError();
+    }
+    throw e;
+  }
+}

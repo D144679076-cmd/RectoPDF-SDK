@@ -3,9 +3,10 @@
   "private": true,
   "workspaces": [
     "pdf-ui-core",
+    "sdk",
+    "editor",
     "pdf-react",
     "pdf-vue",
-    "viewer",
-    "sdk"
+    "viewer"
   ]
 }
