@@ -81,7 +81,7 @@ Prefix with `rtk`. Note `rtk cargo test` swallows `--nocapture` output; use `rtk
 ## Fixtures
 
 - `packages/editor/e2e/fixtures/rotated-pages.pdf` (6 pages: R0, R90, R180, R270, O0 origin 100,50, O90; each "Hello <tag>", red square at user lower-left, blue at upper-right; regenerate with `node scripts/gen-rotation-fixtures.mjs`). Same file in `pdf-editor-rust-core/tests/fixtures/`. Helper `localFixture('rotated-pages.pdf')`.
-- Vietnamese: `pdf-editor-rust-core/tests/fixtures/vi/tieng-viet.pdf` (17 pages), `truyen-kieu.pdf` ( embedded TrueType + ToUnicode, CC BY-SA, ATTRIBUTION.md alongside). Helper `viFixture('tieng-viet.pdf')`. Not yet opened by any test: check which words are editable blocks and that typed diacritics exist in the embedded subset (`missing` result).
+- Vietnamese: `pdf-editor-rust-core/tests/fixtures/vi/tieng-viet.pdf` (17 pages), `truyen-kieu.pdf` (both with embedded TrueType + ToUnicode, CC BY-SA, ATTRIBUTION.md alongside). Helper `viFixture('tieng-viet.pdf')`. Only smoke-tested in C1 (block coordinates are wrong, see E2-1).
 - Engine fixtures via `fixture('multipage.pdf')` (3 pages, "Page 1..3"), `minimal.pdf`, `encrypted_aes256.pdf`, `Unit_1.pdf` (23 pages), `text_rtl.pdf`.
 
 ## Known issues / not done
