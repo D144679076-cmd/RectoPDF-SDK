@@ -28,6 +28,7 @@
     "@pdf-core/sdk": "^0.2.0"
   },
   "dependencies": {
+    "@pdf-core/editor": "^0.2.0",
     "@pdf-core/pdf-ui-core": "^0.2.0"
   },
   "devDependencies": {

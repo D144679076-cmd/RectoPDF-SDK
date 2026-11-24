@@ -11,3 +11,6 @@ export { usePdfRenderer } from './hooks/usePdfRenderer';
 export { useSearch } from './hooks/useSearch';
 export type { UsePdfDocumentResult } from './hooks/usePdfDocument';
 export type { SearchResult } from './hooks/useSearch';
+
+export { PdfEditor } from './PdfEditor';
+export type { PdfEditorProps, PdfEditorHandle } from './PdfEditor';

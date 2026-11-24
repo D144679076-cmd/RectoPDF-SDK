@@ -11,3 +11,5 @@ export { usePdfRenderer } from './composables/usePdfRenderer';
 export { useSearch } from './composables/useSearch';
 export type { UsePdfDocumentResult } from './composables/usePdfDocument';
 export type { SearchResult } from './composables/useSearch';
+
+export { default as PdfEditor } from './PdfEditor.vue';

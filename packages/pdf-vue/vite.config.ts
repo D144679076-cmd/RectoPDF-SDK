@@ -6,7 +6,7 @@ import dts from 'vite-plugin-dts';
 export default defineConfig({
   plugins: [
     vue(),
-    dts({ include: ['src'], outDir: 'dist' }),
+    dts({ include: ['src'], exclude: ['src/__tests__'], outDir: 'dist' }),
   ],
   build: {
     lib: {
@@ -15,7 +15,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: ['vue', '@pdf-core/sdk/wasm', '@pdf-core/pdf-ui-core'],
+      external: ['vue', '@pdf-core/sdk', '@pdf-core/sdk/wasm', '@pdf-core/pdf-ui-core', '@pdf-core/editor'],
     },
   },
 });
