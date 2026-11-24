@@ -12,7 +12,7 @@ export async function initWasm(wasmUrl?: string): Promise<void> {
 
   initPromise = (async () => {
     // Dynamic import so bundlers can tree-shake and handle WASM correctly.
-    const mod = await import('pdf-core');
+    const mod = await import('@pdf-core/sdk/wasm');
     await mod.default(wasmUrl);
     initialised = true;
   })();

@@ -15,12 +15,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: ['vue', 'pdf-core', '@pdf-core/pdf-ui-core'],
-    },
-  },
-  resolve: {
-    alias: {
-      '@pdf-core/pdf-ui-core': resolve(__dirname, '../pdf-ui-core/src/index.ts'),
+      external: ['vue', '@pdf-core/sdk/wasm', '@pdf-core/pdf-ui-core'],
     },
   },
 });

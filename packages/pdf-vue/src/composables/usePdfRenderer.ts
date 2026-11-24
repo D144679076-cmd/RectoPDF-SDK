@@ -12,7 +12,7 @@ export interface RenderResult {
  */
 export function usePdfRenderer(
   canvasRef: Ref<HTMLCanvasElement | null>,
-  doc: Ref<import('pdf-core').WasmDocument | null>,
+  doc: Ref<import('@pdf-core/sdk/wasm').WasmDocument | null>,
   pageIndex: Ref<number>,
   scale: Ref<number>,
   onRendered?: (width: number, height: number) => void,
@@ -26,7 +26,7 @@ export function usePdfRenderer(
 
     if (!canvas || !d) return;
 
-    const { WasmRenderer } = await import('pdf-core');
+    const { WasmRenderer } = await import('@pdf-core/sdk/wasm');
     const dpr = getDpr();
     const result = WasmRenderer.render_page(d, pi, s * dpr);
 

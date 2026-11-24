@@ -1,6 +1,6 @@
 {
   "name": "@pdf-core/pdf-vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vue 3 SFC components for PDF rendering and editing",
   "type": "module",
   "main": "./dist/index.js",
@@ -8,11 +8,16 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    }
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
@@ -20,10 +25,10 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "pdf-core": "*"
+    "@pdf-core/sdk": "^0.2.0"
   },
   "dependencies": {
-    "@pdf-core/pdf-ui-core": "workspace:*"
+    "@pdf-core/pdf-ui-core": "^0.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
@@ -34,5 +39,25 @@
     "vite-plugin-dts": "^3.9.0",
     "vitest": "^1.0.0",
     "vue": "^3.4.0"
-  }
+  },
+  "license": "Elastic-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK.git",
+    "directory": "packages/pdf-vue"
+  },
+  "homepage": "https://github.com/D144679076-cmd/RustPDF-SDK#readme",
+  "bugs": {
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK/issues"
+  },
+  "keywords": [
+    "pdf",
+    "vue",
+    "pdf-viewer",
+    "wasm"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false
 }

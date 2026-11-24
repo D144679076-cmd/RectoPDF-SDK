@@ -25,7 +25,7 @@ interface RawAnnotation {
 }
 
 const props = defineProps<{
-  doc: import('pdf-core').WasmDocument
+  doc: import('@pdf-core/sdk/wasm').WasmDocument
   pageIndex: number
   pageWidthPt: number
   pageHeightPt: number

@@ -1,4 +1,4 @@
-import * as PdfCoreModule from 'pdf-core';
+import * as PdfCoreModule from '@pdf-core/sdk/wasm';
 
 type PdfCore = typeof PdfCoreModule;
 

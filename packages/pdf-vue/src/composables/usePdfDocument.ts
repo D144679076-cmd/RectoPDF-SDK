@@ -2,7 +2,7 @@ import { ref, watch, onUnmounted, type Ref } from 'vue';
 import { initWasm } from '@pdf-core/pdf-ui-core';
 
 export interface UsePdfDocumentResult {
-  doc: Ref<import('pdf-core').WasmDocument | null>;
+  doc: Ref<import('@pdf-core/sdk/wasm').WasmDocument | null>;
   loading: Ref<boolean>;
   error: Ref<Error | null>;
 }
@@ -15,7 +15,7 @@ export function usePdfDocument(
   source: Ref<Uint8Array | string | null>,
   password?: Ref<string | undefined>,
 ): UsePdfDocumentResult {
-  const doc = ref<import('pdf-core').WasmDocument | null>(null);
+  const doc = ref<import('@pdf-core/sdk/wasm').WasmDocument | null>(null);
   const loading = ref(false);
   const error = ref<Error | null>(null);
 
@@ -36,7 +36,7 @@ export function usePdfDocument(
 
       try {
         await initWasm();
-        const { WasmDocument } = await import('pdf-core');
+        const { WasmDocument } = await import('@pdf-core/sdk/wasm');
 
         let bytes: Uint8Array;
         if (typeof src === 'string') {

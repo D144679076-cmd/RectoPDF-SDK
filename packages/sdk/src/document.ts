@@ -1,4 +1,4 @@
-import type { WasmDocument } from 'pdf-core';
+import type { WasmDocument } from '@pdf-core/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfParseError, wrapWasmError } from './errors';
 import type { Annotation, OutlineItem, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';

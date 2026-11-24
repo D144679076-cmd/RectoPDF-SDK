@@ -1,4 +1,4 @@
-import type { WasmPdfWriter } from 'pdf-core';
+import type { WasmPdfWriter } from '@pdf-core/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfEditError, wrapWasmError } from './errors';
 

@@ -26,7 +26,7 @@ import { toRef } from 'vue'
 import { useSearch } from './composables/useSearch'
 
 const props = defineProps<{
-  doc: import('pdf-core').WasmDocument
+  doc: import('@pdf-core/sdk/wasm').WasmDocument
 }>()
 
 defineEmits<{ resultClick: [pageIndex: number] }>()

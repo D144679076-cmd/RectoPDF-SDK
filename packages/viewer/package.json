@@ -1,19 +1,47 @@
 {
   "name": "@pdf-core/viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fast PDF viewer — parse, render, search. Read-only. WASM-powered.",
   "type": "module",
   "exports": {
     ".": {
-      "import": "./pkg/pdf_core_viewer.js",
-      "types": "./pkg/pdf_core_viewer.d.ts"
-    }
+      "types": "./pkg/pdf_core_viewer.d.ts",
+      "import": "./pkg/pdf_core_viewer.js"
+    },
+    "./package.json": "./package.json"
   },
-  "files": ["pkg"],
+  "files": [
+    "pkg/pdf_core_viewer.js",
+    "pkg/pdf_core_viewer.d.ts",
+    "pkg/pdf_core_viewer_bg.wasm",
+    "pkg/pdf_core_viewer_bg.wasm.d.ts",
+    "LICENSE",
+    "README.md"
+  ],
   "sideEffects": false,
-  "keywords": ["pdf", "wasm", "viewer", "rust"],
-  "license": "UNLICENSED",
+  "keywords": [
+    "pdf",
+    "wasm",
+    "webassembly",
+    "pdf-viewer",
+    "rust"
+  ],
+  "license": "Elastic-2.0",
   "scripts": {
     "build": "cd ../../pdf-editor-rust-core && make wasm-viewer"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK.git",
+    "directory": "packages/viewer"
+  },
+  "homepage": "https://github.com/D144679076-cmd/RustPDF-SDK#readme",
+  "bugs": {
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./pkg/pdf_core_viewer.js",
+  "types": "./pkg/pdf_core_viewer.d.ts"
 }

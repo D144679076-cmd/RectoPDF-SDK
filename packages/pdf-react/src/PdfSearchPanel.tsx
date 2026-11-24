@@ -2,7 +2,7 @@ import React from 'react';
 import { useSearch } from './hooks/useSearch';
 
 interface PdfSearchPanelProps {
-  doc: import('pdf-core').WasmDocument;
+  doc: import('@pdf-core/sdk/wasm').WasmDocument;
   onResultClick: (pageIndex: number) => void;
 }
 

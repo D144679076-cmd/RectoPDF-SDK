@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 // Mock pdf-core WASM module for Jest (node environment can't run WASM).
-vi.mock('pdf-core', () => ({
+vi.mock('@pdf-core/sdk/wasm', () => ({
   WasmDocument: {
     parse: vi.fn().mockReturnValue({
       page_count: () => 1,
@@ -28,7 +28,7 @@ vi.mock('@pdf-core/pdf-ui-core', async () => {
 });
 
 import { PdfPage } from '../PdfPage';
-import { WasmDocument } from 'pdf-core';
+import { WasmDocument } from '@pdf-core/sdk/wasm';
 
 it('renders a canvas element without throwing', async () => {
   const doc = WasmDocument.parse(new Uint8Array());

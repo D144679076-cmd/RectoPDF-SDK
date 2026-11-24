@@ -7,7 +7,7 @@ export interface SearchResult {
 }
 
 /** Full-document text search against a loaded WasmDocument. */
-export function useSearch(doc: Ref<import('pdf-core').WasmDocument | null>) {
+export function useSearch(doc: Ref<import('@pdf-core/sdk/wasm').WasmDocument | null>) {
   const query = ref('');
   const results = ref<SearchResult[]>([]);
 

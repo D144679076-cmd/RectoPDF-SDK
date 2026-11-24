@@ -1,6 +1,6 @@
 {
   "name": "@pdf-core/pdf-ui-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic coordinate math, DPI utilities, and canvas helpers for PDF rendering",
   "type": "module",
   "main": "./dist/index.js",
@@ -8,19 +8,45 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    }
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "pdf-core": "*"
+    "@pdf-core/sdk": "^0.2.0"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
-  }
+  },
+  "license": "Elastic-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK.git",
+    "directory": "packages/pdf-ui-core"
+  },
+  "homepage": "https://github.com/D144679076-cmd/RustPDF-SDK#readme",
+  "bugs": {
+    "url": "https://github.com/D144679076-cmd/RustPDF-SDK/issues"
+  },
+  "keywords": [
+    "pdf",
+    "pdf-viewer",
+    "canvas",
+    "coordinates"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false
 }

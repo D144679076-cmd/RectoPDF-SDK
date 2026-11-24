@@ -3,14 +3,26 @@
     "target": "ES2020",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2020", "DOM"],
+    "lib": [
+      "ES2020",
+      "DOM"
+    ],
     "strict": true,
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./src",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@pdf-core/sdk/wasm": [
+        "../sdk/pkg/pdf_core.d.ts",
+        "../../pdf-editor-rust-core/pkg/pdf_core.d.ts",
+        "../../web-editor/src/pkg/pdf_core.d.ts"
+      ]
+    }
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }

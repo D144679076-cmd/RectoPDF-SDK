@@ -3,7 +3,10 @@
     "target": "ES2020",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2020", "DOM"],
+    "lib": [
+      "ES2020",
+      "DOM"
+    ],
     "jsx": "react-jsx",
     "strict": true,
     "declaration": true,
@@ -13,9 +16,19 @@
     "rootDir": "./src",
     "skipLibCheck": true,
     "paths": {
-      "@pdf-core/pdf-ui-core": ["../pdf-ui-core/src/index.ts"],
-      "pdf-core": ["../../pdf-editor-rust-core/pkg/pdf_core.d.ts"]
+      "@pdf-core/sdk/wasm": [
+        "../sdk/pkg/pdf_core.d.ts",
+        "../../pdf-editor-rust-core/pkg/pdf_core.d.ts",
+        "../../web-editor/src/pkg/pdf_core.d.ts"
+      ]
     }
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/__tests__",
+    "node_modules",
+    "dist"
+  ]
 }

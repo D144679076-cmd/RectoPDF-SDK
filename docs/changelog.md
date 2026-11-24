@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0] — 2026-11-24
+
+npm packages (`@pdf-core/sdk`, `@pdf-core/viewer`, `@pdf-core/pdf-ui-core`, `@pdf-core/pdf-react`, `@pdf-core/pdf-vue`) and the `pdf-core` crate (0.3.0) are now publish-ready.
+
+### Changed
+
+- **Breaking:** `pdf-ui-core`, `pdf-react` and `pdf-vue` now import the WASM bindings from `@pdf-core/sdk/wasm` (peer dependency `@pdf-core/sdk@^0.2.0`) instead of the unpublished bare `pdf-core` module. `@pdf-core/sdk` no longer declares a `pdf-core` peer dependency.
+- All packages: SPDX license `Elastic-2.0` with a bundled `LICENSE`, `repository`/`homepage`/`bugs`/`keywords`, `publishConfig.access = public`, and a `files` whitelist (wasm artifacts included for `sdk` and `viewer`).
+- `pdf-react` / `pdf-vue` depend on `@pdf-core/pdf-ui-core@^0.2.0` (was `workspace:*`).
+
+### Fixed
+
+- `pdf-react` build: `rootDir` error caused by a path alias into `pdf-ui-core/src`; test files excluded from the library build.
+
 ## [0.1.0] — 2026-06-09
 
 ### Added
