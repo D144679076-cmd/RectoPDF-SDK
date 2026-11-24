@@ -1,4 +1,9 @@
-name: Publish npm packages
+name: Publish packages
+
+# Tag `vX.Y.Z` publishes the npm packages (version X.Y.Z, all five packages share
+# one version) and the `pdf-core` crate to crates.io (its own version, taken from
+# pdf-editor-rust-core/Cargo.toml — it may differ from the npm version).
+# Secrets: NPM_TOKEN, CARGO_REGISTRY_TOKEN.
 
 on:
   push:
@@ -6,7 +11,36 @@ on:
       - 'v*'   # Trigger on v0.1.0, v0.2.0, etc.
 
 jobs:
+  # ── crates.io ──────────────────────────────────────────────────────────────
+  publish-crate:
+    name: Publish pdf-core crate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+
+      - name: Test (no features)
+        working-directory: pdf-editor-rust-core
+        run: cargo test
+
+      - name: Publish to crates.io
+        working-directory: pdf-editor-rust-core
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # ── npm ────────────────────────────────────────────────────────────────────
   build-and-publish:
+    name: Publish npm packages
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -14,6 +48,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify tag matches package versions
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          for p in sdk viewer pdf-ui-core pdf-react pdf-vue; do
+            V=$(node -p "require('./packages/$p/package.json').version")
+            if [ "$V" != "$TAG" ]; then
+              echo "::error::packages/$p version $V does not match tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -48,12 +95,26 @@ jobs:
         working-directory: pdf-editor-rust-core
         run: make check-size
 
+      # packages/ is an npm workspace root without a root lockfile; the SDK keeps
+      # its own package-lock.json, so install it standalone.
       - name: Build TypeScript SDK
         working-directory: packages/sdk
         run: |
-          npm ci
+          npm ci --workspaces=false
           npm run build
 
+      - name: Install UI package dependencies
+        working-directory: packages
+        run: npm install --ignore-scripts
+
+      - name: Build UI packages (dependency order)
+        working-directory: packages
+        run: |
+          npm run build -w @pdf-core/pdf-ui-core
+          npm run build -w @pdf-core/pdf-react
+          npm run build -w @pdf-core/pdf-vue
+
+      # Publish order: engine packages first, then ui-core, then its dependents.
       - name: Publish @pdf-core/viewer
         working-directory: packages/viewer
         run: npm publish --access public --provenance
@@ -62,6 +123,24 @@ jobs:
 
       - name: Publish @pdf-core/sdk
         working-directory: packages/sdk
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish @pdf-core/pdf-ui-core
+        working-directory: packages/pdf-ui-core
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish @pdf-core/pdf-react
+        working-directory: packages/pdf-react
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish @pdf-core/pdf-vue
+        working-directory: packages/pdf-vue
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

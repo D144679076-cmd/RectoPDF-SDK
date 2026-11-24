@@ -7,6 +7,82 @@ on:
     branches: [main]
 
 jobs:
+  # ── Rust engine: fmt, clippy, tests, wasm32 build ──────────────────────────
+  # Runs in the pdf-editor-rust-core submodule. Bundled fonts live in
+  # pdf-editor-rust-core/assets/fonts, so no files outside the crate are needed
+  # to build; the directory-resolver unit test skips itself when
+  # ../commercial-fonts is absent. `--all-features` is intentionally not used as
+  # the primary gate: it mixes native-only (server, ffi, mobile) and WASM-bridge
+  # features and needs a C sysroot for QuickJS on wasm32 — it is exercised as a
+  # separate clippy-only job below.
+  rust:
+    name: Rust (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: no features
+            features: ""
+          - name: full
+            features: "render,ua,forms,signatures,search,crypto,trust-roots"
+    defaults:
+      run:
+        working-directory: pdf-editor-rust-core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+          key: ${{ matrix.name }}
+
+      - name: cargo fmt
+        run: cargo fmt --check
+
+      - name: cargo clippy
+        run: cargo clippy --no-default-features --features "${{ matrix.features }}" -- -D warnings
+
+      - name: cargo test
+        run: cargo test --no-default-features --features "${{ matrix.features }}"
+
+      - name: cargo build (wasm32-unknown-unknown)
+        run: cargo build --target wasm32-unknown-unknown --no-default-features --features "${{ matrix.features }}" --lib
+
+  rust-all-features-clippy:
+    name: Rust clippy (--all-features)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pdf-editor-rust-core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+          key: all-features
+
+      - name: cargo clippy --all-features
+        run: cargo clippy --all-features -- -D warnings
+
   # ── SDK Node.js integration tests ─────────────────────────────────────────
   sdk-integration:
     name: SDK Integration Tests
@@ -22,8 +98,9 @@ jobs:
           cache: npm
           cache-dependency-path: packages/sdk/package-lock.json
 
+      # packages/ is a workspace root with no root lockfile; install the SDK standalone.
       - name: Install SDK dependencies
-        run: npm ci
+        run: npm ci --workspaces=false
         working-directory: packages/sdk
 
       - name: Run SDK tests
