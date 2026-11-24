@@ -1,6 +1,6 @@
 import type { WasmDocument } from '@pdf-core/sdk/wasm';
 import { getWasm } from './_wasm';
-import { PdfParseError, wrapWasmError } from './errors';
+import { PdfParseError, PdfSearchError, wrapWasmError } from './errors';
 import type { Annotation, OutlineItem, PageGeometry, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';
 
 export class PdfDocument {
@@ -86,7 +86,13 @@ export class PdfDocument {
    */
   search(query: string, caseSensitive = false): SearchMatch[] {
     type RawMatch = { page_index: number; text: string; bounds: [number, number, number, number] };
-    const raw = JSON.parse(this._wasm.search_text(query, caseSensitive)) as RawMatch[];
+    let raw: RawMatch[];
+    try {
+      raw = JSON.parse(this._wasm.search_text(query, caseSensitive)) as RawMatch[];
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new PdfSearchError(`search failed: ${msg}`, e);
+    }
     return raw.map((m) => ({ pageIndex: m.page_index, text: m.text, bounds: m.bounds }));
   }
 

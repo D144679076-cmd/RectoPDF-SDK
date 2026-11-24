@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { EditorPage } from '../helpers/editor';
-import { fixture } from '../helpers/fixtures';
+import { fixture, viFixture } from '../helpers/fixtures';
 
 test.describe('search', () => {
   test('finds text, shows x / y, highlights and jumps to the page', async ({ page }) => {
@@ -83,5 +83,32 @@ test.describe('search', () => {
     await ed.zoomInBtn.click();
     await expect(ed.zoomLevel).toHaveText('125%');
     await expect.poll(async () => (await hit.boundingBox())!.width).toBeCloseTo(before.width * 1.25, 0);
+  });
+
+  test('Vietnamese query (Việt) returns a result count, not "unavailable"', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(viFixture('tieng-viet.pdf'));
+    await expect(ed.pageIndicator).toHaveText(/^Page 1 \/ \d+$/);
+    await expect(ed.pages.first()).toHaveAttribute('data-rendered', 'true');
+    await ed.find('Việt');
+    await expect(ed.searchCount).toHaveText(/^1 \/ \d+$/, { timeout: 45_000 });
+    await expect(ed.searchCount).not.toHaveText('Search unavailable');
+    await expect(ed.eventLog).not.toContainText('error: search');
+    await ed.find('ệ');
+    await expect(ed.searchCount).toHaveText(/^1 \/ \d+$/, { timeout: 45_000 });
+  });
+
+  test('highlight on Unit_1.pdf hugs the text (screenshot)', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('Unit_1.pdf'));
+    await expect(ed.pageIndicator).toHaveText(/^Page 1 \/ \d+$/);
+    await expect(ed.pages.first()).toHaveAttribute('data-rendered', 'true');
+    await ed.find('Macroeconomics');
+    const hit = page.locator('.pdfe-hit.is-current');
+    await expect(hit).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(ed.pages.first()).toHaveScreenshot('search-highlight-unit1.png');
   });
 });

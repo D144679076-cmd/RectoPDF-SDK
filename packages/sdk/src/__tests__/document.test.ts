@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initPdfSdkSync } from '../_wasm';
 import { PdfDocument } from '../document';
-import { PdfParseError } from '../errors';
+import { PdfParseError, PdfSearchError } from '../errors';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -79,5 +79,30 @@ describe('PdfDocument', () => {
   it('pageCount matches on multipage.pdf', () => {
     using doc = PdfDocument.open(fixture('multipage.pdf'));
     expect(doc.pageCount()).toBeGreaterThan(1);
+  });
+});
+
+describe('PdfDocument.search error handling', () => {
+  it('wraps malformed engine JSON in a PdfSearchError with kind "search"', () => {
+    // Raw NUL inside a JSON string is invalid JSON: JSON.parse throws.
+    const bad = '[{"page_index":0,"text":"Vi\u0000t","bounds":[0,0,1,1]}]';
+    const doc = new PdfDocument({ search_text: () => bad } as never);
+    let err: unknown;
+    try {
+      doc.search('Việt');
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(PdfSearchError);
+    expect((err as PdfSearchError).kind).toBe('search');
+    expect((err as PdfSearchError).code).toBe('search');
+    expect((err as PdfSearchError).message).toMatch(/^search failed: /);
+    expect((err as PdfSearchError).cause).toBeInstanceOf(SyntaxError);
+  });
+
+  it('still parses well-formed output', () => {
+    const ok = '[{"page_index":2,"text":"Việt","bounds":[1,2,3,4]}]';
+    const doc = new PdfDocument({ search_text: () => ok } as never);
+    expect(doc.search('Việt')).toEqual([{ pageIndex: 2, text: 'Việt', bounds: [1, 2, 3, 4] }]);
   });
 });

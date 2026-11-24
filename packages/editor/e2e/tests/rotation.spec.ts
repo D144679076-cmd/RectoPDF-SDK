@@ -44,12 +44,13 @@ test.describe('rotated pages and MediaBox origin', () => {
       const hb = (await hit.boundingBox())!;
       const pb = (await pageBox.boundingBox())!;
       const rel = { x: hb.x - pb.x, y: hb.y - pb.y };
-      // Engine bounds of "Hello" are [40,140,160,164] (origin-relative) in user space; expected display rect:
+      // Engine bounds of "Hello" are [40,135.2,160,159.2] (origin-relative) in user space: baseline y=140,
+      // 24 pt font, 0.2 descent below / 0.8 ascent above the baseline. Expected display rect:
       const expected = {
-        R0: { x: 40, y: 36, w: 120, h: 24 }, O0: { x: 40, y: 36, w: 120, h: 24 },
-        R90: { x: 140, y: 40, w: 24, h: 120 }, O90: { x: 140, y: 40, w: 24, h: 120 },
-        R180: { x: 140, y: 140, w: 120, h: 24 },
-        R270: { x: 36, y: 140, w: 24, h: 120 },
+        R0: { x: 40, y: 40.8, w: 120, h: 24 }, O0: { x: 40, y: 40.8, w: 120, h: 24 },
+        R90: { x: 135.2, y: 40, w: 24, h: 120 }, O90: { x: 135.2, y: 40, w: 24, h: 120 },
+        R180: { x: 140, y: 135.2, w: 120, h: 24 },
+        R270: { x: 40.8, y: 140, w: 24, h: 120 },
       }[c.tag]!;
       expect(Math.abs(rel.x - expected.x)).toBeLessThan(3);
       expect(Math.abs(rel.y - expected.y)).toBeLessThan(3);

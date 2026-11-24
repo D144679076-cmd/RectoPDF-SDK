@@ -5,7 +5,7 @@ export { PdfEditor } from './editor';
 export { PdfRenderer } from './renderer';
 export { PdfWriter } from './writer';
 
-export { PdfError, PdfParseError, PdfRenderError, PdfEditError } from './errors';
+export { PdfError, PdfParseError, PdfRenderError, PdfEditError, PdfSearchError } from './errors';
 
 export { activateLicense, currentLicenseInfo, currentLicenseTier, isPdfEncrypted, availableFonts, initLogging } from './license';
 

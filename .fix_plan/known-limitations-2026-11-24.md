@@ -56,7 +56,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 
 | # | Issue | Severity | Fix |
 |---|---|---|---|
-| E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | Fix text-bounds in engine search |
+| E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | **Resolved (G2, 2026-11-25):** highlight uses page-space font size (Tf x Tm x CTM), ascent/descent around the baseline, per-char advances. Standard-14 widths still approximate until G3. |
 | E1-2 | Search was Pro-only in the engine | Resolved | ✅ Search is Free tier (engine `551d032`); editor keeps graceful error path |
 | E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Medium | Build e2e WASM with `signatures` feature in E4 |
 | E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | Medium | Add before E2 text editing |
@@ -73,7 +73,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 |---|---|---|---|
 | E2-1 | **Resolved 2026-11-25** (engine `beaaaeb`): `edit_session.rs`/`redact.rs` concatenated `cm` in the wrong order (CTM' = cm x CTM); Chromium's nested `cm` preamble put blocks off-page. Fixed, plus `font_size_page` for preview tile heights; tests `tests/text_edit_coords.rs`, Playwright Vietnamese edit/save/reopen. | ~~High~~ | Done |
 | E2-2 | Unembedded Helvetica without `/Widths` (multipage.pdf, rotated-pages.pdf): the engine measures narrower than the substitute font renders, so the white cover/tile in the live preview is narrower than the original line (stray trailing glyphs visible while editing; the saved result is correct). Same root cause as E1-3 for search bounds. | Medium (engine) | Use the renderer's real advances for block width |
-| E2-3 | Search for a query with Vietnamese diacritics (`Việt`) on `tieng-viet.pdf` reports "Search unavailable" (error from the engine), ASCII `Viet` works (76 hits). Observed once while writing C1 tests, not investigated. | Medium | Reproduce in the engine search tests |
+| E2-3 | Search for a query with Vietnamese diacritics (`Việt`) on `tieng-viet.pdf` reports "Search unavailable" (error from the engine), ASCII `Viet` works (76 hits). Observed once while writing C1 tests, not investigated. | Medium | **Resolved (G2, 2026-11-25):** root cause was `json_str` not escaping U+0000 (two hits on page 6 of `tieng-viet.pdf`); fixed + SDK now throws `PdfSearchError`. `Việt` = 285 hits. |
 | E2-4 | IME composition is inserted when it ends (nothing is previewed while composing). | Low | C2: preview with replace-composition if the engine gets an API for it |
 
 ## After G1 (cm-order fix, submodule `beaaaeb`)
@@ -83,3 +83,10 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | G1-1 | Redaction `text_bbox` still uses the unscaled Tf font size (only its CTM order was fixed) → redaction box can be taller than the text on scaled pages (over-covers, never under-covers) | Low | Use `font_size_page` / ascent-descent from G3 |
 | G1-2 | `cargo clippy --tests -D warnings` has ~30 pre-existing errors (not part of the gate) | Low | Clean up; then add `--tests` to the gate |
 | G1-3 | Local Playwright chromium needs `LD_LIBRARY_PATH=~/.cache/pdfe-pw-libs/root/usr/lib/x86_64-linux-gnu` (not the cache root) | Info | — |
+
+### G2 follow-ups (search, 2026-11-25)
+| # | Limitation | Severity | Plan |
+|---|------------|----------|------|
+| G2-1 | Search does not normalise Unicode: a query in NFC will not match NFD text (and vice versa) | Low-Medium | Out of scope; needs `unicode-normalization` + offset mapping, post-launch if requested |
+| G2-2 | No diacritic-insensitive search (`Viet` does not match `Việt`) | Low-Medium | Out of scope; same dependency as G2-1 |
+| G2-3 | Words merged from genuinely overlapping spans (rare interleaved columns) can still give wide sub-word rectangles | Low | Revisit with G3 |
