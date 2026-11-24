@@ -290,3 +290,25 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 @media (prefers-reduced-motion: no-preference) {
   .pdfe-tool, .pdfe-btn { transition: background 0.12s ease; }
 }
+
+/* ── Text tool (E2) ── */
+.pdfe-tl { position: absolute; inset: 0; pointer-events: none; }
+.pdfe-tl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pdfe-tl-hover { position: absolute; border: 1px dashed var(--_accent); background: color-mix(in srgb, var(--_accent) 8%, transparent); border-radius: 2px; box-sizing: border-box; }
+.pdfe-tl-box { position: absolute; border: 1.5px solid var(--_accent); border-radius: 2px; box-sizing: border-box; }
+.pdfe-tl-sel { position: absolute; background: rgba(0, 120, 255, 0.3); }
+.pdfe-tl-caret { position: absolute; background: #111; animation: pdfe-blink 1.06s steps(1) infinite; }
+@keyframes pdfe-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+.pdfe-tl-anchor { position: absolute; overflow: visible; }
+.pdfe-tl-input {
+  position: absolute; left: 0; top: 0; width: 1px; height: 1em; padding: 0; margin: 0; border: 0; outline: none;
+  opacity: 0; resize: none; overflow: hidden; background: transparent; color: transparent; font-size: 16px;
+}
+.pdfe-root[data-active-tool="text"] .pdfe-page { cursor: default; }
+.pdfe-textpanel { display: flex; flex-direction: column; gap: 14px; }
+.pdfe-textpanel h3 { margin: 0; }
+.pdfe-textpanel[hidden], .pdfe-panel-body[hidden] { display: none; }
+.pdfe-tf-msg { margin: 0; padding: 10px 12px; font-size: 13px; border-radius: var(--_radius); background: var(--_bad-bg); color: var(--_bad-text); border: 1px solid var(--_bad-border); }
+.pdfe-tf-msg[hidden] { display: none; }
+.pdfe-tf-actions { display: flex; gap: 8px; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .pdfe-tl-caret { animation: none; } }

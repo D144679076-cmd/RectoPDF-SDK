@@ -12,6 +12,9 @@ export const sdk = (() => {
     undoStack: 0,
     redoStack: 0,
     editors: [] as unknown[],
+    blocks: [{ id: 1, text: 'Hello', x: 10, y: 700, width: 50, fontSize: 12, fontName: 'F', fontKey: 'F1', frameIds: [0] }],
+    editText: '',
+    textCalls: [] as string[],
     searchError: null as string | null,
   };
   const text = (b: Uint8Array): string => new TextDecoder().decode(b.subarray(0, 8));
@@ -60,6 +63,36 @@ export const sdk = (() => {
       state.undoStack++;
       return true;
     });
+    textEditEnter = vi.fn((p: number) => {
+      state.textCalls.push(`enter(${p})`);
+      return state.blocks;
+    });
+    textEditExit = vi.fn(() => void state.textCalls.push('exit'));
+    textEditOpen = vi.fn((id: number) => {
+      state.textCalls.push(`open(${id})`);
+      state.editText = state.blocks.find((b) => b.id === id)?.text ?? '';
+      return true;
+    });
+    textEditCancel = vi.fn(() => void state.textCalls.push('cancel'));
+    textEditCommit = vi.fn((id: number) => {
+      state.textCalls.push(`commit(${id})`);
+      return { committed: true, missing: '' };
+    });
+    textEditState = vi.fn(() => ({
+      blockId: 1, blockFontName: 'F', text: state.editText, caret: 0, caretX: 0, selStart: null, selEnd: null,
+      selStartX: null, selEndX: null, x: 10, y: 700, fontSize: 12, width: 50, style: '',
+    }));
+    textEditInsert = vi.fn((t: string) => void (state.editText += t));
+    textEditBackspace = vi.fn();
+    textEditDeleteForward = vi.fn();
+    textEditDeleteAll = vi.fn();
+    textEditMove = vi.fn();
+    textEditHome = vi.fn();
+    textEditEnd = vi.fn();
+    textEditClick = vi.fn();
+    textEditSelectAll = vi.fn();
+    textEditSelectWord = vi.fn();
+    textEditRenderBlock = vi.fn(() => ({ imageData: { width: 4, height: 4, data: new Uint8ClampedArray(64) }, widthPx: 4, heightPx: 4, x: 0, y: 0 }));
     verifySignatures = vi.fn(() => {
       if (state.signatures === 'throw') throw new Error('no signatures support');
       return state.signatures;
@@ -102,6 +135,8 @@ export function resetSdk(): void {
   sdk.state.undoStack = 0;
   sdk.state.redoStack = 0;
   sdk.state.editors = [];
+  sdk.state.editText = '';
+  sdk.state.textCalls = [];
   sdk.state.searchError = null;
   sdk.FakeEditor.open.mockClear();
   sdk.FakeEditor.openWithPassword.mockClear();

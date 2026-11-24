@@ -27,6 +27,10 @@ export interface ViewportCallbacks {
   onPageChange(page: number): void;
   onError?(err: unknown): void;
   pageLabel(n: number): string;
+  /** A page canvas was (re)painted. */
+  onPaint?(page: number): void;
+  /** The scale changed. */
+  onScale?(): void;
 }
 
 /** Pages kept painted around the visible window; farther canvases are released. */
@@ -117,6 +121,12 @@ export class Viewport {
     }
     this.renderHits();
     this.update();
+    this.cb.onScale?.();
+  }
+
+  /** The element of page `index` (child overlays may be appended to it). */
+  pageEl(index: number): HTMLElement | null {
+    return this.slots[index]?.el ?? null;
   }
 
   /** Scroll so page `index` starts at the top. */
@@ -223,6 +233,7 @@ export class Viewport {
       .then((px) => {
         if (gen !== this.gen || slot.requestedKey !== key) return;
         this.paint(slot, px, key);
+        this.cb.onPaint?.(i);
       })
       .catch((e: unknown) => {
         if (gen !== this.gen) return;

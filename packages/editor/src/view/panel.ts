@@ -1,6 +1,8 @@
 import { h } from '../dom';
 import type { Translate } from '../i18n';
 import type { SignatureVerification } from '@pdf-core/sdk';
+import { TextPanel } from './text-panel';
+import type { TextPanelCallbacks } from './text-panel';
 
 /** Read-only facts shown in the Document panel. */
 export interface DocInfo {
@@ -30,11 +32,20 @@ export function summariseSignatures(
 export class Panel {
   readonly el: HTMLElement;
   private body: HTMLElement;
+  /** Text-tool controls; shown instead of the Document facts while the text tool is active. */
+  readonly text: TextPanel;
 
-  constructor(private readonly t: Translate) {
+  constructor(private readonly t: Translate, textCb: TextPanelCallbacks = { onDone() {}, onCancel() {} }) {
     this.body = h('div', { class: 'pdfe-panel-body' });
-    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body);
+    this.text = new TextPanel(t, textCb);
+    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el);
     this.setInfo(null);
+  }
+
+  /** Show the Document facts (`false`) or the text-tool panel (`true`). */
+  showText(on: boolean): void {
+    this.body.hidden = on;
+    this.text.el.hidden = !on;
   }
 
   setInfo(info: DocInfo | null): void {

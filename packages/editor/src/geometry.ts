@@ -191,3 +191,11 @@ export function pdfRectToPageCss(
     height: Math.abs(by - ay) * scale,
   };
 }
+
+/** Parse the `zoom` attribute: `fit-width`/`fit` or a scale (`1` = 100%). */
+export function parseZoomAttr(attr: string | null): { fit: boolean; zoom: number } {
+  const v = (attr ?? '1').trim().toLowerCase();
+  if (v === 'fit-width' || v === 'fit') return { fit: true, zoom: 1 };
+  const n = Number.parseFloat(v);
+  return { fit: false, zoom: clampZoom(Number.isFinite(n) ? n : 1) };
+}

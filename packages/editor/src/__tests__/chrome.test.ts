@@ -40,8 +40,8 @@ describe('dom + icons', () => {
 });
 
 describe('tool registry', () => {
-  it('ships only the select tool in E1', () => {
-    expect(registeredTools().map((x) => x.id)).toEqual(['select']);
+  it('ships the select and text tools', () => {
+    expect(registeredTools().map((x) => x.id)).toEqual(['select', 'text']);
   });
   it('parses the tools attribute', () => {
     expect(parseToolGroups(null)).toBeNull();
@@ -49,8 +49,9 @@ describe('tool registry', () => {
     expect([...parseToolGroups('View, text ,')!]).toEqual(['view', 'text']);
   });
   it('filters by group or id and supports registering new tools', () => {
-    expect(enabledTools(null).map((x) => x.id)).toEqual(['select']);
-    expect(enabledTools(new Set(['text']))).toEqual([]);
+    expect(enabledTools(null).map((x) => x.id)).toEqual(['select', 'text']);
+    expect(enabledTools(new Set(['text'])).map((x) => x.id)).toEqual(['text']);
+    expect(enabledTools(new Set(['nothing']))).toEqual([]);
     expect(enabledTools(new Set(['select']))).toHaveLength(1);
     registerTool({ id: 'zz', group: 'zgroup', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle', separatorBefore: true, showLabel: true });
     expect(enabledTools(new Set(['zgroup'])).map((x) => x.id)).toEqual(['zz']);

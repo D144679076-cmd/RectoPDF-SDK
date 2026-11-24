@@ -17,6 +17,7 @@ export interface ToolDef {
 
 const registry: ToolDef[] = [
   { id: 'select', group: 'view', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle' },
+  { id: 'text', group: 'text', icon: 'text', label: 'toolText', title: 'toolTextTitle', showLabel: true },
 ];
 
 /** Register a tool (idempotent per id). */

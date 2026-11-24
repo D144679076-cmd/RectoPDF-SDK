@@ -4,6 +4,7 @@ import type { Translate } from '../i18n';
 import { Footer } from './footer';
 import type { FooterCallbacks } from './footer';
 import { Panel } from './panel';
+import type { TextPanelCallbacks } from './text-panel';
 import { Thumbnails } from './thumbnails';
 import { Toolbar } from './toolbar';
 import type { ToolbarCallbacks } from './toolbar';
@@ -17,6 +18,7 @@ export interface ShellHandlers {
   /** Called with the file chosen via the picker or dropped on the editor. */
   onFile(file: File): void;
   onPickPage(index: number): void;
+  text: TextPanelCallbacks;
 }
 
 /** All building blocks of the editor UI, assembled and ready to mount. */
@@ -52,7 +54,7 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
   const stageEl = h('div', { class: 'pdfe-stage' });
   const mainWrap = h('div', { class: 'pdfe-mainwrap' }, scroller, stageEl);
 
-  const panel = new Panel(t);
+  const panel = new Panel(t, hd.text);
   const footer = new Footer(t, hd.footer);
   const veil = h('div', { class: 'pdfe-veil', text: t('dropHere'), attrs: { 'aria-hidden': 'true' } });
   veil.hidden = true;

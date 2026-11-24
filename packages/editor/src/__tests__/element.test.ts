@@ -28,7 +28,7 @@ describe('<pdf-editor> rendering', () => {
 
   it('renders only the tools allowed by the `tools` attribute', () => {
     const all = mount();
-    expect(all.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(1);
+    expect(all.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(2);
     const none = mount({ tools: 'annotate,sign' });
     expect(none.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(0);
     none.setAttribute('tools', 'view');

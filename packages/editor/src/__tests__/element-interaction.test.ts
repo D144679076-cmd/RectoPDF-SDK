@@ -160,8 +160,10 @@ describe('tools', () => {
   it('setTool selects known tools and ignores unknown ones', async () => {
     const el = mount();
     await el.load(PDF);
-    el.setTool('text');
+    el.setTool('nope');
     expect(el.state.tool).toBe('select');
+    el.setTool('text');
+    expect(el.state.tool).toBe('text');
     el.setTool('select');
     expect(q(el, '[data-tool="select"]').getAttribute('aria-pressed')).toBe('true');
     q(el, '[data-tool="select"]').click();

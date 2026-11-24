@@ -1,7 +1,7 @@
 import { defineEditor } from './element';
 
 export { PdfEditorElement, defineEditor } from './element';
-export type { PdfEditorErrorCode, PdfEditorErrorDetail } from './element';
+export type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
 export { registerTool, registeredTools } from './tools';
 export type { ToolDef } from './tools';
 export { registerIcon } from './icons';

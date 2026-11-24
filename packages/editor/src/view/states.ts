@@ -1,4 +1,4 @@
-import { h } from '../dom';
+import { clear, h } from '../dom';
 import { icon } from '../icons';
 import type { Translate } from '../i18n';
 
@@ -102,4 +102,15 @@ export function passwordDialog(
       input.focus();
     },
   };
+}
+
+/** What the stage (overlay on the page area) currently shows. */
+export type Stage = { kind: 'empty' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'none' };
+
+/** Replace the stage content for `stage` (`onOpen` opens the file picker). */
+export function renderStage(stageEl: HTMLElement, t: Translate, stage: Stage, onOpen: () => void): void {
+  clear(stageEl);
+  if (stage.kind === 'empty') stageEl.append(emptyState(t, onOpen));
+  else if (stage.kind === 'loading') stageEl.append(loadingState(t));
+  else if (stage.kind === 'error') stageEl.append(errorState(t, stage.message, onOpen));
 }

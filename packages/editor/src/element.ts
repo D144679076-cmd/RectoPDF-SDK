@@ -1,8 +1,8 @@
 import css from './styles.css?inline';
-import { clear, h } from './dom';
+import { h } from './dom';
 import { createTranslator } from './i18n';
 import type { Strings, Translate } from './i18n';
-import { clampZoom, fitWidthScale, stepZoom } from './geometry';
+import { clampZoom, fitWidthScale, parseZoomAttr, stepZoom } from './geometry';
 import { SearchController } from './search';
 import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, openSession, tryActivateLicense } from './session';
 import type { DocSession } from './session';
@@ -10,27 +10,19 @@ import { buildShell } from './view/shell';
 import { promptPassword } from './password-flow';
 import type { PasswordPrompt } from './password-flow';
 import { Store } from './state';
+import { TextTool } from './text/tool';
 import type { EditorState, StateKey } from './state';
 import { enabledTools, parseToolGroups } from './tools';
 import type { Footer } from './view/footer';
 import type { Panel } from './view/panel';
 import { RenderQueue } from './view/render-queue';
-import { emptyState, errorState, loadingState } from './view/states';
+import { renderStage } from './view/states';
+import type { Stage } from './view/states';
 import type { Thumbnails } from './view/thumbnails';
 import type { Toolbar } from './view/toolbar';
 import type { Viewport } from './view/viewport';
+import type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
 import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
-
-export type PdfEditorErrorCode = 'fetch' | 'parse' | 'password' | 'save' | 'license' | 'render' | 'search';
-
-/** `detail` of the `error` event. */
-export interface PdfEditorErrorDetail {
-  error: unknown;
-  code: PdfEditorErrorCode;
-  message: string;
-}
-
-type Stage = { kind: 'empty' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'none' };
 
 /**
  * `<pdf-editor>` — PDF viewer/editor Web Component.
@@ -61,6 +53,7 @@ export class PdfEditorElement extends HTMLElement {
   private thumbs!: Thumbnails;
   private viewport!: Viewport;
   private panel!: Panel;
+  private text!: TextTool;
   private footer!: Footer;
   private stageEl!: HTMLElement;
   private fileInput!: HTMLInputElement;
@@ -131,6 +124,7 @@ export class PdfEditorElement extends HTMLElement {
     if (!session) throw new Error('No document is open');
     let bytes: Uint8Array;
     try {
+      this.text.flush();
       bytes = session.save();
     } catch (e) {
       this.emitError(e, 'save');
@@ -247,13 +241,29 @@ export class PdfEditorElement extends HTMLElement {
         onSave: () => void this.saveAndDownload(),
       },
       footer: { onZoomIn: () => this.zoomIn(), onZoomOut: () => this.zoomOut(), onFitWidth: () => this.fitWidth() },
-      viewport: { onPageChange: (p) => this.store.set({ currentPage: p }), onError: (e) => this.emitError(e, 'render') },
+      viewport: {
+        onPageChange: (p) => this.store.set({ currentPage: p }),
+        onError: (e) => this.emitError(e, 'render'),
+        onPaint: (p) => this.text.pagePainted(p),
+        onScale: () => this.text.relayout(),
+      },
+      text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel() },
       onFile,
       onPickPage: (i) => this.viewport.scrollToPage(i),
     });
     ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport } = shell);
     ({ panel: this.panel, footer: this.footer, stageEl: this.stageEl, fileInput: this.fileInput } = shell);
     this.toolbar.setTools(enabledTools(parseToolGroups(this.getAttribute('tools'))), this.store.state.tool);
+    this.text = new TextTool({
+      viewport: this.viewport,
+      t: this.t,
+      api: () => this.session?.editor ?? null,
+      dims: (p) => this.session?.sizes[p],
+      onCommitted: () => this.afterTextCommit(),
+      onStatus: (st) => this.panel.text.update(st.editing, st.message),
+      onError: (e) => this.emitError(e, 'render'),
+    });
+    this.applyTool(this.store.state.tool);
     this.root.addEventListener('keydown', this.onKey);
     const mark = (): void => {
       PdfEditorElement.active = this;
@@ -280,6 +290,7 @@ export class PdfEditorElement extends HTMLElement {
   private onState(changed: ReadonlySet<StateKey>, s: Readonly<EditorState>): void {
     this.toolbar.update(s);
     this.footer.update(s);
+    if (changed.has('tool')) this.applyTool(s.tool);
     if (changed.has('currentPage')) {
       this.thumbs.setActive(s.currentPage);
       if (s.hasDoc) {
@@ -293,6 +304,20 @@ export class PdfEditorElement extends HTMLElement {
         new CustomEvent('change', { detail: { dirty: s.dirty, canUndo: s.canUndo, canRedo: s.canRedo }, bubbles: true, composed: true }),
       );
     }
+  }
+
+  private applyTool(tool: string): void {
+    this.root.dataset['activeTool'] = tool;
+    this.panel.showText(tool === 'text');
+    this.text.setActive(tool === 'text');
+  }
+
+  /** The engine flushed a text edit: re-render the pages and mark the document dirty. */
+  private afterTextCommit(): void {
+    this.session?.refresh();
+    this.queue?.clear();
+    this.viewport.invalidate();
+    this.store.set({ dirty: true });
   }
 
   private syncAll(): void {
@@ -312,11 +337,7 @@ export class PdfEditorElement extends HTMLElement {
 
   private setStage(stage: Stage): void {
     this.stage = stage;
-    clear(this.stageEl);
-    const t = this.t;
-    if (stage.kind === 'empty') this.stageEl.append(emptyState(t, () => this.fileInput.click()));
-    else if (stage.kind === 'loading') this.stageEl.append(loadingState(t));
-    else if (stage.kind === 'error') this.stageEl.append(errorState(t, stage.message, () => this.fileInput.click()));
+    renderStage(this.stageEl, this.t, stage, () => this.fileInput.click());
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────
@@ -372,6 +393,7 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   private install(session: DocSession, name: string): void {
+    this.text.reset();
     this.queue?.clear();
     this.session?.free();
     this.session = session;
@@ -414,6 +436,7 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   private fail(e: unknown, code: PdfEditorErrorCode): void {
+    this.text.reset();
     this.queue?.clear();
     this.session?.free();
     this.session = null;
@@ -428,6 +451,7 @@ export class PdfEditorElement extends HTMLElement {
 
   private teardown(): void {
     this.loadId++;
+    this.text.reset();
     this.viewport.setDocument(null, null, this.store.state.zoom);
     this.queue?.clear();
     this.session?.free();
@@ -450,14 +474,13 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   private applyInitialZoom(apply = true): void {
-    const attr = (this.getAttribute('zoom') ?? '1').trim().toLowerCase();
-    if (attr === 'fit-width' || attr === 'fit') {
+    const z = parseZoomAttr(this.getAttribute('zoom'));
+    if (z.fit) {
       this.store.set({ fitWidth: true });
       if (apply) this.refit();
     } else {
-      const n = Number.parseFloat(attr);
-      this.store.set({ fitWidth: false, zoom: clampZoom(Number.isFinite(n) ? n : 1) });
-      if (apply) this.viewport.setScale(this.store.state.zoom);
+      this.store.set({ fitWidth: false, zoom: z.zoom });
+      if (apply) this.viewport.setScale(z.zoom);
     }
   }
 
@@ -538,7 +561,7 @@ export class PdfEditorElement extends HTMLElement {
   private onKey = (e: KeyboardEvent): void => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    const inField = e.composedPath().some((n) => n instanceof HTMLInputElement && n.type !== 'file');
+    const inField = e.composedPath().some((n) => (n instanceof HTMLTextAreaElement || (n instanceof HTMLInputElement && n.type !== 'file')));
     if (key === 's') {
       e.preventDefault();
       void this.saveAndDownload();
