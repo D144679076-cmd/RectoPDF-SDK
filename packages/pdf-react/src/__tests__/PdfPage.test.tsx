@@ -1,9 +1,8 @@
+import { describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import React from 'react';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 
-// Mock pdf-core WASM module for Jest (node environment can't run WASM).
+// Mock the pdf-core WASM module (jsdom cannot run WASM).
 vi.mock('@pdf-core/sdk/wasm', () => ({
   WasmDocument: {
     parse: vi.fn().mockReturnValue({

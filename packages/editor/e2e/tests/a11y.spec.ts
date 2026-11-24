@@ -1,0 +1,73 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { EditorPage } from '../helpers/editor';
+import { fixture } from '../helpers/fixtures';
+
+async function serious(page: import('@playwright/test').Page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  return results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+}
+
+test.describe('accessibility', () => {
+  test('no serious or critical axe violations on the empty editor', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('no serious or critical axe violations with a document loaded', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await expect(page.locator('.pdfe-thumb[data-rendered="true"]')).toHaveCount(3);
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('no serious or critical axe violations in the password dialog and error state', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('encrypted_aes256.pdf'));
+    await expect(ed.passwordDialog).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await ed.openFile({ name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('nope') });
+    await expect(ed.errorState).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('Vietnamese UI also passes axe', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto({ lang: 'vi' });
+    await ed.openFile(fixture('multipage.pdf'));
+    await expect(ed.pageIndicator).toHaveText('Trang 1 / 3');
+    expect(await serious(page)).toEqual([]);
+  });
+});
+
+test.describe('keyboard', () => {
+  test('Tab reaches tool, search, open, save, then thumbnails, page area and zoom controls', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await ed.page.locator('body').click({ position: { x: 1, y: 1 } });
+
+    const select = page.getByRole('button', { name: 'Select' });
+    const order = [select, ed.search, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
+    for (const target of order) {
+      await page.keyboard.press('Tab');
+      await expect(target).toBeFocused();
+    }
+  });
+
+  test('toolbar buttons expose labels and pressed state', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await expect(page.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Redo' })).toBeDisabled();
+  });
+});

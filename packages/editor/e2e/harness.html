@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pdf-editor harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #fff; }
+      main { height: 100vh; }
+      pdf-editor { height: 100%; }
+      .log { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <main aria-label="Editor harness">
+      <pdf-editor id="editor"></pdf-editor>
+    </main>
+    <aside class="log" aria-label="Event log"><ul id="event-log" data-testid="event-log"></ul></aside>
+    <script type="module" src="./harness.ts"></script>
+  </body>
+</html>
