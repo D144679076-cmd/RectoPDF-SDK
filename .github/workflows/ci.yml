@@ -179,3 +179,149 @@ jobs:
           name: playwright-report-${{ matrix.browser }}
           path: e2e/playwright-report/
           retention-days: 7
+
+  # ── @pdf-core/editor: unit tests, size budget, e2e lint rule ───────────────
+  # Builds the WASM bindings once (no-JS variant: links on wasm32-unknown-unknown
+  # without a C sysroot) and shares them with the Playwright matrix below.
+  # PDF_CORE_LICENSE_SECRET is a throw-away value: the UI tests generate a Pro
+  # key with the same secret (packages/editor/scripts/gen-test-license.mjs) so
+  # licensed features such as search can be exercised.
+  editor-unit:
+    name: Editor (build, unit, size, lint)
+    runs-on: ubuntu-latest
+    env:
+      PDF_CORE_LICENSE_SECRET: ci-editor-ui-tests-not-a-real-secret-0123456789
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+          key: editor-wasm
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.13.1
+
+      - name: Build WASM bindings (no-JS SDK build)
+        working-directory: pdf-editor-rust-core
+        run: make wasm-sdk-no-js
+
+      - name: Upload WASM bindings
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-wasm-pkg
+          path: |
+            pdf-editor-rust-core/pkg/pdf_core.js
+            pdf-editor-rust-core/pkg/pdf_core.d.ts
+            pdf-editor-rust-core/pkg/pdf_core_bg.wasm
+            pdf-editor-rust-core/pkg/pdf_core_bg.wasm.d.ts
+          retention-days: 3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # packages/ is an npm workspace root without a root lockfile.
+      - name: Install package dependencies
+        working-directory: packages
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Build SDK and ui-core (type dependencies)
+        working-directory: packages
+        run: |
+          npm run build -w @pdf-core/sdk
+          npm run build -w @pdf-core/pdf-ui-core
+
+      - name: Build editor
+        working-directory: packages
+        run: npm run build -w @pdf-core/editor
+
+      - name: Bundle size budget (editor JS < 50 KB gzip, excluding WASM)
+        working-directory: packages/editor
+        run: npm run size
+
+      - name: Editor unit tests with coverage (>= 80% lines)
+        working-directory: packages/editor
+        run: npm run test:cov
+
+      - name: E2E lint rule (UI tests must act like a user)
+        working-directory: packages/editor
+        run: npm run lint:e2e
+
+      - name: Build wrappers
+        working-directory: packages
+        run: |
+          npm run build -w @pdf-core/pdf-react
+          npm run build -w @pdf-core/pdf-vue
+
+      - name: React and Vue wrapper tests
+        working-directory: packages
+        run: |
+          npm test -w @pdf-core/pdf-react
+          npm test -w @pdf-core/pdf-vue
+
+  # ── @pdf-core/editor: real-browser UI tests (Playwright) ───────────────────
+  editor-ui:
+    name: Editor UI (${{ matrix.browser }})
+    needs: editor-unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      PDF_CORE_LICENSE_SECRET: ci-editor-ui-tests-not-a-real-secret-0123456789
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Download WASM bindings
+        uses: actions/download-artifact@v4
+        with:
+          name: editor-wasm-pkg
+          path: pdf-editor-rust-core/pkg
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install package dependencies
+        working-directory: packages
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('packages/editor/package.json') }}
+
+      - name: Install Playwright browser
+        working-directory: packages/editor
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright UI tests
+        working-directory: packages/editor
+        run: npx playwright test --project=${{ matrix.browser }}
+        env:
+          CI: true
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: editor-playwright-report-${{ matrix.browser }}
+          path: |
+            packages/editor/playwright-report/
+            packages/editor/test-results/
+          retention-days: 7
