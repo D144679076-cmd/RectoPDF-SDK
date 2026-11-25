@@ -98,3 +98,12 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | G3-2 | Redaction boxes use default ascent/descent (0.2 em below, 1 em above), not the font's own, because the rewriter has no font resources | Low | Thread page resources into `rewrite_content_stream` |
 | G3-3 | Edit tile extent is floored at 0.8/0.25 em for all fonts (accent/underline safety), not exactly the font's ascent/descent | Info | Revisit if a font with taller glyphs is clipped |
 
+
+## Found while reviewing G3 / G4 diagnosis (2026-11-25)
+
+| # | Issue | Severity | Fix |
+|---|---|---|---|
+| T1 | R4 violations (pre-existing, grew slightly in G3): `src/content/interpreter.rs` 2823 lines, `src/wasm/text_edit.rs` 2615 lines | Low (maintainability) | Split by concern after launch |
+| T2 | Playwright "Vietnamese (Chromium) fixture: edit…save…reopen" runs ~33 s alone, can hit the 60 s timeout under parallel load | Low (flaky) | Raise that test's timeout or slim the fixture flow |
+| B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@pdf-core/viewer` has never been usable | **Blocker (G4)** | Viewer API subset gated on `wasm-viewer` + browser test |
+| B2 | `make wasm-sdk` (JS actions) fails to link: QuickJS C needs ~50 libc symbols (malloc/free/realloc, string, snprintf/vsnprintf/strtod, math, gettimeofday/localtime_r, abort/__assert_fail) that wasm32-unknown-unknown lacks; wasi env vars only provide headers | **Blocker (G4)** | Rust libc shim module + `libm`; snprintf/strtod from wasi-libc objects if WASI-import-free, else own impl; browser test running PDF JS |
