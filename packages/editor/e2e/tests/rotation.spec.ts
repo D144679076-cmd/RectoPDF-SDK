@@ -44,13 +44,14 @@ test.describe('rotated pages and MediaBox origin', () => {
       const hb = (await hit.boundingBox())!;
       const pb = (await pageBox.boundingBox())!;
       const rel = { x: hb.x - pb.x, y: hb.y - pb.y };
-      // Engine bounds of "Hello" are [40,135.2,160,159.2] (origin-relative) in user space: baseline y=140,
-      // 24 pt font, 0.2 descent below / 0.8 ascent above the baseline. Expected display rect:
+      // "Hello" is 24 pt Helvetica (no /Widths, so AFM): width 2.278 em = 54.7 pt; the engine's search
+      // rect spans the font's descent (0.207 em) to ascent (0.718 em) around the baseline (user y=140,
+      // x=40), so 22.2 pt tall: [40,135.03,94.67,157.23] origin-relative in user space. Display rect:
       const expected = {
-        R0: { x: 40, y: 40.8, w: 120, h: 24 }, O0: { x: 40, y: 40.8, w: 120, h: 24 },
-        R90: { x: 135.2, y: 40, w: 24, h: 120 }, O90: { x: 135.2, y: 40, w: 24, h: 120 },
-        R180: { x: 140, y: 135.2, w: 120, h: 24 },
-        R270: { x: 40.8, y: 140, w: 24, h: 120 },
+        R0: { x: 40, y: 42.77, w: 54.7, h: 22.2 }, O0: { x: 40, y: 42.77, w: 54.7, h: 22.2 },
+        R90: { x: 135.03, y: 40, w: 22.2, h: 54.7 }, O90: { x: 135.03, y: 40, w: 22.2, h: 54.7 },
+        R180: { x: 205.33, y: 135.03, w: 54.7, h: 22.2 },
+        R270: { x: 42.77, y: 205.33, w: 22.2, h: 54.7 },
       }[c.tag]!;
       expect(Math.abs(rel.x - expected.x)).toBeLessThan(3);
       expect(Math.abs(rel.y - expected.y)).toBeLessThan(3);

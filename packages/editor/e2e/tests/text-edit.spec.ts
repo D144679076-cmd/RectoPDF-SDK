@@ -192,11 +192,13 @@ test.describe('text editing: basic flow', () => {
 
 test.describe('text editing: rotated pages and Vietnamese fixtures', () => {
   // rotated-pages.pdf: page 2 = /Rotate 90, 3 = 180, 4 = 270, 5 = MediaBox origin (100,50).
+  // Expected display rect of the "Howdy" hit (24 pt Helvetica, AFM width 3.056 em = 73.3 pt;
+  // Helvetica ascent 0.718 / descent 0.207 em = 22.2 pt tall, baseline at user y=140, x=40).
   const CASES = [
-    { n: 1, tag: 'R90', hit: { x: 140, y: 40, w: 24, h: 120 } },
-    { n: 2, tag: 'R180', hit: { x: 140, y: 140, w: 120, h: 24 } },
-    { n: 3, tag: 'R270', hit: { x: 36, y: 140, w: 24, h: 120 } },
-    { n: 4, tag: 'O0', hit: { x: 40, y: 36, w: 120, h: 24 } },
+    { n: 1, tag: 'R90', hit: { x: 135, y: 40, w: 22.2, h: 73.3 } },
+    { n: 2, tag: 'R180', hit: { x: 186.7, y: 135, w: 73.3, h: 22.2 } },
+    { n: 3, tag: 'R270', hit: { x: 42.8, y: 186.7, w: 22.2, h: 73.3 } },
+    { n: 4, tag: 'O0', hit: { x: 40, y: 42.8, w: 73.3, h: 22.2 } },
   ];
   for (const c of CASES) {
     test(`edit on ${c.tag} lands where the original text was`, async ({ page }) => {
