@@ -72,7 +72,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Fix |
 |---|---|---|---|
 | E2-1 | **Resolved 2026-11-25** (engine `beaaaeb`): `edit_session.rs`/`redact.rs` concatenated `cm` in the wrong order (CTM' = cm x CTM); Chromium's nested `cm` preamble put blocks off-page. Fixed, plus `font_size_page` for preview tile heights; tests `tests/text_edit_coords.rs`, Playwright Vietnamese edit/save/reopen. | ~~High~~ | Done |
-| E2-2 | Unembedded Helvetica without `/Widths` (multipage.pdf, rotated-pages.pdf): the engine measures narrower than the substitute font renders, so the white cover/tile in the live preview is narrower than the original line (stray trailing glyphs visible while editing; the saved result is correct). Same root cause as E1-3 for search bounds. | Medium (engine) | Use the renderer's real advances for block width |
+| E2-2 | **Resolved 2026-11-25** (engine `084e412`, G3): Standard-14 fonts without `/Widths` now use the AFM tables in the interpreter, renderer and edit engine (one source: `FontWidths::base_widths`); tile/cover spans the real line. Remaining: non-Standard-14 fonts without `/Widths` still 1 em (interpreter) vs 0.5 em (editor) — see G3-1. | ~~Medium~~ | Done |
 | E2-3 | Search for a query with Vietnamese diacritics (`Việt`) on `tieng-viet.pdf` reports "Search unavailable" (error from the engine), ASCII `Viet` works (76 hits). Observed once while writing C1 tests, not investigated. | Medium | **Resolved (G2, 2026-11-25):** root cause was `json_str` not escaping U+0000 (two hits on page 6 of `tieng-viet.pdf`); fixed + SDK now throws `PdfSearchError`. `Việt` = 285 hits. |
 | E2-4 | IME composition is inserted when it ends (nothing is previewed while composing). | Low | C2: preview with replace-composition if the engine gets an API for it |
 
@@ -80,7 +80,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 
 | # | Issue | Severity | Fix |
 |---|---|---|---|
-| G1-1 | Redaction `text_bbox` still uses the unscaled Tf font size (only its CTM order was fixed) → redaction box can be taller than the text on scaled pages (over-covers, never under-covers) | Low | Use `font_size_page` / ascent-descent from G3 |
+| G1-1 | **Resolved 2026-11-25** (engine `7a9614d`, G3b): redaction `text_bbox` uses the page-space font size (Tf x tm*ctm) and a flipped-y-aware box. Font-specific ascent/descent is not resolved there (see G3-2). | ~~Low~~ | Done |
 | G1-2 | `cargo clippy --tests -D warnings` has ~30 pre-existing errors (not part of the gate) | Low | Clean up; then add `--tests` to the gate |
 | G1-3 | Local Playwright chromium needs `LD_LIBRARY_PATH=~/.cache/pdfe-pw-libs/root/usr/lib/x86_64-linux-gnu` (not the cache root) | Info | — |
 
@@ -90,3 +90,11 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | G2-1 | Search does not normalise Unicode: a query in NFC will not match NFD text (and vice versa) | Low-Medium | Out of scope; needs `unicode-normalization` + offset mapping, post-launch if requested |
 | G2-2 | No diacritic-insensitive search (`Viet` does not match `Việt`) | Low-Medium | Out of scope; same dependency as G2-1 |
 | G2-3 | Words merged from genuinely overlapping spans (rare interleaved columns) can still give wide sub-word rectangles | Low | Revisit with G3 |
+
+### G3 follow-ups (shared glyph advances, 2026-11-25)
+| # | Limitation | Severity | Plan |
+|---|------------|----------|------|
+| G3-1 | Non-embedded fonts that are not Standard-14 (or an alias) and have no `/Widths` keep 1 em per glyph in the interpreter/renderer and 0.5 em in the editor; substitute-font hmtx is not consulted at parse time | Low-Medium | Resolve the substitute font in `font_resolver` and take `TrueTypeFont::char_width` |
+| G3-2 | Redaction boxes use default ascent/descent (0.2 em below, 1 em above), not the font's own, because the rewriter has no font resources | Low | Thread page resources into `rewrite_content_stream` |
+| G3-3 | Edit tile extent is floored at 0.8/0.25 em for all fonts (accent/underline safety), not exactly the font's ascent/descent | Info | Revisit if a font with taller glyphs is clipped |
+
