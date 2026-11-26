@@ -39,7 +39,7 @@ Import the package once (it registers the `<pdf-editor>` custom element), then u
 <pdf-editor src="/sample.pdf" style="height: 100vh"></pdf-editor>
 ```
 
-With a bundler such as Vite, put the `import '@rectopdf/editor';` line in your entry file. No bundler plugin is needed: the engine's `.wasm` file is referenced with `new URL('pdf_core_bg.wasm', import.meta.url)`, which Vite, webpack 5 and Next.js handle as an asset. See [Installation and bundlers](./installation) for the details and for self-hosting the `.wasm` file.
+With a bundler such as Vite, put the `import '@rectopdf/editor';` line in your entry file. No bundler plugin is needed: the engine's `.wasm` file is referenced with `new URL('rectopdf_bg.wasm', import.meta.url)`, which Vite, webpack 5 and Next.js handle as an asset. See [Installation and bundlers](./installation) for the details and for self-hosting the `.wasm` file.
 
 ## 3. Open a PDF
 

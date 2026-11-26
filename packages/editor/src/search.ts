@@ -1,4 +1,4 @@
-import type { SearchMatch } from '@pdf-core/sdk';
+import type { SearchMatch } from '@rectopdf/sdk';
 
 /** Search result cursor (no DOM): runs a query and steps through matches. */
 export class SearchController {

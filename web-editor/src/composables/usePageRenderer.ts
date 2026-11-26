@@ -21,7 +21,7 @@ export function usePageRenderer(canvasRef: Ref<HTMLCanvasElement | null>) {
     }
 
     try {
-      const { WasmRenderer } = await import('src/pkg/pdf_core')
+      const { WasmRenderer } = await import('src/pkg/rectopdf')
       const dpr = window.devicePixelRatio || 1
       const pageSize = doc.page_size(page)
       console.log('[renderer] page_size:', pageSize[0], 'x', pageSize[1], 'pts | scale:', scale, 'dpr:', dpr, 'render_scale:', scale * dpr)

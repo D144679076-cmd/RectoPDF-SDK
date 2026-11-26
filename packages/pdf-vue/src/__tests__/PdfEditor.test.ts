@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   redo: vi.fn(),
 }));
 
-vi.mock('@pdf-core/editor', () => {
+vi.mock('@rectopdf/editor', () => {
   class StubEditor extends HTMLElement {
     strings: unknown = undefined;
     load = api.load;

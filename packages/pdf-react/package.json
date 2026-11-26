@@ -1,7 +1,7 @@
 {
-  "name": "@pdf-core/pdf-react",
+  "name": "@rectopdf/react",
   "version": "0.2.0",
-  "description": "React 18+ components for PDF rendering and editing",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively. This package: React 18+ components.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -26,11 +26,11 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18",
-    "@pdf-core/sdk": "^0.2.0"
+    "@rectopdf/sdk": "^0.2.0"
   },
   "dependencies": {
-    "@pdf-core/editor": "^0.2.0",
-    "@pdf-core/pdf-ui-core": "^0.2.0"
+    "@rectopdf/editor": "^0.2.0",
+    "@rectopdf/ui-core": "^0.2.0"
   },
   "devDependencies": {
     "@testing-library/dom": "^9.3.4",

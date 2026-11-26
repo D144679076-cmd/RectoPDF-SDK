@@ -4,10 +4,10 @@ import { resolve } from 'path';
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@pdf-core\/sdk\/wasm$/, replacement: resolve(__dirname, '../../pdf-editor-rust-core/pkg/pdf_core.js') },
-      { find: /^@pdf-core\/sdk$/, replacement: resolve(__dirname, '../sdk/src/index.ts') },
-      { find: /^@pdf-core\/pdf-ui-core$/, replacement: resolve(__dirname, '../pdf-ui-core/src/index.ts') },
-      { find: /^@pdf-core\/editor$/, replacement: resolve(__dirname, '../editor/src/index.ts') },
+      { find: /^@rectopdf\/sdk\/wasm$/, replacement: resolve(__dirname, '../../pdf-editor-rust-core/pkg/rectopdf.js') },
+      { find: /^@rectopdf\/sdk$/, replacement: resolve(__dirname, '../sdk/src/index.ts') },
+      { find: /^@rectopdf\/ui-core$/, replacement: resolve(__dirname, '../pdf-ui-core/src/index.ts') },
+      { find: /^@rectopdf\/editor$/, replacement: resolve(__dirname, '../editor/src/index.ts') },
     ],
   },
   test: {

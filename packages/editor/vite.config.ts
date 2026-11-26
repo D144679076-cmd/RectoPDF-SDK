@@ -11,7 +11,7 @@ export default defineConfig({
       fileName: () => 'index.js',
     },
     rollupOptions: {
-      external: ['@pdf-core/sdk', '@pdf-core/sdk/wasm', '@pdf-core/pdf-ui-core'],
+      external: ['@rectopdf/sdk', '@rectopdf/sdk/wasm', '@rectopdf/ui-core'],
     },
   },
 });

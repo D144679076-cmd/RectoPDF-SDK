@@ -22,7 +22,7 @@ import { computed } from 'vue'
 import PdfPage from './PdfPage.vue'
 
 const props = withDefaults(defineProps<{
-  doc: import('@pdf-core/sdk/wasm').WasmDocument
+  doc: import('@rectopdf/sdk/wasm').WasmDocument
   currentPage: number
   thumbnailScale?: number
 }>(), { thumbnailScale: 0.15 })

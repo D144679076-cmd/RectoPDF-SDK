@@ -1,7 +1,7 @@
 {
-  "name": "@pdf-core/editor",
+  "name": "@rectopdf/editor",
   "version": "0.2.0",
-  "description": "Drop-in PDF editor Web Component (<pdf-editor>) built on @pdf-core/sdk — framework-free, Shadow DOM, themeable",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively. This package: the <pdf-editor> Web Component.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -30,10 +30,10 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@pdf-core/sdk": "^0.2.0"
+    "@rectopdf/sdk": "^0.2.0"
   },
   "dependencies": {
-    "@pdf-core/pdf-ui-core": "^0.2.0"
+    "@rectopdf/ui-core": "^0.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",

@@ -84,7 +84,7 @@ fn main() -> Result<(), rectopdf::PdfError> {
 
 A process or page can activate one key. Activating a second one fails with `already_activated`. The `<pdf-editor>` element does this for you from the `license-key` attribute when it opens its first document, and shows a banner if the key is rejected.
 
-The Rust crate needs the `crypto` feature for the `license` module; see [Rust crate](./rust). The REST server reads its key from the `PDF_CORE_LICENSE` environment variable (this variable name will follow the product rename) or from an `Authorization: Bearer` or `X-API-Key` header, and requires an Enterprise key.
+The Rust crate needs the `crypto` feature for the `license` module; see [Rust crate](./rust). The REST server reads its key from the `RECTOPDF_LICENSE` environment variable (this variable name will follow the product rename) or from an `Authorization: Bearer` or `X-API-Key` header, and requires an Enterprise key.
 
 ## Domain-locked keys
 

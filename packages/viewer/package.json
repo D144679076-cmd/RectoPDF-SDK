@@ -1,17 +1,17 @@
 {
-  "name": "@pdf-core/viewer",
+  "name": "@rectopdf/viewer",
   "version": "0.2.0",
-  "description": "Fast PDF viewer \u2014 parse, render, search. Read-only. WASM-powered.",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively. This package: the read-only viewer build.",
   "type": "module",
   "exports": {
     ".": {
-      "types": "./pkg/pdf_core_viewer.d.ts",
-      "import": "./pkg/pdf_core_viewer.js"
+      "types": "./pkg/rectopdf_viewer.d.ts",
+      "import": "./pkg/rectopdf_viewer.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
-    "pkg/pdf_core_viewer*",
+    "pkg/rectopdf_viewer*",
     "LICENSE",
     "README.md"
   ],
@@ -40,8 +40,8 @@
   "publishConfig": {
     "access": "public"
   },
-  "main": "./pkg/pdf_core_viewer.js",
-  "types": "./pkg/pdf_core_viewer.d.ts",
+  "main": "./pkg/rectopdf_viewer.js",
+  "types": "./pkg/rectopdf_viewer.d.ts",
   "devDependencies": {
     "@playwright/test": "^1.49.0"
   }

@@ -1,6 +1,6 @@
 import { h } from '../dom';
 import type { Translate } from '../i18n';
-import type { SignatureVerification } from '@pdf-core/sdk';
+import type { SignatureVerification } from '@rectopdf/sdk';
 import { TextPanel } from './text-panel';
 import type { TextPanelCallbacks } from './text-panel';
 

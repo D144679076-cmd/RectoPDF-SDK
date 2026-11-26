@@ -5,7 +5,7 @@ description: Use Recto with webpack 5 - the engine loads through a standard asse
 
 # webpack
 
-With webpack 5, Recto works as a normal ES module dependency. The SDK loads its `.wasm` file with `new URL('pdf_core_bg.wasm', import.meta.url)`, which webpack emits as an asset. You do not need `experiments.asyncWebAssembly` or a WebAssembly loader.
+With webpack 5, Recto works as a normal ES module dependency. The SDK loads its `.wasm` file with `new URL('rectopdf_bg.wasm', import.meta.url)`, which webpack emits as an asset. You do not need `experiments.asyncWebAssembly` or a WebAssembly loader.
 
 ```sh
 npm install @rectopdf/editor @rectopdf/sdk
@@ -26,14 +26,14 @@ If you enabled `experiments.asyncWebAssembly` for another library, webpack may t
 // webpack.config.js
 module.exports = {
   module: {
-    rules: [{ test: /pdf_core.*\.wasm$/, type: 'asset/resource' }],
+    rules: [{ test: /rectopdf.*\.wasm$/, type: 'asset/resource' }],
   },
 };
 ```
 
 ## Self-hosting
 
-To serve the file from a fixed URL, copy `node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm` to your static directory and set `wasm-url`; see [Installation](../guide/installation#self-hosting-the-wasm-file).
+To serve the file from a fixed URL, copy `node_modules/@rectopdf/sdk/pkg/rectopdf_bg.wasm` to your static directory and set `wasm-url`; see [Installation](../guide/installation#self-hosting-the-wasm-file).
 
 ## Content-Security-Policy
 

@@ -1,5 +1,5 @@
 import { watchEffect, type Ref } from 'vue';
-import { getDpr } from '@pdf-core/pdf-ui-core';
+import { getDpr } from '@rectopdf/ui-core';
 
 export interface RenderResult {
   cssWidth: number;
@@ -12,7 +12,7 @@ export interface RenderResult {
  */
 export function usePdfRenderer(
   canvasRef: Ref<HTMLCanvasElement | null>,
-  doc: Ref<import('@pdf-core/sdk/wasm').WasmDocument | null>,
+  doc: Ref<import('@rectopdf/sdk/wasm').WasmDocument | null>,
   pageIndex: Ref<number>,
   scale: Ref<number>,
   onRendered?: (width: number, height: number) => void,
@@ -26,7 +26,7 @@ export function usePdfRenderer(
 
     if (!canvas || !d) return;
 
-    const { WasmRenderer } = await import('@pdf-core/sdk/wasm');
+    const { WasmRenderer } = await import('@rectopdf/sdk/wasm');
     const dpr = getDpr();
     const result = WasmRenderer.render_page(d, pi, s * dpr);
 

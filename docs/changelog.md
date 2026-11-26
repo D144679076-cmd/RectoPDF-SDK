@@ -1,6 +1,6 @@
 # Changelog
 
-Package names in this log use the final Recto names (`@rectopdf/*`, crate `rectopdf`). Earlier entries were written under the working names `pdf-core` and `@pdf-core/*`.
+Package names in this log use the final Recto names (`@rectopdf/*`, crate `rectopdf`). Earlier entries were written under the product's former working names and have been updated to the final names.
 
 ## Unreleased
 

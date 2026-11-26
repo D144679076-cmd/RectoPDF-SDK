@@ -29,7 +29,7 @@ The packages are versioned together (`0.x`). Before 1.0, a minor version bump ma
 
 ## How the WebAssembly file is loaded
 
-`@rectopdf/sdk` exports a `./wasm` entry that is a `wasm-bindgen` module. Its default `init` function loads the binary with `new URL('pdf_core_bg.wasm', import.meta.url)` and `fetch`. The SDK calls it for you:
+`@rectopdf/sdk` exports a `./wasm` entry that is a `wasm-bindgen` module. Its default `init` function loads the binary with `new URL('rectopdf_bg.wasm', import.meta.url)` and `fetch`. The SDK calls it for you:
 
 ```ts
 import { initPdfSdk } from '@rectopdf/sdk';
@@ -53,13 +53,13 @@ Bundlers that understand asset URLs copy the `.wasm` file into your build output
 If your hosting layout moves the file, or you want a long-lived cache header on a fixed URL, pass the URL explicitly:
 
 ```html
-<pdf-editor src="/sample.pdf" wasm-url="/static/pdf_core_bg.wasm" style="height: 100vh"></pdf-editor>
+<pdf-editor src="/sample.pdf" wasm-url="/static/rectopdf_bg.wasm" style="height: 100vh"></pdf-editor>
 ```
 
 ```ts
 import { initPdfSdk } from '@rectopdf/sdk';
 
-await initPdfSdk('/static/pdf_core_bg.wasm');
+await initPdfSdk('/static/rectopdf_bg.wasm');
 ```
 
 Serve the file with `Content-Type: application/wasm` and with Brotli or gzip compression. See [WASM bundle size](./wasm-bundle-size) for measured sizes.
@@ -76,7 +76,7 @@ The SDK targets the browser. For scripts and tests, `initPdfSdkSync` initialises
 import { readFileSync } from 'node:fs';
 import { initPdfSdkSync, openDocument } from '@rectopdf/sdk';
 
-initPdfSdkSync(readFileSync('node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm'));
+initPdfSdkSync(readFileSync('node_modules/@rectopdf/sdk/pkg/rectopdf_bg.wasm'));
 
 using doc = openDocument(new Uint8Array(readFileSync('input.pdf')));
 console.log(doc.pageCount(), doc.extractText(0));

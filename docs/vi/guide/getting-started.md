@@ -43,7 +43,7 @@ Import package một lần (việc này đăng ký thẻ `<pdf-editor>`), rồi 
 <pdf-editor src="/sample.pdf" lang="vi" style="height: 100vh"></pdf-editor>
 ```
 
-Với bundler như Vite, đặt dòng `import '@rectopdf/editor';` trong file khởi động của ứng dụng. Không cần plugin WebAssembly: file `.wasm` của engine được tham chiếu bằng `new URL('pdf_core_bg.wasm', import.meta.url)`, và Vite, webpack 5, Next.js đều xử lý nó như một asset. Chi tiết và cách tự host file `.wasm` xem [Installation and bundlers](/guide/installation) (tiếng Anh).
+Với bundler như Vite, đặt dòng `import '@rectopdf/editor';` trong file khởi động của ứng dụng. Không cần plugin WebAssembly: file `.wasm` của engine được tham chiếu bằng `new URL('rectopdf_bg.wasm', import.meta.url)`, và Vite, webpack 5, Next.js đều xử lý nó như một asset. Chi tiết và cách tự host file `.wasm` xem [Installation and bundlers](/guide/installation) (tiếng Anh).
 
 ## 3. Mở một file PDF
 

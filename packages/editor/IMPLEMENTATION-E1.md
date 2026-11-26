@@ -1,26 +1,26 @@
-# @pdf-core/editor — Step E1 Implementation Report
+# @rectopdf/editor — Step E1 Implementation Report
 
 **Date:** 2026-11-24
 **Scope:** `<pdf-editor>` Web Component, E1 (open, view, zoom, thumbnails, search, save) + React/Vue wrappers + test pipeline + CI
 
 ## What Was Implemented
 
-### Package `packages/editor` (`@pdf-core/editor` 0.2.0)
+### Package `packages/editor` (`@rectopdf/editor` 0.2.0)
 - `src/element.ts` — `PdfEditorElement` (`<pdf-editor>`): attributes `src`, `tools`, `lang`, `theme`, `zoom`, `license-key`, `wasm-url`; API `load(src|bytes, password?, fileName?)`, `save()`, `setTool()`, `undo()`, `redo()`, `goToPage()`, `setZoom/zoomIn/zoomOut/fitWidth()`, `markDirty()` (for later editing tools), `editor` (SDK `PdfEditor`), `strings`; events `ready`, `change`, `save`, `error` (`code`: fetch/parse/password/save/license/render/search), `pagechange`.
 - `src/state.ts` — pub/sub `Store` (tool, zoom, page, dirty, undo/redo flags, search cursor); `src/tools.ts` — data-driven tool registry (`registerTool`), only `select` registered in E1; `src/i18n.ts` — EN + VI with `lang` attribute, `strings` overrides and English fallback; `src/icons.ts` — inline SVG paths copied from the design.
-- `src/geometry.ts` — zoom presets, fit-width (via `@pdf-core/pdf-ui-core` `computeScale`), vertical page layout, visible range / current page, PDF-rect to CSS mapping (`pdfRectToCss`).
+- `src/geometry.ts` — zoom presets, fit-width (via `@rectopdf/ui-core` `computeScale`), vertical page layout, visible range / current page, PDF-rect to CSS mapping (`pdfRectToCss`).
 - `src/session.ts` — SDK wrapper (`PdfEditor.open/openWithPassword`, render via `editor.renderPage`, search, `verifySignatures`, license activation, one-time WASM init); `src/io.ts` (fetch, FileReader fallback, Blob download); `src/dropzone.ts`; `src/password-flow.ts`; `src/search.ts`.
 - `src/view/`: `viewport.ts` (lazy page stack, search highlight overlay), `render-queue.ts` (port of web-editor's `useRenderQueue`: priority queue + LRU cache), `thumbnails.ts`, `toolbar.ts`, `footer.ts`, `panel.ts` (Document panel), `states.ts` (empty/loading/error cards, password dialog), `shell.ts` (layout assembly), `src/styles.css` (design tokens and layout from the approved mockup; `--pdfe-accent/-bg/-surface/-text/-radius/-font`; dark theme; side columns hidden under 900 px).
 - Tooling: `vite.config.ts` (lib build, SDK/ui-core external), `vite.harness.config.ts` + `e2e/harness.html|ts` (test harness, serves engine fixtures at `/fixtures/`), `playwright.config.ts`, `eslint.config.js` (e2e "act like a user" rules), `scripts/check-size.mjs`, `scripts/gen-test-license.mjs`.
 - `e2e/manual-checklist.md` — exploratory QA checklist for the later Chrome pass.
 
 ### Wrappers
-- `packages/pdf-react/src/PdfEditor.tsx` (props to attributes, native listeners for events, `ref` handle) and `packages/pdf-vue/src/PdfEditor.vue` (render-function SFC, emits, `expose`); both exported from their index and depend on `@pdf-core/editor ^0.2.0`.
+- `packages/pdf-react/src/PdfEditor.tsx` (props to attributes, native listeners for events, `ref` handle) and `packages/pdf-vue/src/PdfEditor.vue` (render-function SFC, emits, `expose`); both exported from their index and depend on `@rectopdf/editor ^0.2.0`.
 - Fixed the pdf-react test setup (explicit vitest imports, jsdom config, canvas/ImageData stubs) so `npm test` works.
 
 ### CI / publish
 - `.github/workflows/ci.yml`: new jobs `editor-unit` (WASM build, SDK/ui-core/editor build, size budget, coverage >= 80%, e2e lint rule, wrapper builds + tests) and `editor-ui` (matrix chromium/firefox/webkit, Playwright browser cache, report artifact on failure).
-- `.github/workflows/publish.yml`: `@pdf-core/editor` added to the tag-version check, build order and publish order (after sdk/pdf-ui-core, before react/vue). **R1 fix:** the npm job now installs wasi-sdk and exports the same CC/AR/CFLAGS/BINDGEN settings as the e2e job before `make wasm-sdk`.
+- `.github/workflows/publish.yml`: `@rectopdf/editor` added to the tag-version check, build order and publish order (after sdk/pdf-ui-core, before react/vue). **R1 fix:** the npm job now installs wasi-sdk and exports the same CC/AR/CFLAGS/BINDGEN settings as the e2e job before `make wasm-sdk`.
 
 ## Design Decisions
 - **One element, no framework**; wrappers only forward props/events. React listeners are attached with `addEventListener` (not synthetic events); Vue uses a render function so no `isCustomElement` compiler config is needed by consumers.

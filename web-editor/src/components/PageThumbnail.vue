@@ -34,7 +34,7 @@ watchEffect(async () => {
   if (!canvas || !store.doc) return
 
   try {
-    const { WasmRenderer } = await import('src/pkg/pdf_core')
+    const { WasmRenderer } = await import('src/pkg/rectopdf')
     const result = WasmRenderer.render_page(store.doc, props.pageIndex, THUMB_SCALE)
     canvas.width = result.width
     canvas.height = result.height

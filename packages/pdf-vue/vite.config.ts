@@ -15,7 +15,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: ['vue', '@pdf-core/sdk', '@pdf-core/sdk/wasm', '@pdf-core/pdf-ui-core', '@pdf-core/editor'],
+      external: ['vue', '@rectopdf/sdk', '@rectopdf/sdk/wasm', '@rectopdf/ui-core', '@rectopdf/editor'],
     },
   },
 });

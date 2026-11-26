@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { initWasm } from '@pdf-core/pdf-ui-core';
+import { initWasm } from '@rectopdf/ui-core';
 
 export interface UsePdfDocumentResult {
-  doc: import('@pdf-core/sdk/wasm').WasmDocument | null;
+  doc: import('@rectopdf/sdk/wasm').WasmDocument | null;
   loading: boolean;
   error: Error | null;
 }
@@ -12,7 +12,7 @@ export interface UsePdfDocumentResult {
  * Initialises the WASM module on first use.
  */
 export function usePdfDocument(source: Uint8Array | string | null, password?: string): UsePdfDocumentResult {
-  const [doc, setDoc] = useState<import('@pdf-core/sdk/wasm').WasmDocument | null>(null);
+  const [doc, setDoc] = useState<import('@rectopdf/sdk/wasm').WasmDocument | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -26,7 +26,7 @@ export function usePdfDocument(source: Uint8Array | string | null, password?: st
     (async () => {
       try {
         await initWasm();
-        const { WasmDocument } = await import('@pdf-core/sdk/wasm');
+        const { WasmDocument } = await import('@rectopdf/sdk/wasm');
 
         let bytes: Uint8Array;
         if (typeof source === 'string') {

@@ -46,7 +46,7 @@ Use the same `dynamic(..., { ssr: false })` call directly in the page file.
 
 ## The WebAssembly file
 
-The SDK loads its `.wasm` file with `new URL('pdf_core_bg.wasm', import.meta.url)`, which Next.js treats as a static asset on the client. If your deployment puts assets elsewhere, set the URL yourself:
+The SDK loads its `.wasm` file with `new URL('rectopdf_bg.wasm', import.meta.url)`, which Next.js treats as a static asset on the client. If your deployment puts assets elsewhere, set the URL yourself:
 
 ```tsx
 'use client';
@@ -56,11 +56,11 @@ import dynamic from 'next/dynamic';
 const PdfEditor = dynamic(() => import('@rectopdf/react').then((m) => m.PdfEditor), { ssr: false });
 
 export default function Editor({ src }: { src: string }) {
-  return <PdfEditor src={src} wasmUrl="/pdf_core_bg.wasm" style={{ height: '100vh' }} />;
+  return <PdfEditor src={src} wasmUrl="/rectopdf_bg.wasm" style={{ height: '100vh' }} />;
 }
 ```
 
-Copy `node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm` into `public/` in your build step if you choose this option.
+Copy `node_modules/@rectopdf/sdk/pkg/rectopdf_bg.wasm` into `public/` in your build step if you choose this option.
 
 ## Server-side use
 

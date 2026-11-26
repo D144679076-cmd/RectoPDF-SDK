@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import '@pdf-core/editor';
-import type { PdfEditorElement, PdfEditorErrorDetail, Strings } from '@pdf-core/editor';
+import '@rectopdf/editor';
+import type { PdfEditorElement, PdfEditorErrorDetail, Strings } from '@rectopdf/editor';
 
 export interface PdfEditorProps {
   /** URL of the PDF to open. */
@@ -13,7 +13,7 @@ export interface PdfEditorProps {
   /** Initial zoom: a number (1 = 100%) or `fit-width`. */
   zoom?: number | 'fit-width';
   licenseKey?: string;
-  /** URL of `pdf_core_bg.wasm` when self-hosting. */
+  /** URL of `rectopdf_bg.wasm` when self-hosting. */
   wasmUrl?: string;
   /** Override UI strings. */
   strings?: Strings;

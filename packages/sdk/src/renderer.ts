@@ -1,4 +1,4 @@
-import type { RenderResult } from '@pdf-core/sdk/wasm';
+import type { RenderResult } from '@rectopdf/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfRenderError, wrapWasmError } from './errors';
 import type { PdfDocument } from './document';

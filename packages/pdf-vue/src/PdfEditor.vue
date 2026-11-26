@@ -1,8 +1,8 @@
 <script lang="ts">
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import '@pdf-core/editor';
-import type { PdfEditorElement, Strings } from '@pdf-core/editor';
+import '@rectopdf/editor';
+import type { PdfEditorElement, Strings } from '@rectopdf/editor';
 
 /**
  * Vue 3 wrapper around the `<pdf-editor>` Web Component.

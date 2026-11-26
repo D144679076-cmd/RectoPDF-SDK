@@ -4,7 +4,7 @@ Tài liệu nội bộ cho người duy trì (maintainer) Recto. **Không đưa 
 
 Quy tắc ràng buộc: `CLAUDE.md` (R1 đến R22). Những quy tắc hay gặp ở đây: R13 (push, tag, publish, đăng bài công khai, đổi cài đặt repo đều cần maintainer đồng ý), R16 (commit từng phần xanh, submodule commit trước rồi mới commit con trỏ ở repo cha), R20 (không công bố số liệu chưa đo), R22 (vệ sinh phát hành).
 
-> Tên package trong tài liệu này dùng tên cuối cùng (`@rectopdf/*`, crate `rectopdf`). Cho đến khi tác vụ đổi tên chạy xong, repo vẫn dùng `pdf-core`, `@pdf-core/*` và thư mục `pdf-editor-rust-core/`. Đường dẫn và tên lệnh dưới đây là tên **hiện có trong repo**.
+> Tên package trong tài liệu này dùng tên cuối cùng (`@rectopdf/*`, crate `rectopdf`). Việc đổi tên sang Recto đã xong trong repo: crate `rectopdf`, các package `@rectopdf/*`. Thư mục `pdf-editor-rust-core/`, các thư mục `packages/*`, các binary `keygen`/`pdf-inspect`/`pdf-server` và repo GitHub giữ nguyên tên cũ. Đường dẫn và tên lệnh dưới đây là tên **hiện có trong repo**.
 
 ## Mục lục
 
@@ -52,7 +52,7 @@ Lệnh in đúng một dòng: khóa (base64url, bắt đầu bằng `PDL`). Đó
 
 | Cờ | Ý nghĩa |
 |---|---|
-| `--private-key-file <đường dẫn>` | File khóa riêng. Nếu bỏ, đọc biến môi trường `PDF_CORE_LICENSE_PRIVATE_KEY` (không khuyến nghị, vì lịch sử shell có thể lộ khóa) |
+| `--private-key-file <đường dẫn>` | File khóa riêng. Nếu bỏ, đọc biến môi trường `RECTOPDF_LICENSE_PRIVATE_KEY` (không khuyến nghị, vì lịch sử shell có thể lộ khóa) |
 | `--tier free\|pro\|enterprise` | Bắt buộc |
 | `--licensee "<tên>"` | Bắt buộc. Tên khách, tối đa 64 byte UTF-8 |
 | `--expiry YYYY-MM-DD` | Ngày hết hạn. Bỏ cờ này = khóa **vĩnh viễn** (xem lưu ý) |
@@ -92,7 +92,7 @@ Cách nhanh: chạy `pdf-server` với khóa Enterprise và đọc log "License 
 
 ```bash
 cd pdf-editor-rust-core
-PDF_CORE_LICENSE='PDL...' RUST_LOG=info cargo run --features server --bin pdf-server
+RECTOPDF_LICENSE='PDL...' RUST_LOG=info cargo run --features server --bin pdf-server
 ```
 
 Với khóa Pro (không dùng được cho server), dán vào trang thử có `<pdf-editor license-key="...">` trên một trong các tên miền của khóa và kiểm tra không có banner "License problem" cũng như file lưu ra không có dấu mờ. Nhớ rằng bản WASM dựng cho dev/e2e (`LICENSE_TEST=1`) dùng khóa kiểm thử, **không** chấp nhận khóa thật; hãy thử bằng bản WASM phát hành.
@@ -161,7 +161,7 @@ Các bước (R13: các bước push, tag, publish chỉ làm khi maintainer đ�
 5. **Phát hành bản mới** của crate và npm (mục 4). Khóa **cũ** vẫn hợp lệ trên các bản đã phát hành trước đây; khóa **mới** chỉ hợp lệ từ bản này trở đi. Vì vậy:
    - nhờ maintainer deprecate các bản npm cũ và yank các bản crate cũ;
    - thông báo khách nâng cấp trước một hạn chót;
-   - kiểm tra WASM phát hành chứa khóa công khai mới và không chứa khóa kiểm thử: `cd pdf-editor-rust-core && node scripts/check-license-artifact.mjs ../packages/sdk/pkg/pdf_core_bg.wasm --release` (xem `publish.yml`).
+   - kiểm tra WASM phát hành chứa khóa công khai mới và không chứa khóa kiểm thử: `cd pdf-editor-rust-core && node scripts/check-license-artifact.mjs ../packages/sdk/pkg/rectopdf_bg.wasm --release` (xem `publish.yml`).
 6. **Hủy khóa riêng cũ** sau khi mọi khách đã chuyển (hoặc giữ ở nơi cực kỳ an toàn nếu cần đối chiếu), cập nhật sổ cấp khóa, ghi một `.fix_plan/known-limitations-*.md` entry nếu có tồn đọng.
 7. Rà soát nguyên nhân (không để lặp lại).
 
@@ -175,8 +175,8 @@ Crate Rust và sáu package npm được đánh phiên bản và phát hành **�
 
 | Tag | Phát hành | Phải bằng |
 |---|---|---|
-| `crate-vX.Y.Z` | crate `rectopdf` (hiện là `pdf-core`) lên crates.io | `version` trong `pdf-editor-rust-core/Cargo.toml` |
-| `npm-vX.Y.Z` | `@rectopdf/viewer`, `sdk`, `ui-core`, `editor`, `react`, `vue` (hiện là `@pdf-core/*`) | `version` trong **cả sáu** `package.json` |
+| `crate-vX.Y.Z` | crate `rectopdf` lên crates.io | `version` trong `pdf-editor-rust-core/Cargo.toml` |
+| `npm-vX.Y.Z` | `@rectopdf/viewer`, `sdk`, `ui-core`, `editor`, `react`, `vue` | `version` trong **cả sáu** `package.json` |
 
 `.github/workflows/publish.yml` sẽ thất bại trước khi publish nếu tag và phiên bản lệch nhau. Sáu package npm dùng chung một phiên bản; `node scripts/check-versions.mjs` (cũng chạy trong CI) kiểm tra việc đó và các khoảng phụ thuộc nội bộ.
 
@@ -230,7 +230,7 @@ Chỗ lưu trữ **chưa quyết định**. Dưới đây dùng placeholder: `<D
 
 Demo trên `/recto` nạp bản trình xem chỉ đọc (viewer) từ `public/recto/demo/`. Khi engine đổi:
 
-1. Dựng viewer từ engine: `cd pdf-editor-rust-core && make wasm-viewer`. Kết quả nằm ở `packages/viewer/pkg/` (`pdf_core_viewer.js`, `pdf_core_viewer_bg.wasm`).
+1. Dựng viewer từ engine: `cd pdf-editor-rust-core && make wasm-viewer`. Kết quả nằm ở `packages/viewer/pkg/` (`rectopdf_viewer.js`, `rectopdf_viewer_bg.wasm`).
 2. Sao chép đúng hai file đó vào `BrandingPage/public/recto/demo/` (không sửa chúng).
 3. Cập nhật mã commit nguồn trong `BrandingPage/public/recto/demo/README.md`.
 4. Chạy test demo: `cd BrandingPage && npx playwright test e2e/demo.spec.ts`. API demo dùng: `WasmDocument.parse`, `page_count`, `page_size`, `extract_text`, `search_text`, `WasmRenderer.render_page`, `is_pdf_encrypted`.

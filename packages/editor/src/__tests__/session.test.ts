@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PDF, enc, resetSdk, sdk } from './fake-sdk';
 
-vi.mock('@pdf-core/sdk', async () => (await import('./fake-sdk')).sdkModule);
+vi.mock('@rectopdf/sdk', async () => (await import('./fake-sdk')).sdkModule);
 import {
   DocSession, PasswordIncorrectError, PasswordRequiredError, ensureSdk,
   openSession, readPdfVersion, resetSdkForTests, tryActivateLicense,

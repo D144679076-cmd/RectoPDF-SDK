@@ -1,7 +1,7 @@
 {
-  "name": "@pdf-core/sdk",
+  "name": "@rectopdf/sdk",
   "version": "0.2.0",
-  "description": "Full-featured PDF SDK — view, edit, annotate, forms, crypto. WASM-powered.",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively.",
   "type": "module",
   "exports": {
     ".": {
@@ -10,17 +10,17 @@
       "require": "./dist/index.cjs"
     },
     "./wasm": {
-      "types": "./pkg/pdf_core.d.ts",
-      "import": "./pkg/pdf_core.js"
+      "types": "./pkg/rectopdf.d.ts",
+      "import": "./pkg/rectopdf.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "pkg/pdf_core.js",
-    "pkg/pdf_core.d.ts",
-    "pkg/pdf_core_bg.wasm",
-    "pkg/pdf_core_bg.wasm.d.ts",
+    "pkg/rectopdf.js",
+    "pkg/rectopdf.d.ts",
+    "pkg/rectopdf_bg.wasm",
+    "pkg/rectopdf_bg.wasm.d.ts",
     "LICENSE",
     "README.md"
   ],

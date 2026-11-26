@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-/** Shared knobs/spies for the mocked `@pdf-core/sdk` module. */
+/** Shared knobs/spies for the mocked `@rectopdf/sdk` module. */
 export const sdk = (() => {
   const state = {
     pages: 3,
@@ -116,7 +116,7 @@ export const sdk = (() => {
   };
 })();
 
-/** Factory result for `vi.mock('@pdf-core/sdk', async () => (await import('./fake-sdk')).sdkModule)`. */
+/** Factory result for `vi.mock('@rectopdf/sdk', async () => (await import('./fake-sdk')).sdkModule)`. */
 export const sdkModule = {
   PdfEditor: sdk.FakeEditor,
   initPdfSdk: sdk.initPdfSdk,

@@ -1,9 +1,9 @@
 import { watch } from 'vue'
 import { usePdfStore } from 'src/stores/usePdfStore'
 
-type WasmDocument = import('src/pkg/pdf_core').WasmDocument
-type WasmEditor   = import('src/pkg/pdf_core').WasmEditor
-type RenderResult  = import('src/pkg/pdf_core').RenderResult
+type WasmDocument = import('src/pkg/rectopdf').WasmDocument
+type WasmEditor   = import('src/pkg/rectopdf').WasmEditor
+type RenderResult  = import('src/pkg/rectopdf').RenderResult
 
 // The active editor used by renderOne when set. When present, all page renders
 // go through editor.render_page() (which applies writer-pool CoW overrides)
@@ -144,7 +144,7 @@ function pruneQueues(currentPage: number, radius: number): void {
 }
 
 async function renderOne(item: QueueItem): Promise<void> {
-  const { WasmRenderer } = await import('src/pkg/pdf_core')
+  const { WasmRenderer } = await import('src/pkg/rectopdf')
   let result: RenderResult | null = null
   try {
     const deviceScale = item.scale * item.dpr * (item.quality === 'low' ? LOW_RES_FACTOR : 1)

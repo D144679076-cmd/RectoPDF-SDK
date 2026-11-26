@@ -14,10 +14,10 @@ The WebAssembly module must be loaded once before any SDK call. `<pdf-editor>` d
 ```ts
 import { initPdfSdk } from '@rectopdf/sdk';
 
-await initPdfSdk(); // or initPdfSdk('/static/pdf_core_bg.wasm') to self-host the file
+await initPdfSdk(); // or initPdfSdk('/static/rectopdf_bg.wasm') to self-host the file
 ```
 
-Calling any other function first throws `pdf-core WASM not initialized — call initPdfSdk() first`. Calling `initPdfSdk` again is harmless: the underlying module loads only once.
+Calling any other function first throws `Recto WASM not initialized — call initPdfSdk() first`. Calling `initPdfSdk` again is harmless: the underlying module loads only once.
 
 ## Four classes
 

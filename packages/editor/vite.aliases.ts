@@ -9,9 +9,9 @@ const root = resolve(__dirname, '..', '..');
 export const wasmPkg = process.env['PDFE_WASM_PKG'] ?? resolve(root, 'pdf-editor-rust-core/pkg');
 
 export const aliases = [
-  { find: /^@pdf-core\/sdk\/wasm$/, replacement: resolve(wasmPkg, 'pdf_core.js') },
-  { find: /^@pdf-core\/sdk$/, replacement: resolve(root, 'packages/sdk/src/index.ts') },
-  { find: /^@pdf-core\/pdf-ui-core$/, replacement: resolve(root, 'packages/pdf-ui-core/src/index.ts') },
+  { find: /^@rectopdf\/sdk\/wasm$/, replacement: resolve(wasmPkg, 'rectopdf.js') },
+  { find: /^@rectopdf\/sdk$/, replacement: resolve(root, 'packages/sdk/src/index.ts') },
+  { find: /^@rectopdf\/ui-core$/, replacement: resolve(root, 'packages/pdf-ui-core/src/index.ts') },
 ];
 
 export const fixturesDir = resolve(root, 'pdf-editor-rust-core/tests/fixtures');

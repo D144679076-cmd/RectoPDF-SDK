@@ -99,7 +99,7 @@ If you build the WebAssembly module yourself with the `signatures` feature (for 
 ```ts
 import { createSyncXhrTransport, initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-await initPdfSdk('/signing-build/pdf_core_bg.wasm'); // your own build with signatures
+await initPdfSdk('/signing-build/rectopdf_bg.wasm'); // your own build with signatures
 const pdf = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
 const key = new Uint8Array(await (await fetch('/key.der')).arrayBuffer());   // demo only: never ship real keys
 const cert = new Uint8Array(await (await fetch('/cert.der')).arrayBuffer());

@@ -1,4 +1,4 @@
-import { computeScale, pageCssSize } from '@pdf-core/pdf-ui-core';
+import { computeScale, pageCssSize } from '@rectopdf/ui-core';
 
 /** CSS-pixel rectangle relative to the page's top-left corner. */
 export interface CssRect {

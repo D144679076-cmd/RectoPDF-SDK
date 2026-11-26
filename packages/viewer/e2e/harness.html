@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>@pdf-core/viewer harness</title>
+    <title>@rectopdf/viewer harness</title>
     <style>
       body { font-family: sans-serif; margin: 16px; }
       canvas { border: 1px solid #888; background: #fff; display: block; margin-top: 8px; }
@@ -25,7 +25,7 @@
     <pre id="outline"></pre>
     <canvas id="page" width="1" height="1"></canvas>
     <script type="module">
-      import init, { WasmDocument, WasmRenderer } from '/pkg/pdf_core_viewer.js';
+      import init, { WasmDocument, WasmRenderer } from '/pkg/rectopdf_viewer.js';
 
       const $ = (id) => document.getElementById(id);
       let doc = null;

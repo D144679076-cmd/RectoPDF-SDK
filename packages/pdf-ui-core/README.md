@@ -1,11 +1,11 @@
-# @pdf-core/pdf-ui-core
+# @rectopdf/ui-core
 
-Framework-agnostic coordinate math, DPI utilities and canvas helpers for the `pdf-core` PDF engine.
+Framework-agnostic coordinate math, DPI utilities and canvas helpers for the Recto PDF engine.
 
 Install alongside the engine package:
 
 ```sh
-npm install @pdf-core/pdf-ui-core @pdf-core/sdk
+npm install @rectopdf/ui-core @rectopdf/sdk
 ```
 
 License: Elastic License 2.0 (see `LICENSE`).

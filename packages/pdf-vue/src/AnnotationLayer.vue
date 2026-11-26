@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { pdfRectToCss, makeViewport, type PdfViewport } from '@pdf-core/pdf-ui-core'
+import { pdfRectToCss, makeViewport, type PdfViewport } from '@rectopdf/ui-core'
 
 interface RawAnnotation {
   subtype: string
@@ -25,7 +25,7 @@ interface RawAnnotation {
 }
 
 const props = defineProps<{
-  doc: import('@pdf-core/sdk/wasm').WasmDocument
+  doc: import('@rectopdf/sdk/wasm').WasmDocument
   pageIndex: number
   pageWidthPt: number
   pageHeightPt: number

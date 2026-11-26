@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssToPt } from '@pdf-core/pdf-ui-core';
+import { cssToPt } from '@rectopdf/ui-core';
 import {
   PAD_BOTTOM, PAD_TOP, PAGE_GAP, MAX_ZOOM, MIN_ZOOM,
   clampZoom, currentPageFor, fitWidthScale, layoutPages, pdfRectToPageCss,
@@ -109,7 +109,7 @@ describe('rotation and MediaBox origin mapping', () => {
   });
 
   // Lower-left user corner and upper-right user corner land where a clockwise /Rotate puts them
-  // (matches the engine render: tests/render_rotation.rs in pdf-core).
+  // (matches the engine render: tests/render_rotation.rs in Recto).
   it.each([
     [0, 'bottom-left', [0, 200], [300, 0]],
     [90, 'top-left', [0, 0], [200, 300]],

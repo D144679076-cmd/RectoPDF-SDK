@@ -215,7 +215,7 @@ cargo build --target wasm32-unknown-unknown --features wasm
 **Build setup:** none for `cargo test` (the self dev-dependency enables `license-test-key`, i.e. the TEST public key, and tests sign with the TEST private key in `pdf-editor-rust-core/tests/fixtures/license/`). Dev/e2e WASM needs `make wasm-sdk-no-js LICENSE_TEST=1`.
 ```bash
 cargo test --features crypto -- license
-node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --test-build --package-list   # after `make wasm-sdk-no-js LICENSE_TEST=1`; use --release for shipped builds
+node scripts/check-license-artifact.mjs pkg/rectopdf_bg.wasm --test-build --package-list   # after `make wasm-sdk-no-js LICENSE_TEST=1`; use --release for shipped builds
 ```
 
 **Tests to verify:**
@@ -590,7 +590,7 @@ cargo test --features server -- server_
 **Manual curl test:**
 ```bash
 # Start server
-PDF_CORE_LICENSE=<enterprise_key> cargo run --features server --bin pdf-server
+RECTOPDF_LICENSE=<enterprise_key> cargo run --features server --bin pdf-server
 
 # Health check
 curl http://localhost:3000/api/v1/health

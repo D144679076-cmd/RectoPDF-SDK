@@ -1,7 +1,7 @@
 {
-  "name": "@pdf-core/pdf-ui-core",
+  "name": "@rectopdf/ui-core",
   "version": "0.2.0",
-  "description": "Framework-agnostic coordinate math, DPI utilities, and canvas helpers for PDF rendering",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively. This package: framework-agnostic coordinate math, DPI and canvas helpers.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -24,7 +24,7 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@pdf-core/sdk": "^0.2.0"
+    "@rectopdf/sdk": "^0.2.0"
   },
   "devDependencies": {
     "typescript": "^5.4.0"

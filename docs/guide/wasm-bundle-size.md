@@ -6,8 +6,8 @@ Measured on 2026-11-26 (fonts as one Liberation bundle + one DejaVu bundle, rust
 
 | Package (WASM file) | Raw | gzip -9 | brotli -q 11 |
 |---|---|---|---|
-| `@rectopdf/viewer` (`pdf_core_viewer_bg.wasm`, render + parse + search, read-only) | 4.88 MB (4,879,171) | 3.48 MB (3,476,008) | 3.21 MB (3,205,027) |
-| `@rectopdf/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
+| `@rectopdf/viewer` (`rectopdf_viewer_bg.wasm`, render + parse + search, read-only) | 4.88 MB (4,879,171) | 3.48 MB (3,476,008) | 3.21 MB (3,205,027) |
+| `@rectopdf/sdk` (`rectopdf_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
 | SDK build without the JS-actions engine (`wasm-render-no-js`, used by the editor e2e) | 6.30 MB (6,302,922) | 4.01 MB (4,012,270) | 3.56 MB (3,564,487) |
 
 ### Signing in the browser build (2026-11-27)
@@ -81,7 +81,7 @@ In React use `lazy(() => import('./Editor'))`; in Next.js use `dynamic(() => imp
 
 The browser caches the WASM binary by URL. To maximise cache hits:
 
-1. Deploy `pdf_core_bg.wasm` with a long `Cache-Control: max-age=31536000, immutable` header.
+1. Deploy `rectopdf_bg.wasm` with a long `Cache-Control: max-age=31536000, immutable` header.
 2. Include a content hash or the package version in the file path (Vite and webpack do this for asset files).
 
 ## Multiple pages / tabs

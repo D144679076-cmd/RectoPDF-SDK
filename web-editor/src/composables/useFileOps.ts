@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { openRemote } from '@pdf-core/sdk'
+import { openRemote } from '@rectopdf/sdk'
 import { usePdfStore } from 'src/stores/usePdfStore'
 import PasswordDialog from 'src/components/PasswordDialog.vue'
 

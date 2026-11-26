@@ -2,7 +2,7 @@
 // private key (pdf-editor-rust-core/tests/fixtures/license/test-ed25519.key).
 //
 // The engine verifies keys with a public key embedded at build time. Dev/CI
-// builds without PDF_CORE_LICENSE_PUBKEY embed the matching TEST public key,
+// builds without RECTOPDF_LICENSE_PUBKEY embed the matching TEST public key,
 // so these keys work there and ONLY there (release builds use a different key).
 //
 // Mirrors `license::issue::encode_license_key_with` in the Rust crate (key v2):

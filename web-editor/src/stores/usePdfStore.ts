@@ -15,9 +15,9 @@ import { preloadPageFonts, clearFontCache } from 'src/composables/useEmbeddedFon
 import { renderQueue } from 'src/composables/useRenderQueue'
 
 // WASM types — imported lazily to avoid loading before init()
-type WasmEditor = import('src/pkg/pdf_core').WasmEditor
-type WasmDocument = import('src/pkg/pdf_core').WasmDocument
-type RenderResult = import('src/pkg/pdf_core').RenderResult
+type WasmEditor = import('src/pkg/rectopdf').WasmEditor
+type WasmDocument = import('src/pkg/rectopdf').WasmDocument
+type RenderResult = import('src/pkg/rectopdf').RenderResult
 
 export const usePdfStore = defineStore('pdf', () => {
   // ── State ──────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ export const usePdfStore = defineStore('pdf', () => {
 
   async function refreshDoc(): Promise<void> {
     if (!editor.value) return
-    const { WasmDocument } = await import('src/pkg/pdf_core')
+    const { WasmDocument } = await import('src/pkg/rectopdf')
     const bytes = editor.value.save()
     doc.value?.free()
     doc.value = WasmDocument.parse(bytes)
@@ -155,7 +155,7 @@ export const usePdfStore = defineStore('pdf', () => {
   async function openFile(bytes: Uint8Array, name: string): Promise<void> {
     loading.value = true
     try {
-      const { WasmEditor, WasmDocument } = await import('src/pkg/pdf_core')
+      const { WasmEditor, WasmDocument } = await import('src/pkg/rectopdf')
       editor.value?.free()
       doc.value?.free()
       editor.value = WasmEditor.open(bytes)
@@ -182,7 +182,7 @@ export const usePdfStore = defineStore('pdf', () => {
   async function openFileWithPassword(bytes: Uint8Array, name: string, password: string): Promise<void> {
     loading.value = true
     try {
-      const { WasmEditor, WasmDocument } = await import('src/pkg/pdf_core')
+      const { WasmEditor, WasmDocument } = await import('src/pkg/rectopdf')
       editor.value?.free()
       doc.value?.free()
       const passwordBytes = new TextEncoder().encode(password)
@@ -208,14 +208,14 @@ export const usePdfStore = defineStore('pdf', () => {
   }
 
   async function isEncrypted(bytes: Uint8Array): Promise<boolean> {
-    const { is_pdf_encrypted } = await import('src/pkg/pdf_core')
+    const { is_pdf_encrypted } = await import('src/pkg/rectopdf')
     return (is_pdf_encrypted(bytes) as boolean)
   }
 
   async function newPdf(): Promise<void> {
     loading.value = true
     try {
-      const { WasmPdfWriter, WasmEditor, WasmDocument } = await import('src/pkg/pdf_core')
+      const { WasmPdfWriter, WasmEditor, WasmDocument } = await import('src/pkg/rectopdf')
       const writer = new WasmPdfWriter()
       writer.add_page(595, 842)
       const bytes = writer.build()
@@ -280,7 +280,7 @@ export const usePdfStore = defineStore('pdf', () => {
   const historyEpoch = ref(0)
 
   async function _restoreSnapshot(snap: Uint8Array): Promise<void> {
-    const { WasmEditor } = await import('src/pkg/pdf_core')
+    const { WasmEditor } = await import('src/pkg/rectopdf')
     editor.value!.free()
     doc.value?.free()
     const newEditor = WasmEditor.open(snap)
@@ -658,7 +658,7 @@ export const usePdfStore = defineStore('pdf', () => {
   async function loadAvailableFonts(): Promise<void> {
     if (availableFonts.value.length > 0) return
     try {
-      const { available_fonts } = await import('src/pkg/pdf_core')
+      const { available_fonts } = await import('src/pkg/rectopdf')
       availableFonts.value = JSON.parse(available_fonts()) as string[]
     } catch (e) {
       void e

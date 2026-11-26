@@ -1,11 +1,11 @@
-import * as PdfCoreModule from '@pdf-core/sdk/wasm';
+import * as PdfCoreModule from '@rectopdf/sdk/wasm';
 
 type PdfCore = typeof PdfCoreModule;
 
 let _wasm: PdfCore | null = null;
 
 export function getWasm(): PdfCore {
-  if (!_wasm) throw new Error('pdf-core WASM not initialized — call initPdfSdk() first');
+  if (!_wasm) throw new Error('Recto WASM not initialized — call initPdfSdk() first');
   return _wasm;
 }
 

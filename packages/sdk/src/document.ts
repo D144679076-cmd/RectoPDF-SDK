@@ -1,4 +1,4 @@
-import type { WasmDocument } from '@pdf-core/sdk/wasm';
+import type { WasmDocument } from '@rectopdf/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfParseError, PdfSearchError, wrapWasmError } from './errors';
 import type { Annotation, OutlineItem, PageGeometry, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';

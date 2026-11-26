@@ -103,7 +103,7 @@ async function checkout(id: string): Promise<void> {
     if (!ok) return
   }
 
-  const { WasmEditor, WasmDocument } = await import('src/pkg/pdf_core')
+  const { WasmEditor, WasmDocument } = await import('src/pkg/rectopdf')
   store.editor?.free()
   store.doc?.free()
   // @ts-expect-error — store exposes shallowRef internals via defineStore

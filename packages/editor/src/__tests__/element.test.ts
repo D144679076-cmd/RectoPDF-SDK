@@ -4,7 +4,7 @@ import { PdfEditorElement, defineEditor } from '../element';
 import { resetSdkForTests } from '../session';
 import { events, mount, q, resetDom, tick } from './element-helpers';
 
-vi.mock('@pdf-core/sdk', async () => (await import('./fake-sdk')).sdkModule);
+vi.mock('@rectopdf/sdk', async () => (await import('./fake-sdk')).sdkModule);
 
 defineEditor();
 

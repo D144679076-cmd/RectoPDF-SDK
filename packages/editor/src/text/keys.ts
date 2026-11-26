@@ -1,4 +1,4 @@
-import type { PdfEditor } from '@pdf-core/sdk';
+import type { PdfEditor } from '@rectopdf/sdk';
 
 /** The subset of the SDK editor the text tool drives (fakeable in tests). */
 export type TextEditApi = Pick<

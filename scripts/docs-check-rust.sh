@@ -5,8 +5,7 @@
 #
 # Each block is a complete set of items (use `fn main` or helper functions; `?` needs a
 # `Result` return type) and becomes one module of a temporary crate that depends on
-#   rectopdf = { package = "pdf-core", path = "<repo>/pdf-editor-rust-core", features = [...] }
-# (the crate is still called pdf-core in the repository; the rename task changes that).
+#   rectopdf = { path = "<repo>/pdf-editor-rust-core", features = [...] }
 # Opt-out: `<!-- docs-check: skip <reason> -->` on the line before a fence; skips are listed.
 # Uses its own CARGO_TARGET_DIR under /tmp so it never touches the engine's target directory.
 set -euo pipefail
@@ -76,7 +75,7 @@ publish = false
 path = "src/lib.rs"
 
 [dependencies]
-rectopdf = { package = "pdf-core", path = "$ROOT/pdf-editor-rust-core", features = [$FEATURES] }
+rectopdf = { path = "$ROOT/pdf-editor-rust-core", features = [$FEATURES] }
 TOML
 
 COUNT="$(head -n1 "$WORK/count.txt")"

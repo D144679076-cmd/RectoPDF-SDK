@@ -80,7 +80,7 @@ if [ -d "$LOCAL_LIBS" ]; then
 fi
 
 # ── WASM pkg (stale check) ───────────────────────────────────────────────────
-PKG="$ROOT/web-editor/src/pkg/pdf_core_bg.wasm"
+PKG="$ROOT/web-editor/src/pkg/rectopdf_bg.wasm"
 CORE="$ROOT/pdf-editor-rust-core"
 if [ -n "${E2E_SKIP_WASM:-}" ]; then
   log "Skipping WASM rebuild check (E2E_SKIP_WASM=1)"

@@ -9,7 +9,7 @@ import { createTranslator } from '../i18n';
 import { parseZoomAttr } from '../geometry';
 import { renderStage } from '../view/states';
 
-vi.mock('@pdf-core/sdk', async () => (await import('./fake-sdk')).sdkModule);
+vi.mock('@rectopdf/sdk', async () => (await import('./fake-sdk')).sdkModule);
 
 defineEditor();
 

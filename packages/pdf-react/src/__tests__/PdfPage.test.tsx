@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 
-// Mock the pdf-core WASM module (jsdom cannot run WASM).
-vi.mock('@pdf-core/sdk/wasm', () => ({
+// Mock the Recto WASM module (jsdom cannot run WASM).
+vi.mock('@rectopdf/sdk/wasm', () => ({
   WasmDocument: {
     parse: vi.fn().mockReturnValue({
       page_count: () => 1,
@@ -21,13 +21,13 @@ vi.mock('@pdf-core/sdk/wasm', () => ({
   },
 }));
 
-vi.mock('@pdf-core/pdf-ui-core', async () => {
-  const actual = await vi.importActual<typeof import('@pdf-core/pdf-ui-core')>('@pdf-core/pdf-ui-core');
+vi.mock('@rectopdf/ui-core', async () => {
+  const actual = await vi.importActual<typeof import('@rectopdf/ui-core')>('@rectopdf/ui-core');
   return { ...actual, initWasm: vi.fn() };
 });
 
 import { PdfPage } from '../PdfPage';
-import { WasmDocument } from '@pdf-core/sdk/wasm';
+import { WasmDocument } from '@rectopdf/sdk/wasm';
 
 it('renders a canvas element without throwing', async () => {
   const doc = WasmDocument.parse(new Uint8Array());

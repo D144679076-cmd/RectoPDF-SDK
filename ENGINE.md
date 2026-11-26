@@ -1,6 +1,6 @@
-# pdf-core Engine — Usage Guide
+# Recto Engine — Usage Guide
 
-**Crate:** `pdf-core` (cdylib + rlib)  
+**Crate:** `rectopdf` (cdylib + rlib)  
 **Targets:** native (x86_64, aarch64) + WASM (`wasm32-unknown-unknown`)
 
 ---
@@ -12,13 +12,13 @@
 ```toml
 # Cargo.toml
 [dependencies]
-pdf-core = { path = "../pdf-editor-rust-core", features = ["writer", "forms", "crypto", "signatures"] }
+rectopdf = { path = "../pdf-editor-rust-core", features = ["writer", "forms", "crypto", "signatures"] }
 ```
 
 ```rust
-use pdf_core::parser::PdfDocument;
+use rectopdf::parser::PdfDocument;
 
-fn main() -> pdf_core::Result<()> {
+fn main() -> rectopdf::Result<()> {
     let bytes = std::fs::read("document.pdf")?;
     let doc = PdfDocument::parse(bytes)?;
     println!("Pages: {}", doc.page_count()?);
@@ -31,11 +31,11 @@ fn main() -> pdf_core::Result<()> {
 Use the high-level SDK instead of the raw WASM bridge:
 
 ```bash
-npm install @pdf-core/sdk
+npm install @rectopdf/sdk
 ```
 
 ```typescript
-import { PdfDocument } from '@pdf-core/sdk';
+import { PdfDocument } from '@rectopdf/sdk';
 
 const doc = await PdfDocument.open(arrayBuffer);
 console.log(doc.pageCount);
@@ -118,7 +118,7 @@ Resolve indirect references with `doc.resolve(&obj)`.
 ### `parser` — Parse PDF bytes
 
 ```rust
-use pdf_core::parser::{PdfDocument, PdfObject, PdfDict};
+use rectopdf::parser::{PdfDocument, PdfObject, PdfDict};
 
 // Parse from bytes
 let doc = PdfDocument::parse(bytes)?;
@@ -138,7 +138,7 @@ let root_ref = doc.trailer.get("Root").unwrap();
 ### `document` — Structure navigation
 
 ```rust
-use pdf_core::document::{Catalog, Page};
+use rectopdf::document::{Catalog, Page};
 
 // Page count
 let n = doc.page_count()?;
@@ -148,11 +148,11 @@ let page = doc.get_page(0)?;
 let mediabox = page.media_box()?;  // [x0, y0, x1, y1]
 
 // Document metadata
-let meta = pdf_core::document::metadata::read_metadata(&doc)?;
+let meta = rectopdf::document::metadata::read_metadata(&doc)?;
 println!("{:?}", meta.title);
 
 // Outline (bookmarks)
-let outline = pdf_core::document::outline::read_outline(&doc)?;
+let outline = rectopdf::document::outline::read_outline(&doc)?;
 for item in &outline {
     println!("{} → page {}", item.title, item.dest_page);
 }
@@ -163,9 +163,9 @@ for item in &outline {
 ### `text` — Text extraction + search
 
 ```rust
-use pdf_core::document::catalog::Catalog;
-use pdf_core::document::page::Page;
-use pdf_core::text::TextExtractor;
+use rectopdf::document::catalog::Catalog;
+use rectopdf::document::page::Page;
+use rectopdf::text::TextExtractor;
 
 let catalog = Catalog::from_document(&doc)?;
 let page_dict = catalog.get_page_dict(&doc, 0)?;
@@ -202,7 +202,7 @@ order via Unicode UAX #9 (`text::bidi`, `unicode-bidi` crate, WASM-safe).
 
 ```rust
 // Full-document search (Pro-tier licensed under the `crypto` feature)
-use pdf_core::text::search_document;
+use rectopdf::text::search_document;
 
 let results = search_document(&doc, "invoice", /*case_sensitive=*/false)?;
 for r in &results {
@@ -229,7 +229,7 @@ The same extraction modes are exposed on the API surfaces:
 ### `editor` — Text editing (requires `writer` feature)
 
 ```rust
-use pdf_core::editor::{PdfEditor, build_text_model};
+use rectopdf::editor::{PdfEditor, build_text_model};
 
 // Open for editing
 let mut editor = PdfEditor::open(bytes)?;
@@ -244,7 +244,7 @@ for block in &model.blocks {
 editor.replace_text_block(0, block_id, "new text")?;
 
 // Apply formatting
-use pdf_core::editor::RichFormat;
+use rectopdf::editor::RichFormat;
 editor.apply_format(0, span_range, RichFormat {
     bold: Some(true),
     font_size: Some(14.0),
@@ -262,7 +262,7 @@ std::fs::write("output.pdf", &new_bytes)?;
 ### `render` — Page rasterizer (requires `render` feature)
 
 ```rust
-use pdf_core::render::render_page_rgba;
+use rectopdf::render::render_page_rgba;
 
 // Render page 0 at 2× scale (144 DPI)
 let (width, height, rgba) = render_page_rgba(&doc, 0, 2.0)?;
@@ -273,7 +273,7 @@ image::save_buffer("page0.png", &rgba, width, height, image::ColorType::Rgba8)?;
 ```
 
 There is no `Renderer` struct — the rasterizer exposes free functions in
-`pdf_core::render`:
+`rectopdf::render`:
 
 | Function | Notes |
 |---|---|
@@ -293,7 +293,7 @@ masks applied under text.
 ### `forms` — AcroForm read + fill (requires `forms` feature)
 
 ```rust
-use pdf_core::forms::{read_form_fields, set_text_field, set_checkbox, FieldType};
+use rectopdf::forms::{read_form_fields, set_text_field, set_checkbox, FieldType};
 
 // Read all fields
 let fields = read_form_fields(&doc)?;
@@ -317,7 +317,7 @@ let new_bytes = editor.commit()?;
 **FDF/XFDF:**
 
 ```rust
-use pdf_core::forms::{export_fdf, export_xfdf, import_fdf, import_xfdf};
+use rectopdf::forms::{export_fdf, export_xfdf, import_fdf, import_xfdf};
 
 // Export form data
 let fdf_bytes = export_fdf(&doc)?;
@@ -334,11 +334,11 @@ let new_bytes = editor.commit()?;
 ### `annotations` — Read + create annotations (requires `writer` feature)
 
 ```rust
-use pdf_core::forms::appearance::{
+use rectopdf::forms::appearance::{
     freetext_appearance, highlight_appearance, stamp_appearance,
     ink_appearance, polygon_appearance,
 };
-use pdf_core::writer::annotations::{add_annotation, flatten_annotations};
+use rectopdf::writer::annotations::{add_annotation, flatten_annotations};
 
 // Add a freetext annotation
 let mut editor = PdfEditor::open(bytes)?;
@@ -356,7 +356,7 @@ let new_bytes = editor.commit()?;
 ### `signatures` — Sign + verify (requires `signatures` feature)
 
 ```rust
-use pdf_core::signatures::{sign_document, verify_signatures, SignatureStatus};
+use rectopdf::signatures::{sign_document, verify_signatures, SignatureStatus};
 
 // Sign a document
 let private_key_der = std::fs::read("key.der")?;
@@ -385,14 +385,14 @@ for sig in &results {
 ### `license` — Subscription tiers (requires `crypto` feature)
 
 ```rust
-use pdf_core::license::{activate, Tier};
+use rectopdf::license::{activate, Tier};
 
 // Activate a license key (once at startup)
 activate("YOUR-BASE64URL-LICENSE-KEY")?;
 
 // Gate a feature
-pdf_core::license::require(Tier::Pro, "edit_text")?;   // Err if below Pro
-pdf_core::license::require(Tier::Enterprise, "sign")?; // Err if below Enterprise
+rectopdf::license::require(Tier::Pro, "edit_text")?;   // Err if below Pro
+rectopdf::license::require(Tier::Enterprise, "sign")?; // Err if below Enterprise
 ```
 
 **Tiers:**
@@ -405,7 +405,7 @@ pdf_core::license::require(Tier::Enterprise, "sign")?; // Err if below Enterpris
 ### `writer` — Low-level PDF output (requires `writer` feature)
 
 ```rust
-use pdf_core::editor::{PdfEditor, MergeBuilder};
+use rectopdf::editor::{PdfEditor, MergeBuilder};
 
 // Merge documents
 let doc_a = std::fs::read("a.pdf")?;
@@ -427,7 +427,7 @@ let extracted = editor.extract_pages(&[0, 2])?;  // pages 1 and 3
 All public functions return `Result<T, PdfError>`. Every error carries a byte offset.
 
 ```rust
-use pdf_core::error::PdfError;
+use rectopdf::error::PdfError;
 
 match PdfDocument::parse(bytes) {
     Ok(doc) => { /* ... */ }
@@ -458,15 +458,15 @@ After `wasm-pack build --features wasm`, the `pkg/` directory contains:
 
 ```
 pkg/
-  pdf_core.js       — JS module
-  pdf_core_bg.wasm  — compiled WASM
-  pdf_core.d.ts     — TypeScript types
+  rectopdf.js       — JS module
+  rectopdf_bg.wasm  — compiled WASM
+  rectopdf.d.ts     — TypeScript types
 ```
 
 **Direct WASM (low-level):**
 
 ```javascript
-import init, { init_logging, WasmDocument, WasmEditor } from './pkg/pdf_core.js';
+import init, { init_logging, WasmDocument, WasmEditor } from './pkg/rectopdf.js';
 
 await init();
 init_logging();  // routes log::* to console
@@ -492,12 +492,12 @@ editor.free();
 
 In native:
 ```rust
-env_logger::init();  // set RUST_LOG=pdf_core=debug
+env_logger::init();  // set RUST_LOG=rectopdf=debug
 ```
 
 In WASM:
 ```javascript
-import { init_logging } from './pkg/pdf_core.js';
+import { init_logging } from './pkg/rectopdf.js';
 init_logging();  // routes to console.warn / console.log
 ```
 

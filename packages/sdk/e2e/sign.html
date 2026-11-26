@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>@pdf-core/sdk signing harness (full build)</title>
+    <title>@rectopdf/sdk signing harness (full build)</title>
   </head>
   <body>
     <h1>SDK signing harness</h1>
@@ -14,7 +14,7 @@
     <p>Status: <span id="status">idle</span></p>
     <ul id="results"></ul>
     <script type="module">
-      import init, { WasmEditor, activate_license } from '/pkg/pdf_core.js';
+      import init, { WasmEditor, activate_license } from '/pkg/rectopdf.js';
       const $ = (id) => document.getElementById(id);
       const bytes = async (id) => new Uint8Array(await $(id).files[0].arrayBuffer());
       await init();

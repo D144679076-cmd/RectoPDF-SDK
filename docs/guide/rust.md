@@ -118,10 +118,10 @@ Every public function returns `Result<T, PdfError>`. The library does not panic 
 `pdf-server` exposes the engine over HTTP. It needs an Enterprise key, the `server` feature, and `render` as well if you want the render endpoint.
 
 ```sh
-PDF_CORE_LICENSE='PDL...' PORT=3000 cargo run --release --features server,render --bin pdf-server
+RECTOPDF_LICENSE='PDL...' PORT=3000 cargo run --release --features server,render --bin pdf-server
 ```
 
-The server listens on `0.0.0.0` and the `PORT` you set (default 3000). It accepts a key from the `PDF_CORE_LICENSE` environment variable, or per request in an `Authorization: Bearer <key>` or `X-API-Key` header; any key that is not Enterprise gets `403`. Request bodies are limited to 100 MB. CORS is permissive, so put the server behind your own gateway if browsers must not call it directly.
+The server listens on `0.0.0.0` and the `PORT` you set (default 3000). It accepts a key from the `RECTOPDF_LICENSE` environment variable, or per request in an `Authorization: Bearer <key>` or `X-API-Key` header; any key that is not Enterprise gets `403`. Request bodies are limited to 100 MB. CORS is permissive, so put the server behind your own gateway if browsers must not call it directly.
 
 | Endpoint (POST unless noted) | Input | Result |
 |---|---|---|
@@ -141,5 +141,5 @@ curl -X POST --data-binary @input.pdf -H "X-API-Key: PDL..." \
 The exact request fields of each endpoint are in the OpenAPI document: run `pdf-server --dump-openapi` or fetch `/api/v1/openapi.json`. There is no signing endpoint; sign with the library.
 
 ::: info
-The server's names (`pdf-server`, `PDF_CORE_LICENSE`) are the ones in the repository today and may follow the product rename.
+The server's names (`pdf-server`, `RECTOPDF_LICENSE`) are the ones in the repository today and may follow the product rename.
 :::

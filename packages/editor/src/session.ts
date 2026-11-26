@@ -3,8 +3,8 @@ import {
   activateLicense,
   initPdfSdk,
   isPdfEncrypted,
-} from '@pdf-core/sdk';
-import type { PdfDocument, SearchMatch, SignatureVerification } from '@pdf-core/sdk';
+} from '@rectopdf/sdk';
+import type { PdfDocument, SearchMatch, SignatureVerification } from '@rectopdf/sdk';
 import { dimsFromGeometry } from './geometry';
 import type { PageDims } from './geometry';
 import type { Pixels } from './view/render-queue';

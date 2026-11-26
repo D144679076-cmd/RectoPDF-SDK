@@ -1,4 +1,4 @@
-import type { EditBlockRender, RenderResult, WasmEditor } from '@pdf-core/sdk/wasm';
+import type { EditBlockRender, RenderResult, WasmEditor } from '@rectopdf/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfEditError, wrapWasmError } from './errors';
 import { PdfDocument } from './document';

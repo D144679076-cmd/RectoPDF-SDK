@@ -11,7 +11,7 @@ import { Thumbnails } from '../view/thumbnails';
 import { RenderQueue } from '../view/render-queue';
 import { SearchController } from '../search';
 import { initialState } from '../state';
-import type { SignatureVerification } from '@pdf-core/sdk';
+import type { SignatureVerification } from '@rectopdf/sdk';
 
 const t = createTranslator('en');
 const sig = (o: Partial<SignatureVerification>): SignatureVerification =>

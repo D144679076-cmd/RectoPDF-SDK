@@ -5,7 +5,7 @@ import { PdfSearchPanel } from './PdfSearchPanel';
 import { Toolbar } from './Toolbar';
 
 interface PdfViewerProps {
-  doc: import('@pdf-core/sdk/wasm').WasmDocument;
+  doc: import('@rectopdf/sdk/wasm').WasmDocument;
   initialScale?: number;
   showThumbnails?: boolean;
   showSearch?: boolean;

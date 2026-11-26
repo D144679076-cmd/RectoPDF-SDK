@@ -1,11 +1,11 @@
 /**
  * Signing harness: a minimal integrator page that signs and verifies PDFs with
- * the public @pdf-core/sdk wrappers against the real WASM build. Inputs arrive
+ * the public @rectopdf/sdk wrappers against the real WASM build. Inputs arrive
  * through file choosers and buttons, as for a user. The Enterprise test licence
  * key comes from the `license-key` query parameter (minted in Node by the test).
  */
-import { PdfEditor, activateLicense, initPdfSdk } from '@pdf-core/sdk';
-import type { FetchTransport, SignatureVerification } from '@pdf-core/sdk';
+import { PdfEditor, activateLicense, initPdfSdk } from '@rectopdf/sdk';
+import type { FetchTransport, SignatureVerification } from '@rectopdf/sdk';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const status = (s: string): void => {

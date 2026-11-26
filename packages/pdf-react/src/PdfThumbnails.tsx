@@ -2,7 +2,7 @@ import React from 'react';
 import { PdfPage } from './PdfPage';
 
 interface PdfThumbnailsProps {
-  doc: import('@pdf-core/sdk/wasm').WasmDocument;
+  doc: import('@rectopdf/sdk/wasm').WasmDocument;
   currentPage: number;
   onPageSelect: (pageIndex: number) => void;
   thumbnailScale?: number;

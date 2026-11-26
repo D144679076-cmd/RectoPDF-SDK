@@ -1,7 +1,7 @@
 {
   "name": "pdf-web-editor",
   "version": "0.1.0",
-  "description": "PDF editor UI powered by pdf-core WASM",
+  "description": "Recto web editor (Quasar demo app)",
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
@@ -9,7 +9,7 @@
     "kill:9000": "kill -9 $(lsof -ti :9000) 2>/dev/null || echo 'Port 9000 is already free'"
   },
   "dependencies": {
-    "@pdf-core/sdk": "file:../packages/sdk",
+    "@rectopdf/sdk": "file:../packages/sdk",
     "@quasar/extras": "^1.16.0",
     "pinia": "^2.1.0",
     "quasar": "^2.16.0",

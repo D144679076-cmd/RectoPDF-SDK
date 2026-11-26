@@ -133,7 +133,7 @@ export function useLazyRender(
 }
 
 function prefetchNext(
-  doc: import('src/pkg/pdf_core').WasmDocument,
+  doc: import('src/pkg/rectopdf').WasmDocument,
   pageIndex: number,
   scale: number,
   dpr: number,

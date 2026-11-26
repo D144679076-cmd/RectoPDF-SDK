@@ -2,7 +2,7 @@ name: Setup wasi-sdk for QuickJS (wasm32-unknown-unknown)
 description: >
   Installs wasi-sdk and exports the environment that `make wasm-sdk` needs.
   rquickjs-sys compiles QuickJS (C) for wasm32-unknown-unknown with wasi-sdk's
-  clang and headers; pdf-core's build.rs links wasi-libc's libc.a (printf,
+  clang and headers; Recto's build.rs links wasi-libc's libc.a (printf,
   strtod, libm) from the same sysroot and src/js/libc_shim supplies the rest.
   Keep in step with e2e/run.sh.
 

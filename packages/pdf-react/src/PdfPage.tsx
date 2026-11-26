@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { usePdfRenderer } from './hooks/usePdfRenderer';
 
 interface PdfPageProps {
-  doc: import('@pdf-core/sdk/wasm').WasmDocument;
+  doc: import('@rectopdf/sdk/wasm').WasmDocument;
   pageIndex: number;
   scale?: number;
   className?: string;

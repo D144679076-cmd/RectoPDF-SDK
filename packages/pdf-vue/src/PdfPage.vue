@@ -7,7 +7,7 @@ import { ref, toRef } from 'vue'
 import { usePdfRenderer } from './composables/usePdfRenderer'
 
 const props = withDefaults(defineProps<{
-  doc: import('@pdf-core/sdk/wasm').WasmDocument
+  doc: import('@rectopdf/sdk/wasm').WasmDocument
   pageIndex: number
   scale?: number
   className?: string

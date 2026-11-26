@@ -4,8 +4,8 @@
  *
  *   node scripts/docs-check-ts.mjs
  *
- * - `@rectopdf/*` imports (and the legacy `@pdf-core/*` names that the sources still use until the
- *   rename task runs) are mapped to packages/<dir>/src through tsconfig `paths`.
+ * - `@rectopdf/*` imports are mapped to packages/<dir>/src through tsconfig `paths`
+ *   (the directory names `pdf-ui-core`, `pdf-react` and `pdf-vue` differ from the package names).
  * - Runs `tsc --noEmit` with the TypeScript installed in packages/editor/node_modules.
  * - Opt-out: put `<!-- docs-check: skip <reason> -->` on the line directly before a code fence.
  *   Every skip is listed in the output with its reason. Use it sparingly.
@@ -60,15 +60,9 @@ const pairs = [
   ['react', 'pdf-react/src/index.ts'], ['vue', 'pdf-vue/src/index.ts'],
 ];
 const paths = {};
-for (const [name, file] of pairs) {
-  for (const scope of ['@rectopdf/', '@pdf-core/']) {
-    const key = scope === '@pdf-core/' && name === 'ui-core' ? '@pdf-core/pdf-ui-core' : scope === '@pdf-core/' && ['react', 'vue'].includes(name) ? `@pdf-core/pdf-${name}` : `${scope}${name}`;
-    paths[key] = [pkgDir(file)];
-  }
-}
-const wasmD = ['packages/sdk/pkg/pdf_core.d.ts', 'pdf-editor-rust-core/pkg/pdf_core.d.ts'];
-for (const scope of ['@rectopdf/', '@pdf-core/']) paths[`${scope}sdk/wasm`] = wasmD;
-for (const scope of ['@rectopdf/', '@pdf-core/']) paths[`${scope}viewer`] = ['packages/viewer/pkg/pdf_core_viewer.d.ts'];
+for (const [name, file] of pairs) paths[`@rectopdf/${name}`] = [pkgDir(file)];
+paths['@rectopdf/sdk/wasm'] = ['packages/sdk/pkg/rectopdf.d.ts', 'pdf-editor-rust-core/pkg/rectopdf.d.ts'];
+paths['@rectopdf/viewer'] = ['packages/viewer/pkg/rectopdf_viewer.d.ts'];
 const reactTypes = 'packages/pdf-react/node_modules/@types';
 paths['react'] = [`${reactTypes}/react`];
 paths['react/*'] = [`${reactTypes}/react/*`];

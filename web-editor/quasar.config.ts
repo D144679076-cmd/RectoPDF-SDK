@@ -19,11 +19,11 @@ export default defineConfig((/* ctx */) => {
       typescript: {
         strict: true,
       },
-      // `@pdf-core/sdk` externalises `pdf-core` (the wasm-bindgen glue). Point
-      // it at the local pkg glue so the browser resolves pdf_core_bg.wasm next
+      // `@rectopdf/sdk` externalises `rectopdf` (the wasm-bindgen glue). Point
+      // it at the local pkg glue so the browser resolves rectopdf_bg.wasm next
       // to it (src/pkg/).
       alias: {
-        'pdf-core': resolve(__dirname, 'src/pkg/pdf_core.js'),
+        'rectopdf': resolve(__dirname, 'src/pkg/rectopdf.js'),
       },
       vitePlugins: [
         wasm(),

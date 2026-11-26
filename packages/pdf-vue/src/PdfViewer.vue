@@ -43,7 +43,7 @@ const MIN_SCALE = 0.25
 const MAX_SCALE = 5
 
 const props = withDefaults(defineProps<{
-  doc: import('@pdf-core/sdk/wasm').WasmDocument
+  doc: import('@rectopdf/sdk/wasm').WasmDocument
   initialScale?: number
   showThumbnails?: boolean
   showSearch?: boolean

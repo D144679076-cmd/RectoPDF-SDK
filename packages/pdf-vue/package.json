@@ -1,7 +1,7 @@
 {
-  "name": "@pdf-core/pdf-vue",
+  "name": "@rectopdf/vue",
   "version": "0.2.0",
-  "description": "Vue 3 SFC components for PDF rendering and editing",
+  "description": "Recto is a PDF SDK written in Rust and compiled to WebAssembly that lets apps view, search, edit, sign and redact PDFs — in the browser or natively. This package: Vue 3 components.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -25,11 +25,11 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "@pdf-core/sdk": "^0.2.0"
+    "@rectopdf/sdk": "^0.2.0"
   },
   "dependencies": {
-    "@pdf-core/editor": "^0.2.0",
-    "@pdf-core/pdf-ui-core": "^0.2.0"
+    "@rectopdf/editor": "^0.2.0",
+    "@rectopdf/ui-core": "^0.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",

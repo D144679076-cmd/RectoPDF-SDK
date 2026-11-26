@@ -1,12 +1,12 @@
 import { test } from '@playwright/test';
 
 /**
- * Render-time benchmark: pdf-core WASM vs pdfjs-dist.
+ * Render-time benchmark: Recto WASM vs pdfjs-dist.
  * Run with: npx playwright test perf/ --reporter=line
  *
  * Does not assert a pass/fail threshold — logs timings for tracking over time.
  */
-test('pdf-core renders page 0 faster than pdfjs-dist baseline', async ({ page }) => {
+test('Recto renders page 0 faster than pdfjs-dist baseline', async ({ page }) => {
   await page.goto('/benchmark.html');
 
   // The benchmark page must expose window.runBenchmark() that returns { pdfCoreMs, pdfjsMs }
@@ -16,6 +16,6 @@ test('pdf-core renders page 0 faster than pdfjs-dist baseline', async ({ page })
     return { pdfCoreMs, pdfjsMs };
   });
 
-  console.log(`pdf-core: ${result.pdfCoreMs}ms  PDF.js: ${result.pdfjsMs}ms`);
+  console.log(`Recto: ${result.pdfCoreMs}ms  PDF.js: ${result.pdfjsMs}ms`);
   // Informational only — no hard threshold
 });

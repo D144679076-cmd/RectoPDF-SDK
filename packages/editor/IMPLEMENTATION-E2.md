@@ -1,4 +1,4 @@
-# @pdf-core/editor — Step E2 Implementation Report (part C1 only so far)
+# @rectopdf/editor — Step E2 Implementation Report (part C1 only so far)
 
 **Date:** 2026-11-25
 **Scope:** `text` tool of `<pdf-editor>`: in-place text editing, basic flow (parts A and B: search on Free tier, rotation/MediaBox geometry, are in `HANDOFF-E2.md`). Part C2 (format controls, undo/redo, Vietnamese typing tests) is NOT done.

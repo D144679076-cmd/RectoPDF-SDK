@@ -1,4 +1,4 @@
-import type { EditBlock, EditState } from '@pdf-core/sdk';
+import type { EditBlock, EditState } from '@rectopdf/sdk';
 import type { Translate } from '../i18n';
 import type { PageDims } from '../geometry';
 import type { Viewport } from '../view/viewport';

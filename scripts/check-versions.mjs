@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Asserts that all published npm packages share one version and that internal
-// @pdf-core/* dependency ranges (dependencies, peerDependencies, devDependencies,
+// @rectopdf/* dependency ranges (dependencies, peerDependencies, devDependencies,
 // optionalDependencies) accept that version. Usage: node scripts/check-versions.mjs [packagesDir]
 import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';

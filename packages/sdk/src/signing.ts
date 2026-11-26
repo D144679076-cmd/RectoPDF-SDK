@@ -159,4 +159,4 @@ export interface SigningWasm {
 
 /** Error message when the wasm build lacks the signatures feature. */
 export const SIGNATURES_MISSING =
-  'signing APIs unavailable: build pdf-core with `--features wasm-render-no-js,signatures` (or wasm,signatures)';
+  'signing APIs unavailable: build Recto with `--features wasm-render-no-js,signatures` (or wasm,signatures)';

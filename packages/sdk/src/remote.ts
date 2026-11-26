@@ -47,13 +47,13 @@ export async function openRemote(
   }
 
   // Progressive load: fetch tail → parse xref → fetch page-0 objects.
-  const { WasmStreamingDocument } = getWasm() as typeof import('@pdf-core/sdk/wasm') & {
+  const { WasmStreamingDocument } = getWasm() as typeof import('@rectopdf/sdk/wasm') & {
     WasmStreamingDocument: {
       new (tail: Uint8Array, totalLen: bigint): {
         needed_ranges(pageIndex: number): string;
         feed(offset: bigint, data: Uint8Array): void;
         page_ready(pageIndex: number): boolean;
-        build_page_document(pageIndex: number): import('@pdf-core/sdk/wasm').WasmDocument;
+        build_page_document(pageIndex: number): import('@rectopdf/sdk/wasm').WasmDocument;
         free(): void;
       };
     };

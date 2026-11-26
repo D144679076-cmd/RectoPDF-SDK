@@ -17,10 +17,10 @@
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
     "paths": {
-      "@pdf-core/sdk/wasm": [
-        "./pkg/pdf_core.d.ts",
-        "../../pdf-editor-rust-core/pkg/pdf_core.d.ts",
-        "../../web-editor/src/pkg/pdf_core.d.ts"
+      "@rectopdf/sdk/wasm": [
+        "./pkg/rectopdf.d.ts",
+        "../../pdf-editor-rust-core/pkg/rectopdf.d.ts",
+        "../../web-editor/src/pkg/rectopdf.d.ts"
       ]
     }
   },

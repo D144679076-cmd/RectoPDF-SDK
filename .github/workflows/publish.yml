@@ -1,7 +1,7 @@
 name: Publish packages
 
 # Two independent tag families (crate and npm versions differ, see docs/guide/releasing.md):
-#   crate-vX.Y.Z  publishes only the `pdf-core` crate; X.Y.Z must equal `version` in
+#   crate-vX.Y.Z  publishes only the Recto crate; X.Y.Z must equal `version` in
 #                 pdf-editor-rust-core/Cargo.toml.
 #   npm-vX.Y.Z    publishes only the six npm packages; X.Y.Z must equal `version` in every
 #                 packages/{sdk,viewer,pdf-ui-core,editor,pdf-react,pdf-vue}/package.json.
@@ -20,7 +20,7 @@ on:
 jobs:
   # ── crates.io ──────────────────────────────────────────────────────────────
   publish-crate:
-    name: Publish pdf-core crate
+    name: Publish Recto crate
     if: startsWith(github.ref_name, 'crate-v')
     runs-on: ubuntu-latest
     steps:
@@ -70,7 +70,7 @@ jobs:
     env:
       # build.rs panics if the committed release key is the placeholder or the
       # license-test-key feature is enabled.
-      PDF_CORE_REQUIRE_RELEASE_KEY: "1"
+      RECTOPDF_REQUIRE_RELEASE_KEY: "1"
     permissions:
       contents: read
       id-token: write   # Required for npm provenance
@@ -136,7 +136,7 @@ jobs:
       # the test public key, and must contain no private key material.
       - name: Verify license keys in the WASM artifact
         working-directory: pdf-editor-rust-core
-        run: node scripts/check-license-artifact.mjs ../packages/sdk/pkg/pdf_core_bg.wasm --release
+        run: node scripts/check-license-artifact.mjs ../packages/sdk/pkg/rectopdf_bg.wasm --release
 
       # packages/ is an npm workspace root without a root lockfile; the SDK keeps
       # its own package-lock.json, so install it standalone.
@@ -153,44 +153,44 @@ jobs:
       - name: Build UI packages (dependency order)
         working-directory: packages
         run: |
-          npm run build -w @pdf-core/pdf-ui-core
-          npm run build -w @pdf-core/editor
-          npm run build -w @pdf-core/pdf-react
-          npm run build -w @pdf-core/pdf-vue
+          npm run build -w @rectopdf/ui-core
+          npm run build -w @rectopdf/editor
+          npm run build -w @rectopdf/react
+          npm run build -w @rectopdf/vue
 
       # Publish order: engine packages first, then ui-core, then the editor
       # (needs sdk + ui-core), then the framework wrappers (need the editor).
-      - name: Publish @pdf-core/viewer
+      - name: Publish @rectopdf/viewer
         working-directory: packages/viewer
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish @pdf-core/sdk
+      - name: Publish @rectopdf/sdk
         working-directory: packages/sdk
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish @pdf-core/pdf-ui-core
+      - name: Publish @rectopdf/ui-core
         working-directory: packages/pdf-ui-core
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish @pdf-core/editor
+      - name: Publish @rectopdf/editor
         working-directory: packages/editor
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish @pdf-core/pdf-react
+      - name: Publish @rectopdf/react
         working-directory: packages/pdf-react
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish @pdf-core/pdf-vue
+      - name: Publish @rectopdf/vue
         working-directory: packages/pdf-vue
         run: npm publish --access public --provenance
         env:

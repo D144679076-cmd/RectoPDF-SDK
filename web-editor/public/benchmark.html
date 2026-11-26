@@ -11,7 +11,7 @@
 
 <script type="module">
 /**
- * Benchmarks pdf-core WASM render vs pdfjs-dist for page 0 of a given PDF.
+ * Benchmarks Recto WASM render vs pdfjs-dist for page 0 of a given PDF.
  * Exposed as window.runBenchmark(pdfUrl) for Playwright perf tests.
  */
 
@@ -24,7 +24,7 @@ async function fetchBytes(url) {
 }
 
 async function benchmarkPdfCore(bytes) {
-  const mod = await import('/src/pkg/pdf_core.js');
+  const mod = await import('/src/pkg/rectopdf.js');
   await mod.default();   // init WASM
 
   const doc = mod.WasmDocument.parse(bytes);
@@ -70,7 +70,7 @@ async function runBenchmark(pdfUrl) {
   ]);
 
   document.getElementById('status').textContent =
-    `pdf-core: ${pdfCoreMs.toFixed(1)}ms  |  PDF.js: ${pdfjsMs.toFixed(1)}ms  (avg of ${RUNS} runs)`;
+    `Recto: ${pdfCoreMs.toFixed(1)}ms  |  PDF.js: ${pdfjsMs.toFixed(1)}ms  (avg of ${RUNS} runs)`;
 
   return { pdfCoreMs, pdfjsMs };
 }

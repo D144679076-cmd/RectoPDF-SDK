@@ -30,7 +30,7 @@ export const useLicenseStore = defineStore('license', () => {
   }
 
   async function activate(key: string): Promise<boolean> {
-    const { activate_license, current_license_info } = await import('src/pkg/pdf_core')
+    const { activate_license, current_license_info } = await import('src/pkg/rectopdf')
     try {
       activate_license(key, Math.floor(Date.now() / 1000))
       const raw = JSON.parse(current_license_info()) as LicenseInfo

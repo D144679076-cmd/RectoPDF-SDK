@@ -192,7 +192,7 @@ jobs:
           node-version: 20
       - run: node scripts/check-versions.mjs
 
-  # ── @pdf-core/editor: unit tests, size budget, e2e lint rule ───────────────
+  # ── @rectopdf/editor: unit tests, size budget, e2e lint rule ───────────────
   # Builds the WASM bindings once (no-JS variant: links on wasm32-unknown-unknown
   # without a C sysroot) and shares them with the Playwright matrix below.
   # e2e WASM is built with LICENSE_TEST=1 (feature `license-test-key`): the public
@@ -231,17 +231,17 @@ jobs:
       # key must be absent from it and from the packaged crate.
       - name: Check license keys in the WASM artifact and crate package
         working-directory: pdf-editor-rust-core
-        run: node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --test-build --package-list
+        run: node scripts/check-license-artifact.mjs pkg/rectopdf_bg.wasm --test-build --package-list
 
       - name: Upload WASM bindings
         uses: actions/upload-artifact@v4
         with:
           name: editor-wasm-pkg
           path: |
-            pdf-editor-rust-core/pkg/pdf_core.js
-            pdf-editor-rust-core/pkg/pdf_core.d.ts
-            pdf-editor-rust-core/pkg/pdf_core_bg.wasm
-            pdf-editor-rust-core/pkg/pdf_core_bg.wasm.d.ts
+            pdf-editor-rust-core/pkg/rectopdf.js
+            pdf-editor-rust-core/pkg/rectopdf.d.ts
+            pdf-editor-rust-core/pkg/rectopdf_bg.wasm
+            pdf-editor-rust-core/pkg/rectopdf_bg.wasm.d.ts
           retention-days: 3
 
       - uses: actions/setup-node@v4
@@ -256,12 +256,12 @@ jobs:
       - name: Build SDK and ui-core (type dependencies)
         working-directory: packages
         run: |
-          npm run build -w @pdf-core/sdk
-          npm run build -w @pdf-core/pdf-ui-core
+          npm run build -w @rectopdf/sdk
+          npm run build -w @rectopdf/ui-core
 
       - name: Build editor
         working-directory: packages
-        run: npm run build -w @pdf-core/editor
+        run: npm run build -w @rectopdf/editor
 
       - name: Bundle size budget (editor JS < 50 KB gzip, excluding WASM)
         working-directory: packages/editor
@@ -278,16 +278,16 @@ jobs:
       - name: Build wrappers
         working-directory: packages
         run: |
-          npm run build -w @pdf-core/pdf-react
-          npm run build -w @pdf-core/pdf-vue
+          npm run build -w @rectopdf/react
+          npm run build -w @rectopdf/vue
 
       - name: React and Vue wrapper tests
         working-directory: packages
         run: |
-          npm test -w @pdf-core/pdf-react
-          npm test -w @pdf-core/pdf-vue
+          npm test -w @rectopdf/react
+          npm test -w @rectopdf/vue
 
-  # ── @pdf-core/editor: real-browser UI tests (Playwright) ───────────────────
+  # ── @rectopdf/editor: real-browser UI tests (Playwright) ───────────────────
   editor-ui:
     name: Editor UI (${{ matrix.browser }})
     needs: editor-unit

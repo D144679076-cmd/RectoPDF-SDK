@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { pdfRectToCss, makeViewport } from '@pdf-core/pdf-ui-core';
+import { pdfRectToCss, makeViewport } from '@rectopdf/ui-core';
 
 interface RawAnnotation {
   subtype: string;
@@ -8,7 +8,7 @@ interface RawAnnotation {
 }
 
 interface AnnotationLayerProps {
-  doc: import('@pdf-core/sdk/wasm').WasmDocument;
+  doc: import('@rectopdf/sdk/wasm').WasmDocument;
   pageIndex: number;
   pageWidthPt: number;
   pageHeightPt: number;

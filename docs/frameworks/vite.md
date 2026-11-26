@@ -5,7 +5,7 @@ description: Use Recto with Vite - no WebAssembly plugin is needed, a minimal co
 
 # Vite
 
-Vite needs no plugin for Recto. The SDK references its `.wasm` file with `new URL('pdf_core_bg.wasm', import.meta.url)`, which Vite copies to your build output and rewrites. You do not need `vite-plugin-wasm` or `vite-plugin-top-level-await`.
+Vite needs no plugin for Recto. The SDK references its `.wasm` file with `new URL('rectopdf_bg.wasm', import.meta.url)`, which Vite copies to your build output and rewrites. You do not need `vite-plugin-wasm` or `vite-plugin-top-level-await`.
 
 ```sh
 npm install @rectopdf/editor @rectopdf/sdk

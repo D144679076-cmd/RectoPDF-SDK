@@ -74,7 +74,7 @@ export class PdfEditorElement extends HTMLElement {
 
   // ── Public API ──────────────────────────────────────────────────────────
 
-  /** The underlying `@pdf-core/sdk` editor for advanced operations (null before a document is open). */
+  /** The underlying `@rectopdf/sdk` editor for advanced operations (null before a document is open). */
   get editor() {
     return this.session?.editor ?? null;
   }
