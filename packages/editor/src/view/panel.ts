@@ -74,6 +74,18 @@ export class Panel {
           { class: `pdfe-sig is-${sum.tone}`, attrs: { 'data-testid': 'doc-signatures' } },
           h('span', { class: 'pdfe-sig-title', text: sum.title }),
           sum.detail ? h('span', { class: 'pdfe-sig-detail', text: sum.detail }) : null,
+          info.signatures && info.signatures.length > 0
+            ? h(
+                'ul',
+                { class: 'pdfe-sig-list' },
+                ...info.signatures.map((s) =>
+                  h('li', {
+                    attrs: { 'data-testid': 'doc-signature' },
+                    text: `${s.signer_name ?? t('sigSignerUnknown')}: ${s.valid ? t('sigIntegrityOk') : t('sigIntegrityFailed')}`,
+                  }),
+                ),
+              )
+            : null,
         ),
         h('p', { class: 'pdfe-hint', text: t('docHint') }),
       );

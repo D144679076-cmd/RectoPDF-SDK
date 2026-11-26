@@ -10,6 +10,20 @@ Measured on 2026-11-26 (fonts as one Liberation bundle + one DejaVu bundle, rust
 | `@rectopdf/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
 | SDK build without the JS-actions engine (`wasm-render-no-js`, used by the editor e2e) | 6.30 MB (6,302,922) | 4.01 MB (4,012,270) | 3.56 MB (3,564,487) |
 
+### Signing in the browser build (2026-11-27)
+
+Since 2026-11-27 the SDK builds include the `signatures` and `trust-roots` features (PAdES B-B to B-LTA sign and verify; bundled Mozilla root store for chain validation). The viewer build is unchanged. Measured with the same method (`LICENSE_TEST=1` builds, `make measure-size`):
+
+| Build | | Raw | gzip -9 | brotli -q 11 |
+|---|---|---|---|---|
+| SDK with JS actions (`wasm-sdk`) | before | 7,091,621 | 4,340,693 | 3,804,001 |
+| | after | 8,030,600 | 4,737,402 | 4,100,257 |
+| SDK without JS actions (`wasm-sdk-no-js`) | before | 6,300,553 | 4,012,134 | 3,563,396 |
+| | signatures only | 6,980,261 | 4,264,760 | 3,729,568 |
+| | after (signatures + trust-roots) | 7,237,167 | 4,406,088 | 3,858,493 |
+
+Signing therefore costs about +0.94 MB raw / +0.30 MB brotli on the full SDK (+0.30 MB brotli = +7.8 %). Of that, the bundled root store is ~0.26 MB raw / ~0.13 MB brotli. It is included because the WASM API has no way to pass a caller-supplied trust store, and without anchors `chain_valid` would only mean "the chain links up", not "anchored in a known root". The viewer cannot sign or verify.
+
 MB here means 10^6 bytes. The JS glue next to each WASM file is small: 29 KB / 107 KB / 102 KB raw (6 / 19 / 19 KB gzip) for viewer / sdk / sdk-no-js.
 
 Framework packages (concatenated `dist/*.js`, measured 2026-11-26; gzip/brotli are of the concatenation, so a real per-file transfer is slightly larger):

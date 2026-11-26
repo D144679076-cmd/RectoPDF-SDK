@@ -14,7 +14,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applic
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x').pathname;
   const rel = url === '/' || url === '/harness.html' ? 'harness.html' : normalize(url).replace(/^[/\\]+/, '');
-  if (rel.includes('..') || !(rel.startsWith('pkg/') || rel === 'harness.html')) {
+  const page = rel === 'harness.html' || rel === 'sign.html';
+  if (rel.includes('..') || !(rel.startsWith('pkg/') || page)) {
     res.writeHead(404).end();
     return;
   }

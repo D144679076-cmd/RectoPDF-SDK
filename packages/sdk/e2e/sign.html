@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@pdf-core/sdk signing harness (full build)</title>
+  </head>
+  <body>
+    <h1>SDK signing harness</h1>
+    <p>Engine: <span id="engine">loading</span></p>
+    <p><label>PDF <input id="pdf" type="file" /></label></p>
+    <p><label>Key <input id="key" type="file" /></label></p>
+    <p><label>Cert <input id="cert" type="file" /></label></p>
+    <p><button id="sign" type="button">Sign and verify</button></p>
+    <p>Status: <span id="status">idle</span></p>
+    <ul id="results"></ul>
+    <script type="module">
+      import init, { WasmEditor, activate_license } from '/pkg/pdf_core.js';
+      const $ = (id) => document.getElementById(id);
+      const bytes = async (id) => new Uint8Array(await $(id).files[0].arrayBuffer());
+      await init();
+      activate_license(new URLSearchParams(location.search).get('license-key'), Math.floor(Date.now() / 1000));
+      $('engine').textContent = 'ready';
+      $('sign').addEventListener('click', async () => {
+        try {
+          const ed = WasmEditor.open(await bytes('pdf'));
+          const signed = ed.sign_pdf_with_options(await bytes('key'), await bytes('cert'), '{"rect":[50,50,250,110]}');
+          const check = WasmEditor.open(signed);
+          const ul = $('results');
+          ul.textContent = '';
+          for (const r of JSON.parse(check.verify_signatures())) {
+            const li = document.createElement('li');
+            li.textContent = `signer=${r.signer_name} | ${r.valid ? 'integrity OK' : 'invalid'}`;
+            ul.append(li);
+          }
+          $('status').textContent = 'done';
+        } catch (e) {
+          $('status').textContent = 'error: ' + (e && e.message ? e.message : e);
+        }
+      });
+    </script>
+  </body>
+</html>

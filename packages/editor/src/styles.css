@@ -228,6 +228,7 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 .pdfe-sig.is-bad { background: var(--_bad-bg); border-color: var(--_bad-border); color: var(--_bad-text); }
 .pdfe-sig-title { font-size: 13px; font-weight: 600; }
 .pdfe-sig-detail { font-size: 12px; }
+.pdfe-sig-list { margin: 6px 0 0; padding-left: 16px; font-size: 12px; }
 .pdfe-hint { margin: 0; font-size: 13px; color: var(--_muted); line-height: 1.5; }
 
 /* ── Footer ───────────────────────────────────────────────────────────── */

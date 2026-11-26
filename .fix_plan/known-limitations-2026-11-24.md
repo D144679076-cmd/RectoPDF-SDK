@@ -58,7 +58,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 |---|---|---|---|
 | E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | **Resolved (G2, 2026-11-25):** highlight uses page-space font size (Tf x Tm x CTM), ascent/descent around the baseline, per-char advances. Standard-14 widths still approximate until G3. |
 | E1-2 | Search was Pro-only in the engine | Resolved | ✅ Search is Free tier (engine `551d032`); editor keeps graceful error path |
-| E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Medium | Build e2e WASM with `signatures` feature in E4 |
+| E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Resolved | **RESOLVED (W2, 2026-11-27):** `signatures` + `trust-roots` are in `wasm-core`, so `wasm-sdk`, `wasm-sdk-no-js` (and `wasm`/`wasm-render`) sign and verify in the browser. Viewer unchanged. Real-browser e2e: `packages/editor/e2e/tests/signing.spec.ts`, `packages/sdk/e2e/tests/signing.spec.ts`. Still open: no sign UI in `<pdf-editor>` (panel is verify-only); no Mozilla-root override API in WASM; B-T/LT/LTA against a real TSA not tested (mock transport only). |
 | E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | Medium | Add before E2 text editing |
 | E1-5 | Visual baselines generated on WSL without Inter font → first CI run may need `npm run e2e:update` | Low | Regenerate on CI |
 | E1-6 | `npm install` of the `packages/` workspace never validated locally (sandbox denied) — first CI run is the first real test | Medium | Watch first CI run |

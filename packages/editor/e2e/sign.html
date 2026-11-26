@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pdf-editor signing harness</title>
+    <style>
+      body { font-family: sans-serif; margin: 16px; }
+      li { margin: 4px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Signing harness</h1>
+    <p>Engine: <span id="engine" data-testid="engine">loading</span></p>
+    <p><label>PDF to sign <input id="pdf" type="file" accept="application/pdf,.pdf" /></label></p>
+    <p><label>Private key (PKCS#8 DER) <input id="key" type="file" /></label></p>
+    <p><label>Certificate (X.509 DER) <input id="cert" type="file" /></label></p>
+    <p>
+      <button id="sign" type="button">Sign</button>
+      <button id="sign-tsa" type="button">Sign with timestamp (mock TSA)</button>
+      <a id="download" download="signed.pdf" hidden>Download signed PDF</a>
+    </p>
+    <p>Status: <span id="status" data-testid="status">idle</span></p>
+    <p>Transport calls: <span id="transport" data-testid="transport"></span></p>
+    <h2>Verification</h2>
+    <p><label>PDF to verify <input id="verify" type="file" accept="application/pdf,.pdf" /></label></p>
+    <ul id="results" data-testid="results"></ul>
+    <script type="module" src="./sign.ts"></script>
+  </body>
+</html>

@@ -177,6 +177,12 @@ describe('Panel', () => {
     expect(summariseSignatures([sig({}), sig({ pades_level: 'B-B' })], t)).toMatchObject({ tone: 'ok', title: '2 valid signature(s)', detail: 'B-LT · B-B' });
     expect(summariseSignatures([sig({}), sig({ valid: false })], t)).toMatchObject({ tone: 'bad', title: '1 signature(s) invalid' });
   });
+  it('lists each signer with its integrity verdict', () => {
+    const p = new Panel(t);
+    p.setInfo({ pageCount: 1, version: '1.7', encrypted: false, signatures: [sig({ signer_name: 'Ada' }), sig({ valid: false })] });
+    const rows = [...p.el.querySelectorAll('[data-testid="doc-signature"]')].map((n) => n.textContent);
+    expect(rows).toEqual(['Ada: Integrity OK', 'Unknown signer: Integrity check failed']);
+  });
   it('renders document facts and an empty placeholder', () => {
     const p = new Panel(t);
     expect(p.el.textContent).toContain('—');
