@@ -1,105 +1,63 @@
-# WasmRenderer
+---
+title: PdfRenderer and PdfWriter
+description: API reference for PdfRenderer (render a page to ImageData or a canvas, with device pixel ratio handled) and PdfWriter (create a new PDF with blank pages) in @rectopdf/sdk.
+---
 
-`WasmRenderer` is a **stateless** renderer. It has no constructor — call `render_page()` as a static method.
+# PdfRenderer and PdfWriter
 
-## `WasmRenderer.render_page(doc, page_index, scale)` {#render-page}
+## PdfRenderer
 
-```typescript
-static render_page(doc: WasmDocument, page_index: number, scale: number): RenderResult
-```
+`PdfRenderer` has only static methods. Rendering needs a browser (`ImageData`, `HTMLCanvasElement`) and the SDK build that includes the renderer (the published `@rectopdf/sdk` does; `@rectopdf/viewer` renders through its own raw API, see [Viewer package](../guide/viewer)).
 
-Renders `page_index` (0-based) to a raw RGBA pixel buffer.
-
-| Parameter | Description |
+| Method | Description |
 |---|---|
-| `doc` | A parsed `WasmDocument` (or the live-view from `WasmEditor.make_committed_doc()`) |
-| `page_index` | 0-based page index |
-| `scale` | Resolution: `1.0` = 72 DPI, `2.0` = 144 DPI. Pass `cssScale × devicePixelRatio` for HiDPI. |
+| `PdfRenderer.renderPage(doc, pageIndex = 0, scale = 1)` | Renders one page and returns `{ imageData, widthPx, heightPx }`. `scale` is device pixels per PDF point, so `1` is 72 DPI. Throws `PdfRenderError`. |
+| `PdfRenderer.renderToCanvas(canvas, doc, pageIndex = 0, cssScale = 1)` | Renders at `cssScale * devicePixelRatio`, sizes the canvas in CSS pixels and returns `{ cssWidth, cssHeight }`. |
 
-Returns a [`RenderResult`](#renderresult).
+```ts
+import { initPdfSdk, openDocument, PdfRenderer } from '@rectopdf/sdk';
 
-## RenderResult {#renderresult}
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
 
-### Properties
-
-| Property | Type | Description |
-|---|---|---|
-| `width` | `number` | Bitmap width in **physical pixels** |
-| `height` | `number` | Bitmap height in **physical pixels** |
-
-### Methods
-
-#### `rgba_bytes()` {#rgba-bytes}
-
-```typescript
-rgba_bytes(): Uint8Array
+const { imageData, widthPx, heightPx } = PdfRenderer.renderPage(doc, 0, 2);
+const canvas = document.createElement('canvas');
+canvas.width = widthPx;
+canvas.height = heightPx;
+canvas.getContext('2d')!.putImageData(imageData, 0, 0);
+document.body.append(canvas);
 ```
 
-Returns the raw pixel data as a flat `Uint8Array`. Format: row-major RGBA, 4 bytes per pixel, straight (un-premultiplied) alpha, values 0–255.
+`RenderOptions` (`scale`, `pageIndex`) is exported as a type for your own wrappers.
 
-::: warning Call before `free()`
-The returned `Uint8Array` is a **view into WASM memory**. It becomes invalid after `result.free()`. Always call `rgba_bytes()` and finish using the data **before** calling `free()`.
-:::
+To render the edited state of an editor without saving, use `editor.renderPage(pageIndex, scale)` (see [PdfEditor](./editor)).
 
-#### `free()` {#free}
+## PdfWriter
 
-```typescript
-free(): void
+`PdfWriter` builds a new PDF containing blank pages.
+
+| Method | Description |
+|---|---|
+| `PdfWriter.create()` | New empty writer. Throws `PdfEditError`. |
+| `addPage(widthPt = 595, heightPt = 842)` | Appends a blank page (A4 by default; units are points). |
+| `build()` | Returns the PDF as a `Uint8Array`. |
+| `free()` | Releases memory. |
+
+```ts
+import { initPdfSdk, PdfEditor, PdfWriter } from '@rectopdf/sdk';
+
+await initPdfSdk();
+
+using writer = PdfWriter.create();
+writer.addPage(595, 842);
+writer.addPage(612, 792); // US Letter
+const blank = writer.build();
+
+// Put content on the blank pages with an editor.
+using editor = PdfEditor.open(blank);
+editor.drawText(0, 72, 770, 'Hello from Recto', 'Helvetica', 24);
+console.log(editor.save().length);
 ```
 
-Releases the WASM pixel buffer. Also implements `Symbol.dispose`.
-
-## Complete render-to-canvas example
-
-```typescript
-import { WasmDocument, WasmRenderer } from 'pdf-core';
-
-async function renderPage(
-  canvas: HTMLCanvasElement,
-  doc: WasmDocument,
-  pageIndex: number,
-  cssScale: number,
-) {
-  const dpr = window.devicePixelRatio || 1;
-  const result = WasmRenderer.render_page(doc, pageIndex, cssScale * dpr);
-
-  // Physical (device) pixel dimensions
-  canvas.width  = result.width;
-  canvas.height = result.height;
-
-  // Logical (CSS) pixel dimensions
-  canvas.style.width  = `${result.width  / dpr}px`;
-  canvas.style.height = `${result.height / dpr}px`;
-
-  const ctx = canvas.getContext('2d')!;
-  ctx.putImageData(
-    new ImageData(
-      new Uint8ClampedArray(result.rgba_bytes()),
-      result.width,
-      result.height,
-    ),
-    0, 0,
-  );
-
-  result.free();  // ✅ after all reads from rgba_bytes()
-}
-```
-
-## Rendering edited state from an editor
-
-To render a page that reflects uncommitted edits (e.g. after adding an annotation), use `WasmEditor.render_page()` rather than the static renderer. It overlays the editor's copy-on-write changes without a full document serialise:
-
-```typescript
-const result = editor.render_page(pageIndex, cssScale * dpr);
-// use result the same way — same RenderResult shape
-result.free();
-```
-
-To render the committed state cheaply without saving, call `editor.make_committed_doc()` and pass the result to `WasmRenderer.render_page`:
-
-```typescript
-using committedDoc = editor.make_committed_doc();
-const result = WasmRenderer.render_page(committedDoc, pageIndex, scale);
-// paint to canvas…
-result.free();
-```
+`PdfWriter` creates blank pages only. To generate a tagged accessible PDF with text and structure, use the [Rust crate](../recipes/pdfua-tagged).

@@ -1,181 +1,94 @@
+---
+title: Vue 3
+description: Use Recto in Vue 3 with the PdfEditor component from @rectopdf/vue - props, emitted events, the exposed methods, the viewer building blocks and composables.
+---
+
 # Vue 3
 
-## Vite + Vue 3 setup
+Use `PdfEditor` from `@rectopdf/vue` for a full editor in Vue 3. It wraps the `<pdf-editor>` web component: props become attributes, element events are re-emitted as Vue events, and the instance exposes methods.
 
 ```sh
-npm create vite@latest my-pdf-app -- --template vue-ts
-cd my-pdf-app
-npm install pdf-core @pdf-core/pdf-vue vite-plugin-wasm vite-plugin-top-level-await
+npm install @rectopdf/vue @rectopdf/sdk
 ```
 
-```typescript
-// vite.config.ts
-import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
-import wasm from 'vite-plugin-wasm';
-import topLevelAwait from 'vite-plugin-top-level-await';
+`@rectopdf/vue` brings `@rectopdf/editor` with it. `vue` 3 and `@rectopdf/sdk` are peer dependencies.
 
-export default defineConfig({
-  plugins: [vue(), wasm(), topLevelAwait()],
-});
-```
-
-## Drop-in `<PdfViewer>` component
-
-```vue
-<!-- App.vue -->
-<script setup lang="ts">
-import { ref } from 'vue'
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-vue'
-
-const source = ref('/sample.pdf')
-const { doc, loading, error } = usePdfDocument(source)
-</script>
-
-<template>
-  <p v-if="loading">Loading…</p>
-  <p v-else-if="error">Error: {{ error.message }}</p>
-  <div v-else-if="doc" style="height: 100vh;">
-    <PdfViewer :doc="doc" :show-thumbnails="true" :show-search="true" />
-  </div>
-</template>
-```
-
-## Low-level WASM with composables
+## PdfEditor
 
 ```vue
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
-import { usePdfDocument } from '@pdf-core/pdf-vue'
-import { WasmRenderer } from 'pdf-core'
-import { getDpr } from '@pdf-core/pdf-ui-core'
+import { ref } from 'vue';
+import { PdfEditor } from '@rectopdf/vue';
 
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-const source = ref('/sample.pdf')
-const { doc } = usePdfDocument(source)
+const licenseKey = import.meta.env['VITE_RECTO_KEY'] as string | undefined;
+const editor = ref<{ save(): Promise<Uint8Array>; load(s: string | Uint8Array, password?: string): Promise<void> } | null>(null);
 
-watchEffect(async () => {
-  // Capture reactive state synchronously before await
-  const canvas = canvasRef.value
-  const d = doc.value
-  if (!canvas || !d) return
-
-  const dpr = getDpr()
-  const result = WasmRenderer.render_page(d, 0, 1.5 * dpr)
-  canvas.width = result.width
-  canvas.height = result.height
-  canvas.style.width  = `${result.width  / dpr}px`
-  canvas.style.height = `${result.height / dpr}px`
-  canvas.getContext('2d')!.putImageData(
-    new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-    0, 0,
-  )
-  result.free()
-})
-</script>
-
-<template>
-  <canvas ref="canvasRef" />
-</template>
-```
-
-::: warning watchEffect and async
-Vue stops tracking reactive dependencies at the first `await` boundary in a `watchEffect`. Read **all** reactive state synchronously before any `await`, as shown above.
-:::
-
-## File upload
-
-```vue
-<script setup lang="ts">
-import { ref } from 'vue'
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-vue'
-
-const bytes = ref<Uint8Array | null>(null)
-const { doc, loading } = usePdfDocument(bytes)
-
-async function onFile(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (file) bytes.value = new Uint8Array(await file.arrayBuffer())
+function onSave(bytes: Uint8Array) {
+  console.log('saved', bytes.length);
+}
+function onError(detail: { code: string; message: string }) {
+  console.warn(detail.code, detail.message);
 }
 </script>
 
 <template>
-  <input type="file" accept=".pdf" @change="onFile" />
-  <p v-if="loading">Parsing…</p>
-  <PdfViewer v-else-if="doc" :doc="doc" />
+  <PdfEditor
+    ref="editor"
+    src="/file.pdf"
+    lang="en"
+    theme="light"
+    zoom="fit-width"
+    :license-key="licenseKey"
+    style="height: 100vh"
+    @ready="({ pageCount }) => console.log(pageCount)"
+    @save="onSave"
+    @error="onError"
+  />
 </template>
 ```
 
-## Individual components
+### Props
+
+`src`, `tools`, `lang`, `theme` (`'light' | 'dark'`), `zoom` (number or `'fit-width'`), `licenseKey`, `wasmUrl` and `strings` map to the element's attributes and property of the same meaning (see the [`<pdf-editor>` guide](../guide/pdf-editor)). Use kebab-case in templates (`:license-key`, `:wasm-url`).
+
+### Events
+
+| Event | Payload |
+|---|---|
+| `ready` | `{ pageCount }` |
+| `change` | `{ dirty, canUndo, canRedo }` |
+| `save` | `bytes: Uint8Array` (the bytes themselves, not the event) |
+| `error` | `{ error, code, message, licenseKind? }` |
+| `pagechange` | `{ page, pageCount }` (1-based) |
+
+### Exposed methods
+
+Through a template ref: `load(source, password?)`, `save()`, `setTool(id)`, `undo()`, `redo()`, and `element` (the underlying `<pdf-editor>` element, for `goToPage`, `setZoom` and `editor`).
+
+## Building blocks
+
+The package also exports `PdfViewer`, `PdfPage`, `PdfThumbnails`, `PdfSearchPanel`, `AnnotationLayer`, `FormLayer` and `Toolbar`, and the composables `usePdfDocument`, `usePdfRenderer` and `useSearch`. They read the raw WebAssembly `WasmDocument` and do not edit.
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import {
-  PdfPage,
-  PdfThumbnails,
-  PdfSearchPanel,
-  AnnotationLayer,
-  Toolbar,
-  usePdfDocument,
-} from '@pdf-core/pdf-vue'
+import { ref } from 'vue';
+import { PdfViewer, usePdfDocument } from '@rectopdf/vue';
 
-const source = ref('/sample.pdf')
-const { doc } = usePdfDocument(source)
-const scale = ref(1.0)
-const page = ref(0)
+const source = ref<string | null>('/file.pdf');
+const { doc, loading, error } = usePdfDocument(source);
 </script>
 
 <template>
-  <div v-if="doc" style="display: flex; flex-direction: column; height: 100vh;">
-    <Toolbar
-      :scale="scale"
-      @zoom-in="scale = Math.min(scale + 0.25, 5)"
-      @zoom-out="scale = Math.max(scale - 0.25, 0.25)"
-      @fit-page="scale = 1.0"
-      @fit-width="scale = 1.0"
-    />
-    <div style="display: flex; flex: 1; overflow: hidden;">
-      <aside style="width: 140px; overflow-y: auto; border-right: 1px solid #ddd;">
-        <PdfThumbnails :doc="doc" :current-page="page" @page-select="page = $event" />
-      </aside>
-      <main style="flex: 1; overflow: auto; position: relative;">
-        <PdfPage :doc="doc" :page-index="page" :scale="scale" />
-        <AnnotationLayer
-          :doc="doc"
-          :page-index="page"
-          :page-width-pt="doc.page_size(page)[0]"
-          :page-height-pt="doc.page_size(page)[1]"
-          :scale="scale"
-        />
-      </main>
-    </div>
-  </div>
+  <PdfViewer v-if="doc" :doc="doc" :show-thumbnails="true" :show-search="true" />
+  <p v-else-if="loading">Loading...</p>
+  <p v-else-if="error">Could not open the file.</p>
 </template>
 ```
 
-## Nuxt 3
+`usePdfDocument(source, password?)` takes refs, re-opens when they change, initialises the engine, and frees the document when it is replaced or the component unmounts.
 
-Nuxt renders on the server by default. Disable SSR for WASM components:
+## Things to know
 
-```vue
-<!-- pages/viewer.vue -->
-<script setup lang="ts">
-// ClientOnly wrapper is sufficient — no extra config needed
-</script>
-
-<template>
-  <ClientOnly>
-    <LazyPdfViewerPage />
-    <template #fallback><p>Loading viewer…</p></template>
-  </ClientOnly>
-</template>
-```
-
-Or disable SSR site-wide in `nuxt.config.ts`:
-
-```typescript
-export default defineNuxtConfig({
-  ssr: false,
-});
-```
+- Tell Vue that `pdf-editor` is a custom element only if you use the tag directly: set `compilerOptions.isCustomElement: (tag) => tag === 'pdf-editor'` in your Vue plugin. The `PdfEditor` component does not need it.
+- In Nuxt or other server-rendering setups, render the editor on the client only (wrap it in `<ClientOnly>`).
+- The same [current limitations](../guide/pdf-editor#current-limitations) as the element apply.

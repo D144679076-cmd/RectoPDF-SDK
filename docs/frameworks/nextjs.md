@@ -1,143 +1,71 @@
+---
+title: Next.js
+description: Use Recto in Next.js - render the editor in a client-only component, why it cannot run during server rendering, and how the WebAssembly file is served.
+---
+
 # Next.js
 
-WASM cannot execute during server-side rendering. All pdf-core usage must be wrapped in client-only boundaries.
-
-## Setup
+The editor must render in the browser only. Wrap it in a client component and load it with `dynamic(..., { ssr: false })`, because `<pdf-editor>` is a custom element and needs `HTMLElement`, which does not exist while Next.js renders on the server.
 
 ```sh
-npx create-next-app@latest my-pdf-app --typescript
-cd my-pdf-app
-npm install pdf-core @pdf-core/pdf-react vite-plugin-wasm vite-plugin-top-level-await
+npm install @rectopdf/react @rectopdf/sdk
 ```
 
-Next.js uses Webpack under the hood. Enable async WebAssembly in `next.config.ts`:
+## App Router
 
-```typescript
-// next.config.ts
-import type { NextConfig } from 'next';
+Create a client component that loads the editor lazily:
 
-const nextConfig: NextConfig = {
-  webpack(config) {
-    config.experiments = { ...config.experiments, asyncWebAssembly: true };
-    return config;
-  },
-};
+```tsx
+'use client';
 
-export default nextConfig;
-```
-
-## App Router (recommended)
-
-### Pattern 1: `dynamic()` with `ssr: false`
-
-The most common pattern — defer the entire viewer until the client is ready:
-
-```typescript
-// app/viewer/page.tsx
 import dynamic from 'next/dynamic';
 
-// Never render on the server
-const PdfViewerClient = dynamic(() => import('./PdfViewerClient'), { ssr: false });
+const PdfEditor = dynamic(() => import('@rectopdf/react').then((m) => m.PdfEditor), { ssr: false });
 
-export default function ViewerPage() {
-  return <PdfViewerClient url="/sample.pdf" />;
+export default function Editor({ src }: { src: string }) {
+  return <PdfEditor src={src} licenseKey={process.env['NEXT_PUBLIC_RECTO_KEY']} style={{ height: '100vh' }} />;
 }
 ```
 
-```typescript
-// app/viewer/PdfViewerClient.tsx
-'use client';
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-react';
+Use it from a server or client page:
 
-export default function PdfViewerClient({ url }: { url: string }) {
-  const { doc, loading, error } = usePdfDocument(url);
-
-  if (loading) return <div className="p-4">Loading…</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error.message}</div>;
-  if (!doc) return null;
-
-  return (
-    <div style={{ height: '100vh' }}>
-      <PdfViewer doc={doc} showThumbnails showSearch />
-    </div>
-  );
-}
-```
-
-### Pattern 2: `'use client'` + `Suspense`
-
-```typescript
-// app/viewer/page.tsx
-import { Suspense } from 'react';
-import PdfViewerClient from './PdfViewerClient';
+<!-- docs-check: skip multi-file example, imports ./Editor from the previous block -->
+```tsx
+import Editor from './Editor';
 
 export default function Page() {
-  return (
-    <Suspense fallback={<p>Loading viewer…</p>}>
-      <PdfViewerClient url="/sample.pdf" />
-    </Suspense>
-  );
+  return <Editor src="/sample.pdf" />;
 }
 ```
 
-```typescript
-// app/viewer/PdfViewerClient.tsx
-'use client';
-// same as Pattern 1
-```
+`NEXT_PUBLIC_` variables are inlined into the browser bundle. That is fine for a Recto key, because it is verified in the browser and is locked to your domain; it is not a secret you must hide.
 
 ## Pages Router
 
-```typescript
-// pages/viewer.tsx
+Use the same `dynamic(..., { ssr: false })` call directly in the page file.
+
+## The WebAssembly file
+
+The SDK loads its `.wasm` file with `new URL('pdf_core_bg.wasm', import.meta.url)`, which Next.js treats as a static asset on the client. If your deployment puts assets elsewhere, set the URL yourself:
+
+```tsx
+'use client';
+
 import dynamic from 'next/dynamic';
 
-const PdfViewer = dynamic(
-  () => import('../components/PdfViewerClient'),
-  { ssr: false, loading: () => <p>Loading…</p> },
-);
+const PdfEditor = dynamic(() => import('@rectopdf/react').then((m) => m.PdfEditor), { ssr: false });
 
-export default function ViewerPage() {
-  return <PdfViewer url="/sample.pdf" />;
+export default function Editor({ src }: { src: string }) {
+  return <PdfEditor src={src} wasmUrl="/pdf_core_bg.wasm" style={{ height: '100vh' }} />;
 }
 ```
 
-## Important limitations
+Copy `node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm` into `public/` in your build step if you choose this option.
 
-::: warning SSR is not supported
-Any file that imports from `pdf-core` or `@pdf-core/pdf-react` must be a Client Component (`'use client'`) or wrapped with `dynamic({ ssr: false })`. Importing WASM in a Server Component will fail at build time.
+## Server-side use
+
+Do not import `@rectopdf/sdk` in a Server Component or API route to render pages: its renderer produces browser `ImageData`. For server-side PDF processing use the [Rust crate](../guide/rust) or the Enterprise REST server.
+
+::: info Verification status
+These steps follow how Next.js handles client components and asset URLs. We have not yet run a Next.js build against the published packages, so tell us if your setup needs extra configuration.
 :::
-
-::: warning `next/image` and WASM files
-If you're serving the WASM binary from `public/`, ensure it's not processed by Next.js image optimisation. Store it in `public/wasm/` and reference it by URL.
-:::
-
-## Vercel deployment
-
-Vercel automatically enables `asyncWebAssembly` for Next.js projects. No additional configuration needed beyond the `next.config.ts` change above.
-
-## Environment variable for license key
-
-```typescript
-// next.config.ts
-const nextConfig = {
-  env: {
-    NEXT_PUBLIC_PDF_LICENSE_KEY: process.env.PDF_LICENSE_KEY,
-  },
-  // …
-};
-```
-
-```typescript
-// PdfViewerClient.tsx
-'use client';
-import { useEffect } from 'react';
-import { activate_license } from 'pdf-core';
-
-export function useLicense() {
-  useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_PDF_LICENSE_KEY;
-    if (key) activate_license(key, Math.floor(Date.now() / 1000));
-  }, []);
-}
-```

@@ -1,40 +1,50 @@
-# Core Concepts
+---
+title: Core concepts
+description: The ideas behind the Recto SDK - initialising WebAssembly once, the document/editor/renderer/writer classes, PDF coordinates versus CSS, device-pixel-ratio rendering, license tiers, incremental saves and text positions.
+---
 
-## WASM lifecycle
+# Core concepts
 
-The WASM module must be **initialised once** before any API call. Call `init()` (the default export) at app startup:
+The SDK has four classes (`PdfDocument`, `PdfEditor`, `PdfRenderer`, `PdfWriter`), one initialisation call, and a few conventions about coordinates and memory. Read this page once and the rest of the API is predictable.
 
-```typescript
-import init from 'pdf-core';
+## Initialise once
 
-await init();   // compiles and links the WASM binary — do this once
+The WebAssembly module must be loaded once before any SDK call. `<pdf-editor>` does this for you; when you use the SDK directly, do it at start-up:
+
+```ts
+import { initPdfSdk } from '@rectopdf/sdk';
+
+await initPdfSdk(); // or initPdfSdk('/static/pdf_core_bg.wasm') to self-host the file
 ```
 
-After `init()` resolves, all exports (`WasmDocument`, `WasmEditor`, `WasmRenderer`, etc.) are ready to use. Calling them before `init()` throws.
+Calling any other function first throws `pdf-core WASM not initialized — call initPdfSdk() first`. Calling `initPdfSdk` again is harmless: the underlying module loads only once.
 
-::: tip Multiple components
-If several components call `init()` concurrently (e.g. two components mount at the same time), only the first call actually loads the WASM — subsequent calls resolve immediately. The `initWasm()` helper in `@pdf-core/pdf-ui-core` implements this singleton pattern for you.
-:::
+## Four classes
 
-## Three roles: document, editor, renderer
-
-| Class | Role | Created with |
+| Class | Role | Create with |
 |---|---|---|
-| `WasmDocument` | Read-only parsed PDF | `WasmDocument.parse(bytes)` |
-| `WasmEditor` | Read-write PDF session | `WasmEditor.open(bytes)` |
-| `WasmRenderer` | Stateless pixel renderer | No constructor — only static `render_page()` |
+| `PdfDocument` | Read-only parsed PDF: page sizes, text, search, outline, annotations | `PdfDocument.open(bytes)`, `PdfDocument.openWithPassword(bytes, password)`, `openDocument(bytes)` |
+| `PdfEditor` | Read-write session: edit text, annotate, fill forms, manage pages, sign, save | `PdfEditor.open(bytes)`, `PdfEditor.openWithPassword(bytes, password)`, `openEditor(bytes)` |
+| `PdfRenderer` | Static helpers that turn a page of a `PdfDocument` into pixels | `PdfRenderer.renderPage(doc, pageIndex, scale)` |
+| `PdfWriter` | Builds a new PDF with blank pages | `PdfWriter.create()` |
 
-- Use `WasmDocument` when you only need to read: render pages, extract text, list annotations, search.
-- Use `WasmEditor` when you need to write: add annotations, edit text, manage pages, fill forms, save.
-- After opening an editor you can get a live read-only view via `editor.borrow_doc()` — cheaper than re-parsing.
+- Use `PdfDocument` to read: render, extract text, search.
+- Use `PdfEditor` to write. `editor.document()` returns a read-only clone (cheap, independent of later edits) and `editor.committedDocument()` returns a view that reflects every committed edit without saving, which is the cheapest way to re-render after an edit.
+- `openRemote(url)` opens a large PDF over HTTP range requests so page 1 can show before the download finishes (files above 5 MB on servers that send `Accept-Ranges: bytes`; otherwise it fetches the whole file).
 
-## Coordinate systems
+Every one of these objects holds WebAssembly memory and must be released; see [Memory management](./memory).
 
-PDF user-space has its origin at the **bottom-left** corner of the page and measures in **points** (1 pt = 1/72 inch). CSS has its origin at the **top-left** corner.
+## Page numbers and indices
+
+SDK methods take **0-based** page indices. `<pdf-editor>` APIs that face the user (`goToPage`, the `pagechange` event) use **1-based** page numbers.
+
+## Coordinates
+
+PDF user space has its origin at the **bottom-left** of the page and is measured in points (1 pt = 1/72 inch). CSS and canvas use the **top-left**. Search bounds, text spans, annotation rectangles and edit blocks are all in PDF user space.
 
 ```
-PDF user-space            CSS / canvas
-(0,0) = bottom-left       (0,0) = top-left
+PDF user space            CSS / canvas
+(0,0) bottom-left         (0,0) top-left
 
 Y                         ┌──── X
 ▲                         │
@@ -42,79 +52,68 @@ Y                         ┌──── X
 └──── X
 ```
 
-To convert a PDF rect `[x1, y1, x2, y2]` (bottom-left origin) to CSS:
+`@rectopdf/ui-core` converts between the two:
 
-```typescript
-import { pdfRectToCss, makeViewport } from '@pdf-core/pdf-ui-core';
+```ts
+import { cssToPt, makeViewport, pdfRectToCss } from '@rectopdf/ui-core';
 
-const [widthPt, heightPt] = doc.page_size(0);
-const vp = makeViewport(widthPt, heightPt, scale, devicePixelRatio);
-const css = pdfRectToCss([x1, y1, x2, y2], vp);
-// css → { left, top, width, height } in CSS pixels
+const vp = makeViewport(595, 842, 1.5, window.devicePixelRatio);
+const css = pdfRectToCss([72, 700, 200, 720], vp); // { left, top, width, height } in CSS px
+const pt = cssToPt(100, 100, vp);                   // { x, y } in PDF points
 ```
 
-## DPR-aware rendering
+These helpers use the page height only. For pages with a `/Rotate` entry or a MediaBox that does not start at (0, 0), ask the document: `doc.pageGeometry(i)` returns the `box` and `rotate` you need to map user space onto the rendered image.
 
-`WasmRenderer.render_page` accepts a `scale` that controls the physical resolution of the output bitmap. To display crisp on HiDPI screens, multiply your logical CSS scale by `window.devicePixelRatio`:
+## Rendering and device pixel ratio
 
-```typescript
-const dpr = window.devicePixelRatio || 1;
-const result = WasmRenderer.render_page(doc, pageIndex, cssScale * dpr);
-// result.width / dpr === logical CSS width
+`PdfRenderer.renderPage(doc, pageIndex, scale)` returns an `ImageData`. `scale` is device pixels per PDF point, so `1` is 72 DPI. On high-density screens multiply your CSS scale by `devicePixelRatio`. `PdfRenderer.renderToCanvas` does this for you and sizes the canvas in CSS pixels:
+
+```ts
+import { initPdfSdk, openDocument, PdfRenderer } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
+
+const canvas = document.querySelector('canvas')!;
+const { cssWidth, cssHeight } = PdfRenderer.renderToCanvas(canvas, doc, 0, 1.5);
+console.log(cssWidth, cssHeight);
 ```
 
 ## License tiers
 
-| Tier | Capabilities |
-|---|---|
-| **Free** (default) | All APIs available, including text search (`search_text`, `search_text_regex`). `save()` burns a visible watermark on every page. |
-| **Pro** | No watermark. Page extraction (`extract_pages`). |
-| **Enterprise** | No watermark, page extraction, priority support. |
+The engine starts in the Free tier. A key activates Pro or Enterprise for the page or process; see [Licensing](./licensing) for what each tier unlocks and how to activate.
 
-Activate a license at startup:
+```ts
+import { currentLicenseInfo, currentLicenseTier } from '@rectopdf/sdk';
 
-```typescript
-import { activate_license } from 'pdf-core';
-
-activate_license(import.meta.env.VITE_PDF_LICENSE_KEY, Math.floor(Date.now() / 1000));
+console.log(currentLicenseTier());  // "Free" | "Pro" | "Enterprise"
+console.log(currentLicenseInfo());  // { tier, licensee, expiry } (expiry is a Unix timestamp or null)
 ```
 
-Check the current tier at runtime:
+On the Free tier, the first `save()` in the browser burns a trial watermark onto every page. The watermark is applied once per editor session and is not repeated on later saves.
 
-```typescript
-import { current_license_tier, current_license_info } from 'pdf-core';
+## Incremental saves
 
-console.log(current_license_tier());  // "Free" | "Pro" | "Enterprise"
-const info = JSON.parse(current_license_info());
-// { tier, licensee, expiry }
-```
+`PdfEditor.save()` writes a PDF **incremental update**: the original bytes are kept and the changes are appended. This is fast, but repeated saves keep growing the file. Encryption on save needs a full rewrite and has its own call; see [Encrypt and decrypt](../recipes/encrypt-decrypt).
 
-## Incremental save model
+If you edit text with the `textEdit*` methods, call `textEditExit()` before `save()`, otherwise the pending line is not in the saved bytes. (`<pdf-editor>` does this for you.)
 
-`WasmEditor.save()` uses PDF's **incremental update** format — the original bytes are preserved and a compact delta is appended. This keeps save times fast (typically < 5ms for annotation-only edits) regardless of document size.
+## Text positions
 
-Repeated calls to `save()` each append another incremental update, so the file can grow if many save rounds are performed. For a clean single-revision file, re-parse and re-save after the editing session ends (not required for typical use).
+`doc.extractText(page)` returns plain text. `doc.extractTextSpans(page)` returns each run with its position, size and font name, in PDF user space:
 
-## Text extraction and search
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
 
-`WasmDocument.extract_text(page)` returns a plain string. For positioned text (used to overlay search highlights), use `extract_text_spans(page)` which returns a JSON array:
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
 
-```typescript
-const spans = JSON.parse(doc.extract_text_spans(0)) as Array<{
-  text: string;
-  x: number; y: number;          // PDF user-space points (bottom-left origin)
-  width: number; height: number;
-  font_size: number;
-  font_name: string;
-}>;
-```
+for (const span of doc.extractTextSpans(0)) {
+  console.log(span.text, span.x, span.y, span.width, span.height, span.fontSize, span.fontName);
+}
 
-`search_text(query, caseSensitive)` searches all pages at once and returns:
-
-```typescript
-const results = JSON.parse(doc.search_text('hello', false)) as Array<{
-  page_index: number;
-  text: string;
-  bounds: [number, number, number, number]; // [x1, y1, x2, y2] in PDF pts
-}>;
+const hits = doc.search('invoice');          // case-insensitive by default
+console.log(hits[0]?.pageIndex, hits[0]?.bounds); // [x1, y1, x2, y2] in PDF points
 ```

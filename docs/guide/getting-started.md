@@ -1,151 +1,128 @@
-# Getting Started
+---
+title: Getting started in 5 minutes
+description: Install @rectopdf/editor, add the <pdf-editor> element to a page, open a PDF, save it, and add a license key. Works in plain HTML and in any bundler.
+---
 
-Install the SDK and render your first PDF in under 5 minutes.
+# Getting started in 5 minutes
 
-## Install
+You can have a working PDF editor in a web page with one npm install and one HTML tag. Recto runs entirely in the browser: the PDF is read, rendered, edited and saved on the user's device and is never uploaded to a server.
+
+## 1. Install
+
+`@rectopdf/editor` is the `<pdf-editor>` web component. It needs `@rectopdf/sdk` (the engine and its WebAssembly file) as a peer dependency, so install both:
 
 ::: code-group
 
 ```sh [npm]
-npm install pdf-core vite-plugin-wasm vite-plugin-top-level-await
+npm install @rectopdf/editor @rectopdf/sdk
 ```
 
 ```sh [pnpm]
-pnpm add pdf-core vite-plugin-wasm vite-plugin-top-level-await
+pnpm add @rectopdf/editor @rectopdf/sdk
 ```
 
 ```sh [yarn]
-yarn add pdf-core vite-plugin-wasm vite-plugin-top-level-await
+yarn add @rectopdf/editor @rectopdf/sdk
 ```
 
 :::
 
-## Configure your bundler
+## 2. Add the element
 
-Add the WASM plugin to `vite.config.ts`:
+Import the package once (it registers the `<pdf-editor>` custom element), then use the tag. Give it a height; it fills its parent's width.
 
-```typescript
-import { defineConfig } from 'vite';
-import wasm from 'vite-plugin-wasm';
-import topLevelAwait from 'vite-plugin-top-level-await';
+```html
+<script type="module">
+  import '@rectopdf/editor';
+</script>
 
-export default defineConfig({
-  plugins: [wasm(), topLevelAwait()],
+<pdf-editor src="/sample.pdf" style="height: 100vh"></pdf-editor>
+```
+
+With a bundler such as Vite, put the `import '@rectopdf/editor';` line in your entry file. No bundler plugin is needed: the engine's `.wasm` file is referenced with `new URL('pdf_core_bg.wasm', import.meta.url)`, which Vite, webpack 5 and Next.js handle as an asset. See [Installation and bundlers](./installation) for the details and for self-hosting the `.wasm` file.
+
+## 3. Open a PDF
+
+There are four ways to open a file. All of them show the same page view with thumbnails, search and zoom.
+
+```ts
+import '@rectopdf/editor';
+
+const editor = document.querySelector('pdf-editor')!;
+
+// a. from a URL (same as the `src` attribute)
+await editor.load('/sample.pdf');
+
+// b. from bytes you already have
+const bytes = new Uint8Array(await (await fetch('/other.pdf')).arrayBuffer());
+await editor.load(bytes, undefined, 'other.pdf');
+
+// c. an encrypted file: pass the password, or omit it and the user sees a password dialog
+await editor.load('/secret.pdf', 'correct horse');
+```
+
+d. The user can also click **Open** in the toolbar or drag a PDF onto the editor.
+
+## 4. Save
+
+The **Save PDF** button and the Ctrl+S / Cmd+S shortcut download the edited file. In code, call `save()` or listen for the `save` event:
+
+```ts
+import '@rectopdf/editor';
+
+const editor = document.querySelector('pdf-editor')!;
+
+editor.addEventListener('save', (e) => {
+  const { bytes } = (e as CustomEvent<{ bytes: Uint8Array }>).detail;
+  console.log(`saved ${bytes.length} bytes`);
+});
+
+const bytes = await editor.save(); // also emits `save`
+```
+
+`save()` returns the PDF as a `Uint8Array`. It does not upload anything: what you do with the bytes (download, `fetch` to your own backend) is up to your code.
+
+::: warning The Free tier watermarks saved files
+Without a license key, every saved file gets a diagonal trial watermark on each page. Viewing, searching and text extraction are not affected. Add a key (next step) to remove it.
+:::
+
+## 5. Add a license key
+
+Buy a Pro key from [the Recto pricing page](%%PRICING_URL%%). Pro is $150 per year and removes the watermark. Then pass the key as an attribute:
+
+```html
+<pdf-editor src="/sample.pdf" license-key="PDL..." style="height: 100vh"></pdf-editor>
+```
+
+Keys are checked offline in the browser (no license server, no network call). A key can be locked to your domain; see [Licensing](./licensing) for domain locks, localhost development keys, expiry and the error codes. If the key is rejected the editor shows a banner and fires an `error` event with `code: "license"`.
+
+## 6. React to events
+
+```ts
+import '@rectopdf/editor';
+
+const editor = document.querySelector('pdf-editor')!;
+
+editor.addEventListener('ready', (e) => {
+  const { pageCount } = (e as CustomEvent<{ pageCount: number }>).detail;
+  console.log(`opened, ${pageCount} pages`);
+});
+
+editor.addEventListener('error', (e: Event) => {
+  const { code, message } = (e as CustomEvent<{ code: string; message: string }>).detail;
+  console.warn(code, message);
 });
 ```
 
-## Initialise the WASM module
+The full list of events, attributes and methods is in the [`<pdf-editor>` guide](./pdf-editor).
 
-Call this **once** at application startup before any other pdf-core API:
+## What this editor does and does not do yet
 
-```typescript
-import init, { init_logging } from 'pdf-core';
-
-await init();          // load and compile the WASM binary
-init_logging();        // optional: route Rust log::* to console.*
-```
-
-## Open a PDF
-
-```typescript
-import { WasmDocument } from 'pdf-core';
-
-const response = await fetch('/my-document.pdf');
-const bytes = new Uint8Array(await response.arrayBuffer());
-
-const doc = WasmDocument.parse(bytes);
-console.log(`${doc.page_count()} pages`);
-doc.free();            // release WASM memory when done
-```
-
-::: tip Using the `using` keyword
-TypeScript 5.2+ supports the [Explicit Resource Management](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-2.html) proposal.
-Every WASM object implements `Symbol.dispose`, so you can write:
-
-```typescript
-{
-  using doc = WasmDocument.parse(bytes);
-  console.log(doc.page_count()); // doc.free() called automatically
-}
-```
-
-:::
-
-## Render a page
-
-```typescript
-import { WasmDocument, WasmRenderer } from 'pdf-core';
-
-const doc = WasmDocument.parse(bytes);
-const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-
-const dpr = window.devicePixelRatio || 1;
-const scale = 1.5;                               // logical scale factor
-const result = WasmRenderer.render_page(doc, 0, scale * dpr);
-
-canvas.width = result.width;
-canvas.height = result.height;
-canvas.style.width  = `${result.width  / dpr}px`;
-canvas.style.height = `${result.height / dpr}px`;
-
-const ctx = canvas.getContext('2d')!;
-ctx.putImageData(
-  new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-  0, 0,
-);
-result.free();
-doc.free();
-```
-
-## Use a framework component
-
-If you prefer a drop-in component, install the React or Vue package instead:
-
-::: code-group
-
-```sh [React]
-npm install @pdf-core/pdf-react pdf-core vite-plugin-wasm vite-plugin-top-level-await
-```
-
-```sh [Vue]
-npm install @pdf-core/pdf-vue pdf-core vite-plugin-wasm vite-plugin-top-level-await
-```
-
-:::
-
-Then drop in `<PdfViewer>`:
-
-::: code-group
-
-```tsx [React]
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-react';
-
-function App() {
-  const { doc, loading } = usePdfDocument('/my-document.pdf');
-  if (loading || !doc) return <p>Loading…</p>;
-  return <PdfViewer doc={doc} showThumbnails showSearch />;
-}
-```
-
-```vue [Vue]
-<script setup lang="ts">
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-vue';
-import { ref } from 'vue';
-const source = ref('/my-document.pdf');
-const { doc, loading } = usePdfDocument(source);
-</script>
-
-<template>
-  <PdfViewer v-if="doc" :doc="doc" :show-thumbnails="true" />
-  <p v-else-if="loading">Loading…</p>
-</template>
-```
-
-:::
+Today `<pdf-editor>` is a viewer with search, zoom, thumbnails, in-place text editing and saving. Text formatting, annotation tools, signing and page operations are not in the UI yet. Read [Current limitations](./pdf-editor#current-limitations) before you plan around a feature. The low-level [SDK](../api/editor) has many more operations (annotations, forms, redaction, page management) that you can call from your own code.
 
 ## Next steps
 
-- [Installation options](/guide/installation) — CDN, Webpack, Node.js
-- [Core concepts](/guide/concepts) — WASM lifecycle, coordinate system, tiers
-- [Memory management](/guide/memory) — `.free()`, `using`, common patterns
-- [API reference](/api/document) — full `WasmDocument` API
+- [`<pdf-editor>` guide](./pdf-editor): attributes, events, theming, keyboard, accessibility.
+- [React](../frameworks/react), [Vue](../frameworks/vue), [Next.js](../frameworks/nextjs): use the editor in your framework.
+- [Low-level SDK](../api/document): open, render, search and edit PDFs from your own code.
+- [Licensing](./licensing) and the [FAQ](../faq).

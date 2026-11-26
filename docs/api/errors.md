@@ -1,120 +1,75 @@
-# Error Types
+---
+title: Errors
+description: The error classes thrown by @rectopdf/sdk - PdfError, PdfParseError, PdfRenderError, PdfEditError, PdfSearchError and PdfLicenseError with its kinds and codes - and how raw engine errors map to them.
+---
 
-pdf-core errors are thrown as standard JavaScript `Error` objects with a descriptive message. No custom error classes are exported — all errors can be caught with a plain `try/catch`.
+# Errors
 
-## Common error scenarios
+The SDK throws typed errors that all extend `PdfError`, which extends the standard `Error`. Each keeps the original engine error in `cause`.
 
-### Parse failure
+| Class | Thrown by | `name` |
+|---|---|---|
+| `PdfError` | Base class; also thrown when the SDK is used before `initPdfSdk()` | `PdfError` |
+| `PdfParseError` | `PdfDocument.open`, `openWithPassword`, `openRemote` | `PdfParseError` |
+| `PdfRenderError` | `PdfRenderer.renderPage` and `renderToCanvas` | `PdfRenderError` |
+| `PdfEditError` | `PdfEditor.open`, `openWithPassword`, `save`, `extractPages`, signing and verifying, `PdfWriter` | `PdfEditError` |
+| `PdfSearchError` | `PdfDocument.search`. Has `kind: "search"` and `code: "search"` | `PdfSearchError` |
+| `PdfLicenseError` | `activateLicense`. Has `kind` and `code` | `PdfLicenseError` |
 
-Thrown by `WasmDocument.parse()` when the input is not a valid PDF.
+```ts
+import { initPdfSdk, openDocument, PdfParseError } from '@rectopdf/sdk';
 
-```typescript
+await initPdfSdk();
+
 try {
-  const doc = WasmDocument.parse(bytes);
+  using doc = openDocument(new Uint8Array([1, 2, 3]));
+  console.log(doc.pageCount());
 } catch (e) {
-  console.error('Not a valid PDF:', (e as Error).message);
-}
-```
-
-Common messages:
-- `"not a valid PDF: missing %PDF header"` — file is corrupt or not a PDF
-- `"not a valid PDF: xref table missing"` — truncated file
-- `"unexpected end of file"` — truncated/incomplete download
-
-### Encrypted PDF
-
-Thrown by `WasmDocument.parse()` when the PDF is password-protected and no password was provided.
-
-```typescript
-import { is_pdf_encrypted, WasmDocument } from 'pdf-core';
-
-if (is_pdf_encrypted(bytes)) {
-  const doc = WasmDocument.parse_with_password(bytes, enc.encode(password));
-} else {
-  const doc = WasmDocument.parse(bytes);
-}
-```
-
-### Wrong password
-
-Thrown by `parse_with_password` / `WasmEditor.open_with_password` when the password is incorrect.
-
-```typescript
-try {
-  const doc = WasmDocument.parse_with_password(bytes, enc.encode(wrongPw));
-} catch (e) {
-  // message includes "wrong password" or "decryption failed"
-}
-```
-
-### Page index out of range
-
-Thrown by any method accepting `page_index` when the index is `< 0` or `≥ page_count()`.
-
-```typescript
-try {
-  doc.page_size(999);
-} catch (e) {
-  // "page index out of range: 999 >= 10"
-}
-```
-
-### Use-after-free
-
-Thrown when calling any method on an object after `.free()` has been called.
-
-```typescript
-doc.free();
-doc.page_count(); // throws: "null pointer passed to rust"
-```
-
-### License errors
-
-Thrown by `activate_license()` when the key is malformed, the signature is invalid, or a license was already activated.
-
-```typescript
-try {
-  activate_license(key, Math.floor(Date.now() / 1000));
-} catch (e) {
-  console.error('License activation failed:', (e as Error).message);
-}
-```
-
-### Pro-only features
-
-Calling `WasmEditor.extract_pages()` without a Pro or Enterprise license throws:
-
-```
-"requires Pro license or higher"
-```
-
-## Error handling pattern
-
-All WASM errors are fatal at the call site — there is no partial-success result. The recommended pattern:
-
-```typescript
-async function safeParse(bytes: Uint8Array, password?: string) {
-  try {
-    if (password) {
-      return WasmDocument.parse_with_password(bytes, new TextEncoder().encode(password));
-    }
-    if (is_pdf_encrypted(bytes)) {
-      throw new Error('PDF is password-protected');
-    }
-    return WasmDocument.parse(bytes);
-  } catch (err) {
-    // Normalise to Error
-    throw err instanceof Error ? err : new Error(String(err));
+  if (e instanceof PdfParseError) {
+    console.error('Not a readable PDF:', e.message, e.cause);
+  } else {
+    throw e;
   }
 }
 ```
 
-## Rust panic messages
+Most editor methods (annotations, drawing, page operations, form fields, text edit) call the engine directly and throw the engine's plain `Error` rather than a `PdfEditError`. Catch `Error` around them, and test `message` if you need to react to a specific cause. Messages come from the engine and may change between versions, so do not parse them for control flow beyond the license `kind` below.
 
-If `init_logging()` was called at startup, Rust panics appear in the browser console as readable `console.error` messages instead of the generic "unreachable executed" WASM trap. Enable it in development:
+## License errors
 
-```typescript
-import init, { init_logging } from 'pdf-core';
-await init();
-if (import.meta.env.DEV) init_logging();
+`PdfLicenseError` carries a machine-readable `kind` and `code` (`license_` plus the kind):
+
+| `kind` | `code` |
+|---|---|
+| `malformed` | `license_malformed` |
+| `v1_format` | `license_v1_format` |
+| `bad_signature` | `license_bad_signature` |
+| `expired` | `license_expired` |
+| `wrong_domain` | `license_wrong_domain` |
+| `domain_unavailable` | `license_domain_unavailable` |
+| `already_activated` | `license_already_activated` |
+| `no_release_key` | `license_no_release_key` |
+| `unknown` | `license_unknown` |
+
+What each means and how to fix it is in the [error codes table on the Licensing page](../guide/licensing#error-codes).
+
+A different failure is a feature that needs a higher tier. It is not a `PdfLicenseError`: the engine returns `feature '<name>' requires a Pro or Enterprise license`, which surfaces as an `Error` (or `PdfEditError`) with that message.
+
+## Passwords
+
+A wrong or missing password on an encrypted file surfaces as a `PdfParseError` (document) or `PdfEditError` (editor). To tell the two cases apart, check `isPdfEncrypted(bytes)` first: `<pdf-editor>` does this and shows its password dialog.
+
+```ts
+import { initPdfSdk, isPdfEncrypted, openDocument, PdfDocument } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/secret.pdf')).arrayBuffer());
+
+const doc = isPdfEncrypted(bytes) ? PdfDocument.openWithPassword(bytes, 'correct horse') : openDocument(bytes);
+console.log(doc.pageCount());
+doc.free();
 ```
+
+## Editor element errors
+
+`<pdf-editor>` reports problems through its `error` event with a `code` of `fetch`, `parse`, `password`, `save`, `license`, `render` or `search`; see the [component guide](../guide/pdf-editor#error-codes).

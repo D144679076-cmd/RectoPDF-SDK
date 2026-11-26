@@ -1,111 +1,89 @@
-# Installation
+---
+title: Installation and bundlers
+description: Which Recto npm packages to install, how the WebAssembly file is loaded in Vite, webpack, Next.js and plain ESM, how to self-host the .wasm file, and what a Content-Security-Policy needs.
+---
 
-## npm / pnpm / yarn
+# Installation and bundlers
+
+Install `@rectopdf/editor` plus `@rectopdf/sdk` for the editor component, or `@rectopdf/sdk` alone for the low-level API. The engine is one `.wasm` file loaded with a standard `new URL(..., import.meta.url)` reference, so no WebAssembly bundler plugin is required.
+
+## Packages
+
+| Package | Install it when | Notes |
+|---|---|---|
+| `@rectopdf/sdk` | You want the engine from code: open, render, search, extract, edit | Contains the WebAssembly file. Peer dependency of every package below |
+| `@rectopdf/editor` | You want the `<pdf-editor>` web component | Depends on `@rectopdf/sdk` and `@rectopdf/ui-core` |
+| `@rectopdf/react` | You use React 18+ | `PdfEditor` wrapper plus viewer building blocks |
+| `@rectopdf/vue` | You use Vue 3 | `PdfEditor` wrapper plus viewer building blocks |
+| `@rectopdf/viewer` | You only need read-only viewing and want a smaller binary | No editing, no encrypted files; see [Viewer package](./viewer) |
+| `@rectopdf/ui-core` | You build your own UI | Coordinate math and canvas helpers; installed automatically with the packages above |
 
 ```sh
-npm install pdf-core
+npm install @rectopdf/editor @rectopdf/sdk          # the web component
+npm install @rectopdf/sdk                           # engine only
+npm install @rectopdf/react @rectopdf/sdk           # React
+npm install @rectopdf/vue @rectopdf/sdk             # Vue
 ```
 
-`pdf-core` ships a `.wasm` file alongside the JS bindings. Your bundler must be configured to handle WebAssembly.
+The packages are versioned together (`0.x`). Before 1.0, a minor version bump may contain breaking changes; check the [changelog](../changelog).
 
-### Vite (recommended)
+## How the WebAssembly file is loaded
 
-```sh
-npm install -D vite-plugin-wasm vite-plugin-top-level-await
+`@rectopdf/sdk` exports a `./wasm` entry that is a `wasm-bindgen` module. Its default `init` function loads the binary with `new URL('pdf_core_bg.wasm', import.meta.url)` and `fetch`. The SDK calls it for you:
+
+```ts
+import { initPdfSdk } from '@rectopdf/sdk';
+
+await initPdfSdk(); // call once, before any other SDK function
 ```
 
-```typescript
-// vite.config.ts
-import { defineConfig } from 'vite';
-import wasm from 'vite-plugin-wasm';
-import topLevelAwait from 'vite-plugin-top-level-await';
+`<pdf-editor>` calls the same function on its own the first time a document is opened, so you do not initialise anything when you use the component.
 
-export default defineConfig({
-  plugins: [wasm(), topLevelAwait()],
-});
-```
+Bundlers that understand asset URLs copy the `.wasm` file into your build output and rewrite the URL:
 
-### Webpack 5
+| Tool | Works out of the box | Details |
+|---|---|---|
+| Vite | Yes | [Vite](../frameworks/vite) |
+| webpack 5 | Yes | [webpack](../frameworks/webpack) |
+| Next.js | Client components only | [Next.js](../frameworks/nextjs) |
+| Plain ESM, no bundler | Needs an import map for the bare `@rectopdf/*` specifiers | We have not tested CDN delivery |
 
-See the [Webpack guide](/frameworks/webpack) for the `experiments.asyncWebAssembly` setup.
+## Self-hosting the .wasm file
 
-### Next.js
-
-See the [Next.js guide](/frameworks/nextjs). WASM cannot run during SSR — always use `'use client'` and dynamic imports.
-
-## CDN (no bundler)
-
-For quick prototypes, load the module directly from a CDN:
+If your hosting layout moves the file, or you want a long-lived cache header on a fixed URL, pass the URL explicitly:
 
 ```html
-<script type="module">
-  import init, { WasmDocument, WasmRenderer } from
-    'https://cdn.jsdelivr.net/npm/pdf-core/pdf_core.js';
-
-  await init();
-
-  const resp = await fetch('/sample.pdf');
-  const bytes = new Uint8Array(await resp.arrayBuffer());
-  const doc = WasmDocument.parse(bytes);
-  console.log(`${doc.page_count()} pages`);
-  doc.free();
-</script>
+<pdf-editor src="/sample.pdf" wasm-url="/static/pdf_core_bg.wasm" style="height: 100vh"></pdf-editor>
 ```
 
-::: warning COOP/COEP headers
-Some CDN hosts require `Cross-Origin-Opener-Policy: same-origin` and
-`Cross-Origin-Embedder-Policy: require-corp` headers for SharedArrayBuffer
-support. These are not required by pdf-core itself, but the browser may log
-warnings. See your server/CDN docs if needed.
-:::
+```ts
+import { initPdfSdk } from '@rectopdf/sdk';
 
-## Self-hosted WASM binary
-
-If your CSP or deployment policy prevents fetching `.wasm` from a CDN, pass the binary path explicitly:
-
-```typescript
-import init from 'pdf-core';
-import wasmUrl from 'pdf-core/pdf_core_bg.wasm?url';  // Vite import
-
-await init(wasmUrl);
+await initPdfSdk('/static/pdf_core_bg.wasm');
 ```
 
-Or load it as an `ArrayBuffer`:
+Serve the file with `Content-Type: application/wasm` and with Brotli or gzip compression. See [WASM bundle size](./wasm-bundle-size) for measured sizes.
 
-```typescript
-const wasmResp = await fetch('/assets/pdf_core_bg.wasm');
-await init(wasmResp);
-```
+## Content-Security-Policy
 
-## Component libraries
-
-| Package | Description |
-|---|---|
-| `@pdf-core/pdf-react` | React 18+ drop-in components |
-| `@pdf-core/pdf-vue` | Vue 3 SFC drop-in components |
-| `@pdf-core/pdf-ui-core` | Framework-agnostic coord math + canvas utilities |
-
-All three have `pdf-core` as a peer dependency — install it alongside them.
+Compiling WebAssembly needs permission in a strict CSP. Add `'wasm-unsafe-eval'` to `script-src`. If you self-host the `.wasm` file on another origin, also allow that origin in `connect-src`. The page itself never contacts a Recto server.
 
 ## Node.js
 
-pdf-core targets the browser (`wasm32-unknown-unknown`) but can run in Node.js 18+ via the `--experimental-wasm-modules` flag:
+The SDK targets the browser. For scripts and tests, `initPdfSdkSync` initialises the module from bytes:
 
-```sh
-node --experimental-wasm-modules my-script.mjs
+```ts
+import { readFileSync } from 'node:fs';
+import { initPdfSdkSync, openDocument } from '@rectopdf/sdk';
+
+initPdfSdkSync(readFileSync('node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm'));
+
+using doc = openDocument(new Uint8Array(readFileSync('input.pdf')));
+console.log(doc.pageCount(), doc.extractText(0));
 ```
 
-Use `initSync` to avoid async complications in Node scripts:
+Text extraction, search and metadata work without a browser. Rendering (`PdfRenderer`) builds a browser `ImageData`, so it needs a DOM or a polyfill. For server-side PDF processing at scale use the [Rust crate](./rust) or the Enterprise REST server instead.
 
-```javascript
-import { readFileSync } from 'fs';
-import { initSync, WasmDocument } from 'pdf-core/pdf_core.js';
+## Browser support
 
-const wasmBuffer = readFileSync('./node_modules/pdf-core/pdf_core_bg.wasm');
-initSync(wasmBuffer);
-
-const bytes = readFileSync('./document.pdf');
-const doc = WasmDocument.parse(new Uint8Array(bytes));
-console.log(doc.page_count());
-doc.free();
-```
+The engine needs WebAssembly (all current Chrome, Edge, Firefox and Safari). The editor's own test suite runs in Chromium, Firefox and WebKit. We have not tested older browsers, so we make no claim about them.

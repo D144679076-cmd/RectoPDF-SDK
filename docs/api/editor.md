@@ -1,251 +1,139 @@
-# WasmEditor
+---
+title: PdfEditor
+description: API reference for PdfEditor in @rectopdf/sdk - open and save, page management, annotations, drawing, images, forms, redaction, metadata, undo and redo, signing, the text-edit session methods, and the raw engine methods for watermarks, encryption and PDF/A.
+---
 
-`WasmEditor` is a read-write PDF session. It wraps the parsed document and accumulates edits in a copy-on-write pool. Call `save()` to serialise the current state to PDF bytes.
+# PdfEditor
 
-## Opening a document
+`PdfEditor` is a read-write session over one PDF. Open it, change it, `save()` it, and `free()` it. Which operations need a paid tier is listed in [Licensing](../guide/licensing#what-each-tier-unlocks-in-the-engine); a call that needs a higher tier throws a `PdfEditError` that names the feature.
 
-### `WasmEditor.open(bytes)` {#open}
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-```typescript
-static open(bytes: Uint8Array): WasmEditor
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+
+using editor = PdfEditor.open(bytes);
+editor.setMetadata('Contract', 'Acme Legal', '', '');
+const out = editor.save(); // Uint8Array
+console.log(out.length);
 ```
 
-### `WasmEditor.open_with_password(bytes, password)` {#open-with-password}
+Coordinates are PDF user space in points with the origin at the bottom-left; page indices are 0-based. Colors are arrays of three numbers; see the notes per method, because the range differs.
 
-```typescript
-static open_with_password(bytes: Uint8Array, password: string): WasmEditor
-```
+## Open, read and save
 
-`password` is the plain UTF-8 string (not encoded).
+| Method | Description |
+|---|---|
+| `PdfEditor.open(bytes)` / `openEditor(bytes)` | Opens a PDF. Throws `PdfEditError`. |
+| `PdfEditor.openWithPassword(bytes, password)` | Opens a password-protected PDF. |
+| `pageCount()` | Current page count. |
+| `document()` | A read-only clone for inspection and rendering; independent of later edits. You own it: free it. |
+| `committedDocument()` | A document that reflects every committed edit without serialising. The cheapest way to re-render after an edit. You own it: free it. |
+| `renderPage(pageIndex, scale = 1)` | Renders the current edited state to `{ imageData, widthPx, heightPx }`. |
+| `save()` | Serialises as an incremental update and returns the bytes. In the Free tier the first save adds the trial watermark. Throws `PdfEditError`. |
+| `raw` | The underlying `WasmEditor`; see [raw engine methods](#raw-engine-methods). |
 
-## Reading current state
+## Pages
 
-### `page_count()` {#page-count}
-
-```typescript
-page_count(): number
-```
-
-### `borrow_doc()` {#borrow-doc}
-
-```typescript
-borrow_doc(): WasmDocument
-```
-
-Returns a `WasmDocument` view of the **original** (unedited) bytes. Cheaper than re-parsing — skips XRef traversal. Call `free()` on the returned document when done.
-
-### `make_committed_doc()` {#make-committed-doc}
-
-```typescript
-make_committed_doc(): WasmDocument
-```
-
-Returns a `WasmDocument` reflecting all committed edits **without** serialising or re-parsing. Use this to render the current edited state. Cheaper than `save()` + `WasmDocument.parse()`.
-
-### `render_page(page_index, scale)` {#render-page}
-
-```typescript
-render_page(page_index: number, scale: number): RenderResult
-```
-
-Renders a page from the editor's **current edited state**. This overlays writer-pool objects on the pristine document without a byte reparse.
-
-## Saving
-
-### `save()` {#save}
-
-```typescript
-save(): Uint8Array
-```
-
-Serialises the document as PDF bytes using an incremental update. Without an active Pro/Enterprise license, a visible watermark is burned onto every page.
-
-```typescript
-const bytes = editor.save();
-const blob = new Blob([bytes], { type: 'application/pdf' });
-const url = URL.createObjectURL(blob);
-```
-
-## Undo / Redo
-
-```typescript
-can_undo(): boolean
-can_redo(): boolean
-undo(): boolean    // returns true if a change was reverted
-redo(): boolean    // returns true if a change was re-applied
-```
+| Method | Description |
+|---|---|
+| `addBlankPage(index, widthPt = 595, heightPt = 842)` | Inserts a blank page at `index`; pass `pageCount()` to append. |
+| `deletePage(index)` | Deletes a page. |
+| `movePage(fromIndex, toIndex)` | Moves a page. |
+| `rotatePage(index, degrees)` | Rotates; `degrees` must be a multiple of 90. |
+| `setCropBox(index, x1, y1, x2, y2)` | Sets the crop box. |
+| `extractPages(start, end)` | Returns a new PDF made of pages `start` up to but not including `end`. **Pro.** |
 
 ## Annotations
 
-All coordinates are in PDF user-space points (origin bottom-left).
+All annotation methods are **Pro**. `quadPoints` is a flat array of 8 numbers per highlighted quad. Annotation colors here are RGB with each channel from 0 to 1.
 
-### Highlight {#add-highlight}
+| Method | Description |
+|---|---|
+| `addHighlight(page, quadPoints, color = [1, 1, 0])` | Highlight. |
+| `addUnderline(page, quadPoints, color = [0, 0, 1])` | Underline. |
+| `addStrikeout(page, quadPoints, color = [1, 0, 0])` | Strikeout. |
+| `addInk(page, points, color = [0, 0, 0], lineWidth = 1)` | Freehand ink; `points` is a flat `x, y, x, y, ...` list. |
+| `addTextBox(page, x, y, width, height, text, opts)` | Free-text box. `opts`: `fontName` (default `Helvetica`), `fontSize` (12), `color` (**0 to 255** per channel, default `[0, 0, 0]`), `align` (0 left, 1 centre, 2 right). |
+| `addTextAnnotation(page, x, y, width, height, contents)` | Sticky-note text annotation. |
+| `addLink(page, x, y, width, height, uri)` | Link to a URI. |
+| `addRedact(page, x, y, width, height)` / `applyRedactions()` | Mark an area, then permanently remove the content under all marked areas. **Pro.** |
+| `flattenAnnotations(page)` / `flattenAllAnnotations()` | Burn annotations into the page content. **Pro.** |
 
-```typescript
-add_highlight(
-  page_index: number,
-  quad_points: Float64Array,   // flat array of 8·n values for n quads
-  r: number, g: number, b: number,   // color in 0–1 range
-): void
-```
+## Drawing and images
 
-### Underline / Strikeout {#add-underline-strikeout}
+Drawing is not tier-gated, but on the Free tier the saved file is watermarked. Colors are RGB from 0 to 1.
 
-```typescript
-add_underline(page_index: number, quad_points: Float64Array, r, g, b): void
-add_strikeout(page_index: number, quad_points: Float64Array, r, g, b): void
-```
+| Method | Description |
+|---|---|
+| `drawText(page, x, y, text, fontName, fontSize, color = [0, 0, 0])` | One line of text. |
+| `drawLine(page, x1, y1, x2, y2, { color, lineWidth })` | Line. |
+| `drawFilledRect(page, x, y, width, height, color)` | Filled rectangle. |
+| `drawStrokedRect(page, x, y, width, height, { color, lineWidth })` | Outline rectangle. |
+| `drawEllipse(page, cx, cy, rx, ry, fill, stroke, lineWidth = 1)` | Ellipse; pass `null` for `fill` or `stroke` to skip that paint. |
+| `placeJpeg(page, x, y, displayW, displayH, jpegData, pixelWidth, pixelHeight)` | Place a JPEG. |
+| `placeRgbImage(page, x, y, displayW, displayH, pixels, width, height)` | Place raw RGB pixels (3 bytes per pixel, row-major). |
 
-### Ink (freehand) {#add-ink}
+## Forms
 
-```typescript
-add_ink(
-  page_index: number,
-  points: Float64Array,   // [x0, y0, x1, y1, …]
-  r: number, g: number, b: number,
-  line_width: number,
-): void
-```
+Reading fields is free; changing values needs **Pro**.
 
-### Text annotation (sticky note) {#add-text-annotation}
+| Method | Description |
+|---|---|
+| `getFormFields()` | `FormField[]` with `id`, `name`, `fullName`, `fieldType`, `value`, `checked`, `readonly`, `required`, `rect`, `options`. |
+| `getFieldValue(name)` | Current value. |
+| `setFieldValue(name, value)` | Sets a value. For a checkbox pass `"true"` or `"Yes"` to check it; for a combo or list pass the export value. |
 
-```typescript
-add_text_annotation(
-  page_index: number,
-  x: number, y: number, width: number, height: number,
-  contents: string,
-): void
-```
+## Metadata, undo and signatures
 
-### Free text box {#add-text-box}
+| Method | Description |
+|---|---|
+| `setMetadata(title, author, subject, keywords)` | Updates the document information. An empty string leaves a field unchanged. |
+| `undo()` / `redo()` | Returns `true` if a change was reverted or re-applied. |
+| `canUndo()` / `canRedo()` | Whether there is something to undo or redo. |
+| `isSigned()` | Whether the PDF already carries a digital signature. Editing a signed file invalidates the signature unless you save incrementally. |
+| `signPdf(privateKey, cert, options)` | Signs offline and returns the signed bytes. **Enterprise**, and needs a WebAssembly build with signing; see [PAdES signatures](../recipes/sign-pades). |
+| `signPdfWithTransport(privateKey, cert, options, transport)` | Signs with a fetch callback for timestamps and revocation data (PAdES B-T, B-LT, B-LTA). |
+| `verifySignatures()` / `verifySignaturesWithTransport(transport)` | Verifies all signatures and returns `SignatureVerification[]`. |
 
-```typescript
-add_text_box(
-  page_index: number,
-  x: number, y: number, width: number, height: number,
-  text: string,
-  font_name: string,    // must be a Standard-14 font name
-  font_size: number,
-  r: number, g: number, b: number,
-  align: number,        // 0=left, 1=center, 2=right
-): void
-```
+The signing and verifying methods throw a `PdfEditError` with the message "signing APIs unavailable" when the loaded WebAssembly build was compiled without signature support, which is the case for the published browser package.
 
-### Link {#add-link}
+## Text-edit session
 
-```typescript
-add_link(
-  page_index: number,
-  x: number, y: number, width: number, height: number,
-  uri: string,
-): void
-```
+These methods drive Word-style, in-place editing of existing text. `<pdf-editor>` uses them for its Edit text tool; see [Edit text in place](../recipes/edit-text) for the sequence.
 
-### Flatten {#flatten}
+| Method | Description |
+|---|---|
+| `textEditEnter(pageIndex)` | Starts an edit session for a page and returns the editable `EditBlock[]`. |
+| `textEditOpen(blockId)` | Opens a block for caret editing; `false` if the id is unknown. |
+| `textEditInsert(text)`, `textEditBackspace()`, `textEditDeleteForward()`, `textEditDeleteAll()` | Edit the open block. |
+| `textEditMove(left, extend)`, `textEditHome(extend)`, `textEditEnd(extend)`, `textEditClick(xPts, extend)`, `textEditSelectAll()`, `textEditSelectWord(xPts)` | Caret and selection. |
+| `textEditText()` / `textEditState()` | Current text and the full `EditState` (caret, selection, style). |
+| `textEditCommit(blockId)` | Writes the block into the page. Returns `{ committed, missing }`; `committed` is `false` and `missing` lists characters when the font lacks glyphs. |
+| `textEditCancel()` | Discards the open block. |
+| `textEditExit()` | Flushes edits to the document. Call before `save()`. |
+| `textEditRenderBlock(blockId, scale)` | Renders the block to a cropped `ImageData` plus its position. |
+| `textEditSetFont(family)`, `textEditSetSize(size)`, `textEditSetAlign('left' \| 'center' \| 'right')`, `textEditApplyColor(r, g, b)`, `textEditToggleBold()`, `textEditToggleItalic()`, `textEditToggleUnderline()`, `textEditToggleStrike()` | Formatting of the open block. |
 
-```typescript
-flatten_annotations(page_index: number): void
-flatten_all_annotations(): void
-```
+`availableFonts()` returns the font families the engine can render.
 
-Burns annotation visuals into the page content stream, removing the `/Annots` array.
+## Raw engine methods
 
-## Drawing
+The wrapper does not cover every engine feature. `editor.raw` gives you the WebAssembly object, fully typed. These methods exist in the published browser build:
 
-```typescript
-draw_text(page_index, x, y, text, font_name, font_size, r, g, b): void
-draw_line(page_index, x1, y1, x2, y2, r, g, b, line_width): void
-draw_filled_rect(page_index, x, y, width, height, r, g, b): void
-draw_stroked_rect(page_index, x, y, width, height, r, g, b, line_width): void
-draw_ellipse(page_index, cx, cy, rx, ry, fill_r, fill_g, fill_b, stroke_r, stroke_g, stroke_b, line_width): void
-```
+| Method | Description | Tier |
+|---|---|---|
+| `add_text_watermark(page, optionsJson)`, `add_watermark_all_pages(optionsJson)` | Text watermark. JSON keys (all optional): `text`, `font_size`, `color` (`[r, g, b]`, 0 to 1), `opacity`, `angle_degrees`, `repeat`, `tile_spacing`. | Pro |
+| `add_image_watermark(page, pixels, w, h, channels, x1, y1, x2, y2, opacity)` | Image watermark; `channels` is 1 (gray), 3 (RGB) or 4 (CMYK). | Pro |
+| `add_stamp(page, name, x, y, w, h, r, g, b)`, `add_file_attachment(...)` | Stamp and file attachment annotations. | Pro |
+| `optimize(optionsJson)` | Returns optimised PDF bytes. | Pro |
+| `export_fdf()`, `export_xfdf()`, `import_fdf(bytes)`, `import_xfdf(text)`, `flatten_all_form_fields()` | Form data exchange and flattening. | Pro |
+| `set_outline(json)`, `set_layer_visibility(id, visible)` | Bookmarks and optional-content layers. | none |
+| `get_permissions()` | Permission flags as JSON. | none |
+| `is_xfa_form()`, `extract_xfa_data()` | XFA detection (free) and extraction. | Enterprise for extraction |
+| `set_encryption(optionsJson)`, `save_encrypted()`, `clear_encryption()` | Encrypt on save; see [Encrypt and decrypt](../recipes/encrypt-decrypt). | Enterprise |
+| `validate_pdfa(level)`, `convert_to_pdfa(level)` | PDF/A validation (free) and conversion; see [Convert to PDF/A](../recipes/pdfa-convert). | Enterprise for conversion |
+| `enable_javascript()`, `run_field_action(...)` | Run form field scripts. The engine does not implement the Acrobat `AF*` functions. | none |
 
-## Images
-
-```typescript
-// JPEG
-place_jpeg(page_index, x, y, display_w, display_h, jpeg_data, pixel_width, pixel_height): void
-
-// Raw RGB (3 bytes per pixel, row-major)
-place_rgb_image(page_index, x, y, display_w, display_h, pixels, width, height): void
-```
-
-## Page management
-
-```typescript
-add_blank_page(index: number, width_pt: number, height_pt: number): void
-delete_page(index: number): void
-move_page(from_index: number, to_index: number): void
-rotate_page(index: number, degrees: number): void   // must be multiple of 90
-set_crop_box(index, x1, y1, x2, y2): void
-extract_pages(start: number, end: number): Uint8Array  // requires Pro license
-```
-
-## Forms (AcroForm)
-
-### `get_form_fields()` {#get-form-fields}
-
-```typescript
-get_form_fields(): string   // JSON
-```
-
-Returns all interactive form fields:
-
-```typescript
-interface FormField {
-  id: number;
-  name: string;
-  full_name: string;
-  field_type: string;       // "Tx" | "Btn" | "Ch"
-  value: string;
-  checked: boolean;         // for checkboxes
-  readonly: boolean;
-  required: boolean;
-  rect: [number, number, number, number];
-  options: string[];        // for combo/list fields
-}
-```
-
-Returns `"[]"` when the document has no `/AcroForm`.
-
-### `set_field_value(field_name, value)` / `get_field_value(field_name)` {#set-field-value}
-
-```typescript
-set_field_value(field_name: string, value: string): void
-get_field_value(field_name: string): string
-```
-
-For checkboxes, pass `"true"` or `"Yes"` to check, anything else to uncheck.
-
-## Redaction
-
-```typescript
-add_redact(page_index, x, y, width, height, r, g, b): void
-apply_redactions(): void
-```
-
-`add_redact` marks a rectangle for redaction. `apply_redactions()` permanently removes the underlying content and fills the area with the specified colour.
-
-## Metadata
-
-```typescript
-set_metadata(title: string, author: string, subject: string, keywords: string): void
-```
-
-Pass an empty string to leave a field unchanged.
-
-## Digital signatures
-
-```typescript
-is_signed(): boolean
-```
-
-Returns `true` if the PDF contains a digital signature. Editing and re-saving will invalidate the signature — warn the user before proceeding.
-
-## Memory
-
-```typescript
-free(): void
-```
-
-Same as `WasmDocument.free()`. Call when the editor session ends, or use `using`.
+The raw methods throw plain `Error`s, not `PdfEditError`.

@@ -1,199 +1,89 @@
-# WasmDocument
+---
+title: PdfDocument
+description: API reference for PdfDocument in @rectopdf/sdk - open a PDF read-only, get page sizes and geometry, extract text and text spans, search, read metadata, outline and annotations, and use the raw WebAssembly object for regex search.
+---
 
-`WasmDocument` is a parsed, **read-only** PDF. It cannot modify the file — use [`WasmEditor`](/api/editor) for mutations.
+# PdfDocument
 
-## Creating a document
+`PdfDocument` is a read-only parsed PDF. Open it, read from it, and `free()` it. Every method below is synchronous.
 
-### `WasmDocument.parse(bytes)` {#parse}
+```ts
+import { initPdfSdk, PdfDocument } from '@rectopdf/sdk';
 
-```typescript
-static parse(bytes: Uint8Array): WasmDocument
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+
+using doc = PdfDocument.open(bytes);
+console.log(doc.pageCount(), doc.getMetadata().title);
 ```
 
-Parses a PDF from a byte buffer. Throws if the bytes are not a valid PDF.
+## Opening
 
-```typescript
-const response = await fetch('/document.pdf');
-const bytes = new Uint8Array(await response.arrayBuffer());
-const doc = WasmDocument.parse(bytes);
-```
+| Method | Description |
+|---|---|
+| `PdfDocument.open(bytes)` | Parses PDF bytes. Throws `PdfParseError` if the file is not a readable PDF, or if it is encrypted and needs a password. Encrypted files whose user password is empty (owner-password-only protection) open without a password. |
+| `PdfDocument.openWithPassword(bytes, password)` | Parses a password-protected PDF. The password is a string; it is UTF-8 encoded for the engine. The password is tried as both user and owner password. Throws `PdfParseError` on a wrong password. |
+| `openDocument(bytes)` | Same as `PdfDocument.open`, intended for `using` declarations. |
+| `openRemote(url, { onProgress })` | Opens a remote PDF with HTTP range requests; see [Core concepts](../guide/concepts). Returns a `Promise<PdfDocument>`. |
+| `isPdfEncrypted(bytes)` | Quick check (reads only the trailer) whether bytes are encrypted. |
 
-### `WasmDocument.parse_with_password(bytes, password)` {#parse-with-password}
+## Pages
 
-```typescript
-static parse_with_password(bytes: Uint8Array, password: Uint8Array): WasmDocument
-```
+| Method | Returns |
+|---|---|
+| `pageCount()` | Number of pages. |
+| `pageSize(pageIndex)` | `{ widthPt, heightPt }` in points. |
+| `pageGeometry(pageIndex)` | `{ box: [x1, y1, x2, y2], rotate: 0 \| 90 \| 180 \| 270 }`: the MediaBox in user space and the page rotation. Use it to map search bounds, text spans and annotation rectangles onto the rendered (rotated) image. |
 
-Opens an encrypted PDF. `password` is the UTF-8 encoded user or owner password. Throws if the password is wrong. Use [`is_pdf_encrypted`](/api/types#is-pdf-encrypted) to check before attempting.
-
-```typescript
-const enc = new TextEncoder();
-const doc = WasmDocument.parse_with_password(bytes, enc.encode('s3cret'));
-```
-
-## Page information
-
-### `page_count()` {#page-count}
-
-```typescript
-page_count(): number
-```
-
-Returns the total number of pages.
-
-### `page_size(page_index)` {#page-size}
-
-```typescript
-page_size(page_index: number): Float64Array
-```
-
-Returns `[width_pt, height_pt]` from the page's MediaBox in PDF user-space points (1 pt = 1/72 inch).
-
-Common sizes:
-- A4: `[595, 842]`
-- US Letter: `[612, 792]`
-
-```typescript
-const [w, h] = doc.page_size(0);
-console.log(`Page is ${w} × ${h} pts`);
-```
+Page indices are 0-based. An out-of-range index throws an error from the engine.
 
 ## Text
 
-### `extract_text(page_index)` {#extract-text}
+| Method | Returns |
+|---|---|
+| `extractText(pageIndex)` | Plain text of one page. |
+| `extractTextSpans(pageIndex)` | `TextSpan[]`: each run with `text`, `x`, `y`, `width`, `height`, `fontSize`, `fontName`, in user space (origin bottom-left). |
+| `search(query, caseSensitive = false)` | `SearchMatch[]` across all pages: `{ pageIndex, text, bounds }`. Throws `PdfSearchError` if the search fails. An empty query returns no matches. |
+| `resolveFontName(pageIndex, resourceKey)` | The real font name for a font resource key such as `"F1"`. |
 
-```typescript
-extract_text(page_index: number): string
-```
+Search is available on every tier. It does not normalise Unicode and is not diacritic-insensitive.
 
-Returns the plain text content of a page, with whitespace preserved as-is from the PDF stream.
+## Document information
 
-### `extract_text_spans(page_index)` {#extract-text-spans}
+| Method | Returns |
+|---|---|
+| `getMetadata()` | `PdfMetadata`: `title`, `author`, `subject`, `keywords`, `creator`, `producer` (each optional). |
+| `getOutline()` | `OutlineItem[]`: the bookmark tree (`title`, `destPage`, `open`, `children`). |
+| `listAnnotations(pageIndex)` | `Annotation[]`: `subtype`, `rect`, and when present `color`, `quadPoints`, `contents`. |
 
-```typescript
-extract_text_spans(page_index: number): string   // JSON
-```
+## The raw object
 
-Returns a JSON array of positioned text spans. Each span contains:
+`doc.raw` returns the underlying WebAssembly `WasmDocument` for engine methods that the wrapper does not cover. Its methods use `snake_case` and return JSON strings.
 
-```typescript
-interface TextSpan {
-  text: string;
-  x: number;          // PDF user-space x (origin bottom-left)
-  y: number;          // PDF user-space y
-  width: number;
-  height: number;     // approximate (= font_size)
-  font_size: number;
-  font_name: string;
-}
-```
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
 
-```typescript
-const spans: TextSpan[] = JSON.parse(doc.extract_text_spans(0));
-```
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
 
-## Search
-
-### `search_text(query, case_sensitive)` {#search-text}
-
-```typescript
-search_text(query: string, case_sensitive: boolean): string   // JSON
-```
-
-Searches all pages for `query`. Returns a JSON array:
-
-```typescript
-interface SearchMatch {
+// Regular-expression search (Free tier). Throws if the pattern is invalid.
+const hits = JSON.parse(doc.raw.search_text_regex('INV-\\d{4}', false)) as Array<{
   page_index: number;
   text: string;
-  bounds: [number, number, number, number];   // [x1, y1, x2, y2] in PDF pts
-}
+  bounds: [number, number, number, number];
+}>;
+console.log(hits.length);
+
+// Text in reading order for multi-column pages, and with line-end hyphens removed.
+console.log(doc.raw.extract_text_columns(0, 20));
+console.log(doc.raw.extract_text_dehyphenated(0));
+
+// Permission flags of an encrypted file, and optional-content layers.
+console.log(doc.raw.get_permissions());
+console.log(doc.raw.list_layers());
 ```
 
-```typescript
-const matches: SearchMatch[] = JSON.parse(doc.search_text('invoice', false));
-matches.forEach(m => console.log(`Found on page ${m.page_index + 1}`));
-```
+## Freeing
 
-## Annotations
-
-### `list_annotations(page_index)` {#list-annotations}
-
-```typescript
-list_annotations(page_index: number): string   // JSON
-```
-
-Returns a JSON array of annotations on the page:
-
-```typescript
-interface Annotation {
-  subtype: string;                              // e.g. "Highlight", "Ink", "Text"
-  rect: [number, number, number, number];       // [x1, y1, x2, y2] in PDF pts
-  color?: [number, number, number];             // [r, g, b] in 0–1 range
-  quad_points?: number[];                       // for Highlight/Underline/Strikeout
-  contents?: string;                            // for Text (sticky note)
-}
-```
-
-## Metadata and structure
-
-### `get_metadata()` {#get-metadata}
-
-```typescript
-get_metadata(): string   // JSON
-```
-
-Returns document metadata:
-
-```typescript
-interface Metadata {
-  title: string;
-  author: string;
-  subject: string;
-  keywords: string;
-  creator: string;
-  producer: string;
-}
-```
-
-### `get_outline()` {#get-outline}
-
-```typescript
-get_outline(): string   // JSON
-```
-
-Returns the document outline (bookmarks) as a nested array:
-
-```typescript
-interface OutlineItem {
-  title: string;
-  dest_page: number;    // 0-based page index
-  open: boolean;
-  children: OutlineItem[];
-}
-```
-
-### `resolve_font_name(page_index, resource_key)` {#resolve-font-name}
-
-```typescript
-resolve_font_name(page_index: number, resource_key: string): string
-```
-
-Resolves a PDF font resource key (e.g. `"F1"`) to the actual font name (e.g. `"Helvetica-Bold"`). Returns `"Helvetica"` as a fallback.
-
-## Memory
-
-### `free()` {#free}
-
-```typescript
-free(): void
-```
-
-Releases the WASM heap memory. Must be called when the document is no longer needed. After calling `free()`, all further method calls on the object throw.
-
-Also implements `Symbol.dispose` for the `using` statement.
-
-```typescript
-using doc = WasmDocument.parse(bytes);
-// doc.free() is called automatically
-```
+`doc.free()` or `using` releases the WebAssembly memory. See [Memory management](../guide/memory).

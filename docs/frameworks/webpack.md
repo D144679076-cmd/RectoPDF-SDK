@@ -1,143 +1,44 @@
-# Webpack
+---
+title: webpack
+description: Use Recto with webpack 5 - the engine loads through a standard asset URL, so you need no WebAssembly experiment; the one rule to add if your config treats .wasm files specially.
+---
 
-Webpack 5 supports WebAssembly via the `experiments.asyncWebAssembly` flag.
+# webpack
 
-## Webpack 5 configuration
+With webpack 5, Recto works as a normal ES module dependency. The SDK loads its `.wasm` file with `new URL('pdf_core_bg.wasm', import.meta.url)`, which webpack emits as an asset. You do not need `experiments.asyncWebAssembly` or a WebAssembly loader.
 
-```javascript
+```sh
+npm install @rectopdf/editor @rectopdf/sdk
+```
+
+```ts
+// index.ts
+import '@rectopdf/editor';
+
+document.querySelector('pdf-editor')!.setAttribute('src', '/sample.pdf');
+```
+
+## If your config handles `.wasm` files
+
+If you enabled `experiments.asyncWebAssembly` for another library, webpack may try to compile Recto's `.wasm` file as a module instead of copying it. Force it to be an asset:
+
+```js
 // webpack.config.js
 module.exports = {
-  experiments: {
-    asyncWebAssembly: true,
-  },
-  // …
-};
-```
-
-For Create React App (CRA), you cannot modify `webpack.config.js` directly without ejecting. Use CRACO or `@craco/craco` instead:
-
-## Create React App (CRACO)
-
-```sh
-npm install @craco/craco
-```
-
-```javascript
-// craco.config.js
-module.exports = {
-  webpack: {
-    configure(webpackConfig) {
-      webpackConfig.experiments = {
-        ...webpackConfig.experiments,
-        asyncWebAssembly: true,
-      };
-      return webpackConfig;
-    },
-  },
-};
-```
-
-Update `package.json` scripts:
-
-```json
-{
-  "scripts": {
-    "start": "craco start",
-    "build": "craco build",
-    "test": "craco test"
-  }
-}
-```
-
-## Usage in a CRA/Webpack app
-
-With async WASM enabled, import and initialise as usual:
-
-```typescript
-// src/pdfCore.ts — initialise once, export the singleton
-import init, { init_logging } from 'pdf-core';
-
-let initPromise: Promise<void> | null = null;
-
-export function ensurePdfCore(): Promise<void> {
-  if (!initPromise) {
-    initPromise = init().then(() => { init_logging(); });
-  }
-  return initPromise;
-}
-```
-
-```typescript
-// src/App.tsx
-import { useEffect, useRef } from 'react';
-import { WasmDocument, WasmRenderer } from 'pdf-core';
-import { ensurePdfCore } from './pdfCore';
-
-export function PdfPage({ url }: { url: string }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      await ensurePdfCore();
-      const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-      if (cancelled) return;
-
-      const doc = WasmDocument.parse(bytes);
-      const canvas = canvasRef.current!;
-      const dpr = window.devicePixelRatio || 1;
-      const result = WasmRenderer.render_page(doc, 0, 1.5 * dpr);
-      canvas.width  = result.width;
-      canvas.height = result.height;
-      canvas.style.width  = `${result.width  / dpr}px`;
-      canvas.style.height = `${result.height / dpr}px`;
-      canvas.getContext('2d')!.putImageData(
-        new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-        0, 0,
-      );
-      result.free();
-      doc.free();
-    })();
-    return () => { cancelled = true; };
-  }, [url]);
-
-  return <canvas ref={canvasRef} />;
-}
-```
-
-## Webpack 4
-
-Webpack 4 does not support WebAssembly natively. Options:
-
-1. **Upgrade to Webpack 5** — strongly recommended.
-2. **Use `wasm-loader`** with `wasm-pack`'s `--target web` output:
-
-```sh
-npm install -D wasm-loader
-```
-
-```javascript
-module.exports = {
   module: {
-    rules: [
-      {
-        test: /\.wasm$/,
-        type: 'javascript/auto',
-        use: 'wasm-loader',
-      },
-    ],
+    rules: [{ test: /pdf_core.*\.wasm$/, type: 'asset/resource' }],
   },
 };
 ```
 
-Webpack 4 support is best-effort — Webpack 5 is the recommended path.
+## Self-hosting
 
-## Content Security Policy
+To serve the file from a fixed URL, copy `node_modules/@rectopdf/sdk/pkg/pdf_core_bg.wasm` to your static directory and set `wasm-url`; see [Installation](../guide/installation#self-hosting-the-wasm-file).
 
-If your app uses a strict CSP, add the WASM source to your `Content-Security-Policy` header:
+## Content-Security-Policy
 
-```
-Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval';
-```
+Add `'wasm-unsafe-eval'` to `script-src`.
 
-The `'wasm-unsafe-eval'` directive is required by all browsers to compile WebAssembly from a byte buffer.
+::: info Verification status
+We have not yet built a webpack project against the published packages. The rule above is the standard way to keep a file as an asset; tell us if your setup needs more.
+:::

@@ -1,191 +1,121 @@
+---
+title: React
+description: Use Recto in React 18 or later with the PdfEditor component from @rectopdf/react - props, event callbacks, the imperative handle, the viewer building blocks and hooks, and common pitfalls.
+---
+
 # React
 
-## Vite + React setup
+Use `PdfEditor` from `@rectopdf/react` for a full editor in React 18 or later. It is a thin wrapper around the `<pdf-editor>` web component: props become attributes, element events become callbacks, and a `ref` exposes the methods.
 
 ```sh
-npm create vite@latest my-pdf-app -- --template react-ts
-cd my-pdf-app
-npm install pdf-core @pdf-core/pdf-react vite-plugin-wasm vite-plugin-top-level-await
+npm install @rectopdf/react @rectopdf/sdk
 ```
 
-```typescript
-// vite.config.ts
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import wasm from 'vite-plugin-wasm';
-import topLevelAwait from 'vite-plugin-top-level-await';
+`@rectopdf/react` brings `@rectopdf/editor` with it. `react` and `react-dom` (18 or later) and `@rectopdf/sdk` are peer dependencies.
 
-export default defineConfig({
-  plugins: [react(), wasm(), topLevelAwait()],
-});
-```
-
-## Drop-in `<PdfViewer>` component
-
-The simplest integration — zero boilerplate:
+## PdfEditor
 
 ```tsx
-// App.tsx
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-react';
+import { useRef } from 'react';
+import { PdfEditor } from '@rectopdf/react';
+import type { PdfEditorHandle } from '@rectopdf/react';
 
-export default function App() {
-  const { doc, loading, error } = usePdfDocument('/sample.pdf');
-
-  if (loading) return <p>Loading…</p>;
-  if (error) return <p>Error: {error.message}</p>;
-  if (!doc) return null;
+export function Viewer({ url }: { url: string }) {
+  const ref = useRef<PdfEditorHandle>(null);
 
   return (
-    <div style={{ height: '100vh' }}>
-      <PdfViewer doc={doc} showThumbnails showSearch />
-    </div>
+    <PdfEditor
+      ref={ref}
+      src={url}
+      lang="en"
+      theme="light"
+      zoom="fit-width"
+      licenseKey={import.meta.env['VITE_RECTO_KEY']}
+      onReady={({ pageCount }) => console.log('pages', pageCount)}
+      onChange={({ dirty }) => console.log('dirty', dirty)}
+      onSave={(bytes) => console.log('send', bytes.length, 'bytes to your backend')}
+      onError={({ code, message }) => console.warn(code, message)}
+      style={{ height: '100vh' }}
+    />
   );
 }
 ```
 
-`usePdfDocument` handles WASM initialisation, fetch, and memory cleanup automatically.
+### Props
 
-## Low-level WASM hook
+| Prop | Type | Maps to |
+|---|---|---|
+| `src` | `string` | `src` attribute |
+| `tools` | `string` | `tools` attribute (comma-separated groups) |
+| `lang` | `string` | `lang` attribute: `en` or `vi` |
+| `theme` | `'light' \| 'dark'` | `theme` attribute |
+| `zoom` | `number \| 'fit-width'` | `zoom` attribute |
+| `licenseKey` | `string` | `license-key` attribute |
+| `wasmUrl` | `string` | `wasm-url` attribute |
+| `strings` | `Strings` | `strings` property (UI text overrides) |
+| `className`, `style` | | Applied to the element. Give it a height |
+| `onReady` | `({ pageCount }) => void` | `ready` event |
+| `onChange` | `({ dirty, canUndo, canRedo }) => void` | `change` event |
+| `onSave` | `(bytes: Uint8Array) => void` | `save` event (the callback gets the bytes, not the event) |
+| `onError` | `(detail) => void` | `error` event: `{ error, code, message, licenseKind? }` |
+| `onPageChange` | `({ page, pageCount }) => void` | `pagechange` event (1-based `page`) |
 
-For custom rendering without the component library:
+Attributes, events and their meaning are described in the [`<pdf-editor>` guide](../guide/pdf-editor).
 
-```tsx
-import { useEffect, useRef } from 'react';
-import { usePdfDocument } from '@pdf-core/pdf-react';
-import { WasmRenderer } from 'pdf-core';
-import { getDpr } from '@pdf-core/pdf-ui-core';
+### The handle
 
-function SinglePage({ url, pageIndex = 0 }: { url: string; pageIndex?: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { doc } = usePdfDocument(url);
+`ref` gives you:
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !doc) return;
-
-    const dpr = getDpr();
-    const result = WasmRenderer.render_page(doc, pageIndex, 1.5 * dpr);
-    canvas.width  = result.width;
-    canvas.height = result.height;
-    canvas.style.width  = `${result.width  / dpr}px`;
-    canvas.style.height = `${result.height / dpr}px`;
-    canvas.getContext('2d')!.putImageData(
-      new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-      0, 0,
-    );
-    result.free();
-  }, [doc, pageIndex]);
-
-  return <canvas ref={canvasRef} />;
-}
-```
-
-## Providing PDF bytes directly
+| Member | Description |
+|---|---|
+| `load(source, password?)` | Open a URL, `ArrayBuffer` or `Uint8Array` |
+| `save()` | Resolves with the bytes and fires `onSave` |
+| `setTool(id)`, `undo()`, `redo()` | Same as the element |
+| `element` | The underlying `<pdf-editor>` element (or `null`), for `goToPage`, `setZoom`, `editor` and the rest |
 
 ```tsx
-function UploadAndRender() {
-  const [bytes, setBytes] = useState<Uint8Array | null>(null);
-  const { doc, loading } = usePdfDocument(bytes);
+import { useRef } from 'react';
+import { PdfEditor } from '@rectopdf/react';
+import type { PdfEditorHandle } from '@rectopdf/react';
+
+export function Opener() {
+  const ref = useRef<PdfEditorHandle>(null);
+
+  async function onFile(file: File) {
+    await ref.current?.load(new Uint8Array(await file.arrayBuffer()));
+    ref.current?.element?.goToPage(1);
+  }
 
   return (
     <>
-      <input
-        type="file"
-        accept=".pdf"
-        onChange={async e => {
-          const file = e.target.files?.[0];
-          if (file) setBytes(new Uint8Array(await file.arrayBuffer()));
-        }}
-      />
-      {loading && <p>Parsing…</p>}
-      {doc && <PdfViewer doc={doc} />}
+      <input type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      <PdfEditor ref={ref} style={{ height: '80vh' }} />
     </>
   );
 }
 ```
 
-## Individual components
+Event listeners are attached directly to the element, not through React's synthetic events, so they work with React 18. Callbacks always see the latest props.
 
-Import components individually for custom layouts:
+## Building blocks
+
+The package also exports `PdfViewer`, `PdfPage`, `PdfThumbnails`, `PdfSearchPanel`, `AnnotationLayer`, `FormLayer` and `Toolbar`, plus the hooks `usePdfDocument`, `usePdfRenderer` and `useSearch`. They work on the raw WebAssembly `WasmDocument`, not on the SDK's `PdfDocument` class, and they do not edit. Use them if you want to build a custom viewer.
 
 ```tsx
-import {
-  PdfPage,
-  PdfThumbnails,
-  PdfSearchPanel,
-  AnnotationLayer,
-  Toolbar,
-  usePdfDocument,
-} from '@pdf-core/pdf-react';
-import { useState, useRef } from 'react';
+import { PdfViewer, usePdfDocument } from '@rectopdf/react';
 
-function CustomViewer({ url }: { url: string }) {
-  const { doc } = usePdfDocument(url);
-  const [scale, setScale] = useState(1.0);
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState({ w: 0, h: 0 });
-
-  if (!doc) return null;
-
-  return (
-    <div style={{ display: 'flex', height: '100vh', flexDirection: 'column' }}>
-      <Toolbar
-        scale={scale}
-        onZoomIn={() => setScale(s => Math.min(s + 0.25, 5))}
-        onZoomOut={() => setScale(s => Math.max(s - 0.25, 0.25))}
-        onFitPage={() => setScale(1.0)}
-        onFitWidth={() => setScale(1.0)}
-      />
-      <div style={{ display: 'flex', flex: 1 }}>
-        <aside style={{ width: 140, borderRight: '1px solid #ddd' }}>
-          <PdfThumbnails doc={doc} currentPage={page} onPageSelect={setPage} />
-        </aside>
-        <main style={{ flex: 1, overflow: 'auto', position: 'relative' }}>
-          <PdfPage
-            doc={doc}
-            pageIndex={page}
-            scale={scale}
-            onRendered={(w, h) => setPageSize({ w, h })}
-          />
-          <AnnotationLayer
-            doc={doc}
-            pageIndex={page}
-            pageWidthPt={doc.page_size(page)[0]}
-            pageHeightPt={doc.page_size(page)[1]}
-            scale={scale}
-          />
-        </main>
-      </div>
-    </div>
-  );
+export function SimpleViewer({ url }: { url: string }) {
+  const { doc, loading, error } = usePdfDocument(url);
+  if (loading) return <p>Loading...</p>;
+  if (error || !doc) return <p>Could not open the file.</p>;
+  return <PdfViewer doc={doc} showThumbnails showSearch />;
 }
 ```
 
-## Next.js App Router {#nextjs}
+`usePdfDocument(source, password?)` takes a URL string or bytes, initialises the engine for you, and frees the document when it is replaced or the component unmounts. `PdfViewer` props are `doc`, `initialScale`, `showThumbnails`, `showSearch` and `onScaleChange`.
 
-WASM cannot run on the server. Wrap everything in `'use client'` and lazy-import the viewer:
+## Things to know
 
-```typescript
-// app/pdf-viewer/page.tsx
-import dynamic from 'next/dynamic';
-
-const PdfViewer = dynamic(() => import('./PdfViewerClient'), { ssr: false });
-
-export default function Page() {
-  return <PdfViewer url="/sample.pdf" />;
-}
-```
-
-```typescript
-// app/pdf-viewer/PdfViewerClient.tsx
-'use client';
-import { PdfViewer, usePdfDocument } from '@pdf-core/pdf-react';
-
-export default function PdfViewerClient({ url }: { url: string }) {
-  const { doc, loading } = usePdfDocument(url);
-  if (loading || !doc) return <p>Loading…</p>;
-  return <div style={{ height: '100vh' }}><PdfViewer doc={doc} /></div>;
-}
-```
-
-See the full [Next.js guide](/frameworks/nextjs) for `next.config.ts` settings.
+- React 18 StrictMode mounts effects twice in development. The wrapper is safe for this; the engine loads once.
+- In a server-rendering framework, the editor must render on the client only; see [Next.js](./nextjs).
+- The `PdfEditor` wrapper has the same [current limitations](../guide/pdf-editor#current-limitations) as the element: text editing and saving work; formatting, annotation tools, signing and page operations are not in the UI yet.

@@ -6,8 +6,8 @@ Measured on 2026-11-26 (fonts as one Liberation bundle + one DejaVu bundle, rust
 
 | Package (WASM file) | Raw | gzip -9 | brotli -q 11 |
 |---|---|---|---|
-| `@pdf-core/viewer` (`pdf_core_viewer_bg.wasm`, render + parse + search, read-only) | 4.88 MB (4,879,171) | 3.48 MB (3,476,008) | 3.21 MB (3,205,027) |
-| `@pdf-core/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
+| `@rectopdf/viewer` (`pdf_core_viewer_bg.wasm`, render + parse + search, read-only) | 4.88 MB (4,879,171) | 3.48 MB (3,476,008) | 3.21 MB (3,205,027) |
+| `@rectopdf/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
 | SDK build without the JS-actions engine (`wasm-render-no-js`, used by the editor e2e) | 6.30 MB (6,302,922) | 4.01 MB (4,012,270) | 3.56 MB (3,564,487) |
 
 MB here means 10^6 bytes. The JS glue next to each WASM file is small: 29 KB / 107 KB / 102 KB raw (6 / 19 / 19 KB gzip) for viewer / sdk / sdk-no-js.
@@ -16,9 +16,9 @@ Framework packages (concatenated `dist/*.js`, measured 2026-11-26; gzip/brotli a
 
 | Package | Raw | gzip -9 | brotli -q 11 |
 |---|---|---|---|
-| `@pdf-core/pdf-react` | 18.6 KB | 5.3 KB | 4.7 KB |
-| `@pdf-core/pdf-vue` | 15.6 KB | 4.9 KB | 4.3 KB |
-| `@pdf-core/editor` (`dist/index.js`, excludes the WASM) | 93.1 KB | 26.5 KB | 23.1 KB |
+| `@rectopdf/pdf-react` | 18.6 KB | 5.3 KB | 4.7 KB |
+| `@rectopdf/pdf-vue` | 15.6 KB | 4.9 KB | 4.3 KB |
+| `@rectopdf/editor` (`dist/index.js`, excludes the WASM) | 93.1 KB | 26.5 KB | 23.1 KB |
 
 Earlier versions of this page quoted "~900 KB brotli" and "3.7 MB raw". Those figures were never measured and were wrong: the engine embeds about 5 MB of fonts and 0.8 MB of CMaps, so the real brotli size is about 3.3 to 3.9 MB. We have **not** measured competitor SDKs, so this page makes no comparison with them.
 
@@ -41,38 +41,34 @@ Content-Encoding: br      (or gzip)
 
 ## Lazy loading (recommended)
 
-Don't load the WASM eagerly on page load. Load it only when the user opens the PDF viewer:
+Do not load the WebAssembly file on page load. Load it when the user opens a PDF:
 
-```typescript
-// ✅ Lazy — WASM not loaded until the button is clicked
-async function openEditor() {
-  const { default: init, WasmDocument, WasmRenderer } = await import('pdf-core');
-  await init();
-  const doc = WasmDocument.parse(bytes);
-  renderPage(doc, 0, canvas);
+```ts
+// The engine is downloaded and compiled only when this function runs.
+export async function openEditor(bytes: Uint8Array) {
+  const { initPdfSdk, PdfEditor } = await import('@rectopdf/sdk');
+  await initPdfSdk();
+  return PdfEditor.open(bytes);
 }
 ```
 
-In React:
+`<pdf-editor>` already loads the engine lazily: it initialises the SDK the first time a document is opened. To avoid even the component's JavaScript, import it on demand:
 
-```tsx
-const PdfViewer = lazy(() => import('./PdfViewer')); // defers the import
+```ts
+document.querySelector('#open')!.addEventListener('click', async () => {
+  await import('@rectopdf/editor'); // registers <pdf-editor>
+  document.querySelector('pdf-editor')!.load('/doc.pdf');
+});
 ```
 
-In Next.js:
-
-```tsx
-const PdfViewer = dynamic(() => import('./PdfViewer'), { ssr: false });
-```
+In React use `lazy(() => import('./Editor'))`; in Next.js use `dynamic(() => import('./Editor'), { ssr: false })`.
 
 ## Caching
 
 The browser caches the WASM binary by URL. To maximise cache hits:
 
 1. Deploy `pdf_core_bg.wasm` with a long `Cache-Control: max-age=31536000, immutable` header.
-2. Include the package version in the file path (Vite does this automatically via content hashing).
-
-After the first load, subsequent visits compile the WASM from the compiled `WebAssembly.Module` stored in the browser cache — startup time drops to < 10ms.
+2. Include a content hash or the package version in the file path (Vite and webpack do this for asset files).
 
 ## Multiple pages / tabs
 
@@ -80,7 +76,6 @@ The WASM binary is loaded once per origin. If your app opens multiple tabs, each
 
 ## Tips for minimal bundle
 
-- Import only the functions you use — tree-shaking removes unused JS glue code.
 - The WASM binary itself is not tree-shakeable (it's a single pre-compiled artifact), but unused Rust functions are eliminated during the Rust build.
-- For read-only viewers that don't need editing, use `@pdf-core/viewer` (built with the `wasm-viewer` feature): it is about 1.4 MB smaller raw than the no-JS SDK build.
+- For read-only viewers that do not need editing, use `@rectopdf/viewer` (built with the `wasm-viewer` feature): it is about 1.4 MB smaller raw than the no-JS SDK build, but it cannot open encrypted files.
 - Building the Rust crate yourself with `make wasm-viewer WASM_SMALL=1` uses `opt-level="z"` + LTO and is ~11 % smaller raw (~4 % brotli) but renders roughly 65 % slower in our measurement, so the published packages do not use it.
