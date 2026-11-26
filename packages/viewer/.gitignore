@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 pkg/*
 !pkg/.gitkeep
+node_modules
