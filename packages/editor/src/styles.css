@@ -312,3 +312,13 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 .pdfe-tf-msg[hidden] { display: none; }
 .pdfe-tf-actions { display: flex; gap: 8px; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .pdfe-tl-caret { animation: none; } }
+
+.pdfe-license-notice {
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--_bad-text);
+  background: var(--_bad-bg);
+  border-bottom: 1px solid var(--_bad-border);
+}
+.pdfe-license-notice[hidden] { display: none; }

@@ -108,3 +108,14 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | T2 | Playwright "Vietnamese (Chromium) fixture: edit…save…reopen" runs ~33 s alone, can hit the 60 s timeout under parallel load | Low (flaky) | Raise that test's timeout or slim the fixture flow |
 | B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@pdf-core/viewer` has never been usable | ~~Blocker (G4)~~ **Resolved (G4a, 2026-11-26)** | `mod wasm` gated on `any(wasm-core, wasm-viewer)`; viewer exports parse/render/text/search/outline/metadata; Rust test `tests/wasm_viewer_api.rs` + Playwright `packages/viewer/e2e` (chromium/firefox/webkit). Report `.doc/wasm-viewer-build-2026-11-26.md` |
 | B2 | `make wasm-sdk` (JS actions) fails to link: QuickJS C needs ~50 libc symbols (malloc/free/realloc, string, snprintf/vsnprintf/strtod, math, gettimeofday/localtime_r, abort/__assert_fail) that wasm32-unknown-unknown lacks; wasi env vars only provide headers | **RESOLVED (G4b, 2026-11-26)** | wasi-libc `libc.a` linked lazily from `build.rs` (printf family/strtod/libm/string) + Rust `src/js/libc_shim` (heap, abort, time, no-op stdio, lock stubs). Browser test `packages/sdk/e2e` passes on chromium/firefox/webkit; wasm has no WASI imports |
+
+
+## License keys (G7, 2026-11-26)
+
+| # | Issue | Severity | Status / Fix |
+|---|---|---|---|
+| LIC-1 | Symmetric HMAC secret (`PDF_CORE_LICENSE_SECRET`) compiled into every binary/WASM: anyone could extract it and mint permanent Enterprise keys | Critical (release blocker) | Fixed in G7: Ed25519, only the public key ships; v1 keys rejected |
+| LIC-2 | Maintainer must generate the release key pair (`keygen --generate-keypair`) and set the `PDF_CORE_LICENSE_PUBKEY` secret before the first publish; until then dev builds embed the TEST public key | Release blocker | `publish.yml` fails without the secret; artifact check rejects the test key |
+| LIC-3 | Domain lock is a client-side check on `location.hostname`; it can be patched out and no key can be revoked once issued (offline verification) | Info (by design, not DRM) | Documented in `docs/guide/licensing.md`; use short expiries for revocation-by-expiry |
+| LIC-4 | A crate built from source without `PDF_CORE_LICENSE_PUBKEY` embeds the public TEST key, so keys signed with the (committed) test private key verify in such builds | Low (source builds are ELv2-licensed anyway) | Documented; official WASM/npm artifacts use the release key |
+

@@ -31,7 +31,7 @@
 - **Search failures are surfaced, not swallowed** (search itself is Free tier since engine 551d032, so this only fires on real engine errors): the UI shows "Search unavailable" and emits `error` (`code: 'search'`).
 - **Password flow lives in the component** (`role=dialog`, focus trap, Esc cancels); a wrong password keeps the dialog open and emits `error` (`code: 'password'`) without tearing down any open document.
 - **Visual baselines are per browser, not per OS** (`snapshotPathTemplate`), `maxDiffPixelRatio` 0.03.
-- **Licensed features in tests**: the engine HMAC secret is compile-time (`PDF_CORE_LICENSE_SECRET`, placeholder when unset). `gen-test-license.mjs` signs a Pro key with the same secret; the harness injects it unless `?free=1`. CI builds WASM with a throw-away secret and uses the same value for the key.
+- **Licensed features in tests**: since G7 keys are Ed25519-signed. `gen-test-license.mjs` signs a Pro key with the committed TEST private key (`pdf-editor-rust-core/tests/fixtures/license/test-ed25519.key`); dev/CI WASM builds embed the matching test public key (no env needed). The harness injects the key unless `?free=1`.
 - The Document panel shows `Signature check unavailable` when the WASM build has no signature support (`verifySignatures` throws); with support it summarises valid/invalid and PAdES levels.
 
 ## Test Coverage

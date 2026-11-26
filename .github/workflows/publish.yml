@@ -3,7 +3,10 @@ name: Publish packages
 # Tag `vX.Y.Z` publishes the npm packages (version X.Y.Z, all six packages share
 # one version) and the `pdf-core` crate to crates.io (its own version, taken from
 # pdf-editor-rust-core/Cargo.toml — it may differ from the npm version).
-# Secrets: NPM_TOKEN, CARGO_REGISTRY_TOKEN.
+# Secrets: NPM_TOKEN, CARGO_REGISTRY_TOKEN, PDF_CORE_LICENSE_PUBKEY (the release
+# Ed25519 *public* key, 64 hex chars; the matching private key never enters CI).
+# The npm job fails when it is missing, so a WASM built with the dev/test key can
+# never be published.
 
 on:
   push:
@@ -42,6 +45,11 @@ jobs:
   build-and-publish:
     name: Publish npm packages
     runs-on: ubuntu-latest
+    env:
+      # build.rs embeds this public key; REQUIRE makes the build panic if it is
+      # unset or equals the committed test key.
+      PDF_CORE_LICENSE_PUBKEY: ${{ secrets.PDF_CORE_LICENSE_PUBKEY }}
+      PDF_CORE_REQUIRE_LICENSE_PUBKEY: "1"
     permissions:
       contents: read
       id-token: write   # Required for npm provenance
@@ -61,6 +69,13 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Require release license public key
+        run: |
+          if ! printf '%s' "$PDF_CORE_LICENSE_PUBKEY" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+            echo "::error::secret PDF_CORE_LICENSE_PUBKEY is missing or is not 64 hex characters; refusing to publish WASM built with the test key"
+            exit 1
+          fi
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -101,6 +116,12 @@ jobs:
       - name: Verify WASM sizes
         working-directory: pdf-editor-rust-core
         run: make check-size
+
+      # The shipped SDK WASM must embed the release public key, must not embed
+      # the test public key, and must contain no private key material.
+      - name: Verify license keys in the WASM artifact
+        working-directory: pdf-editor-rust-core
+        run: node scripts/check-license-artifact.mjs ../packages/sdk/pkg/pdf_core_bg.wasm --pubkey-hex "$PDF_CORE_LICENSE_PUBKEY"
 
       # packages/ is an npm workspace root without a root lockfile; the SDK keeps
       # its own package-lock.json, so install it standalone.

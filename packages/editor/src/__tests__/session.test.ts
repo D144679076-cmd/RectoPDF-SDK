@@ -32,7 +32,9 @@ describe('session', () => {
     expect(tryActivateLicense('KEY')).toBeNull();
     expect(sdk.state.activated).toEqual(['KEY']);
     sdk.state.licenseError = 'expired';
-    expect(tryActivateLicense('KEY2')).toBe('expired');
+    expect(tryActivateLicense('KEY2')).toEqual({ message: 'expired', kind: 'unknown' });
+    sdk.state.licenseError = Object.assign(new Error('x'), { kind: 'wrong_domain' }) as never;
+    expect(tryActivateLicense('KEY3')?.kind).toBe('wrong_domain');
   });
 
   it('opens a plain document and exposes pages, text search and rendering', () => {

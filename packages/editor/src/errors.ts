@@ -5,4 +5,6 @@ export interface PdfEditorErrorDetail {
   error: unknown;
   code: PdfEditorErrorCode;
   message: string;
+  /** For `code: 'license'`: the engine's rejection reason (`expired`, `wrong_domain`, `v1_format`, `bad_signature`, ...). */
+  licenseKind?: string;
 }

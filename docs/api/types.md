@@ -49,7 +49,7 @@ Returns `true` if the PDF byte buffer has an `/Encrypt` entry in its trailer. Fa
 function activate_license(key: string, now_unix_secs: number): void
 ```
 
-Activates a license key for the current WASM session. `now_unix_secs` is used to validate expiry — pass `Math.floor(Date.now() / 1000)`. Throws if the key is malformed, the signature is invalid, or a license was already activated.
+Activates a license key for the current WASM session. `now_unix_secs` is used to validate expiry — pass `Math.floor(Date.now() / 1000)`. Throws if the key is malformed, the signature is invalid, the key is expired or locked to another domain, or a license was already activated. The message starts with a stable `[license:<kind>]` token (`malformed`, `v1_format`, `bad_signature`, `expired`, `wrong_domain`, `domain_unavailable`, `already_activated`); `@pdf-core/sdk` turns it into a `PdfLicenseError`. See the [licensing guide](/guide/licensing).
 
 ### `current_license_tier()` {#current-license-tier}
 

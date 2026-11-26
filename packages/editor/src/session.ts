@@ -43,13 +43,20 @@ export function resetSdkForTests(): void {
   sdkReady = null;
 }
 
-/** Activate a license key (never throws; returns the error message on failure). */
-export function tryActivateLicense(key: string): string | null {
+/** Why a license key was rejected, as reported by the SDK (`unknown` for foreign errors). */
+export interface LicenseFailure {
+  message: string;
+  kind: string;
+}
+
+/** Activate a license key (never throws; returns the failure on rejection). */
+export function tryActivateLicense(key: string): LicenseFailure | null {
   try {
     activateLicense(key);
     return null;
   } catch (e) {
-    return e instanceof Error ? e.message : String(e);
+    const kind = (e as { kind?: unknown } | null)?.kind;
+    return { message: e instanceof Error ? e.message : String(e), kind: typeof kind === 'string' ? kind : 'unknown' };
   }
 }
 

@@ -167,14 +167,13 @@ jobs:
   # ── @pdf-core/editor: unit tests, size budget, e2e lint rule ───────────────
   # Builds the WASM bindings once (no-JS variant: links on wasm32-unknown-unknown
   # without a C sysroot) and shares them with the Playwright matrix below.
-  # PDF_CORE_LICENSE_SECRET is a throw-away value: the UI tests generate a Pro
-  # key with the same secret (packages/editor/scripts/gen-test-license.mjs) so
-  # licensed features such as search can be exercised.
+  # No license env is set on purpose: build.rs then embeds the public TEST key
+  # and the UI tests sign Pro keys with the committed test private key
+  # (packages/editor/scripts/gen-test-license.mjs). Release builds use a
+  # different key (see publish.yml).
   editor-unit:
     name: Editor (build, unit, size, lint)
     runs-on: ubuntu-latest
-    env:
-      PDF_CORE_LICENSE_SECRET: ci-editor-ui-tests-not-a-real-secret-0123456789
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,6 +198,12 @@ jobs:
       - name: Build WASM bindings (no-JS SDK build)
         working-directory: pdf-editor-rust-core
         run: make wasm-sdk-no-js
+
+      # G7: the WASM must embed only the public key; the committed test private
+      # key must be absent from it and from the packaged crate.
+      - name: Check license keys in the WASM artifact and crate package
+        working-directory: pdf-editor-rust-core
+        run: node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --package-list
 
       - name: Upload WASM bindings
         uses: actions/upload-artifact@v4
@@ -263,8 +268,6 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-    env:
-      PDF_CORE_LICENSE_SECRET: ci-editor-ui-tests-not-a-real-secret-0123456789
     steps:
       - uses: actions/checkout@v4
         with:

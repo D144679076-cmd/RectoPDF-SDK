@@ -22,7 +22,7 @@ npm install @pdf-core/editor @pdf-core/sdk
 | `lang` | `en` (default) or `vi` |
 | `theme` | `light` (default) or `dark` |
 | `zoom` | Initial zoom: a number (`1` = 100%) or `fit-width` |
-| `license-key` | License key passed to the SDK |
+| `license-key` | Ed25519 license key (may be domain-locked). A rejected key shows a banner and emits `error` with `code: "license"` and `detail.licenseKind`; see the licensing guide |
 | `wasm-url` | URL of `pdf_core_bg.wasm` if self-hosted |
 
 ## API

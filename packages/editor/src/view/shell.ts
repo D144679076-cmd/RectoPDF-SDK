@@ -33,6 +33,8 @@ export interface Shell {
   veil: HTMLElement;
   fileInput: HTMLInputElement;
   scroller: HTMLElement;
+  /** Hidden-until-needed banner for license problems (role=alert). */
+  licenseNotice: HTMLElement;
 }
 
 /** Assemble toolbar, thumbnail sidebar, page viewport, panel and footer (layout from the approved design). */
@@ -70,15 +72,19 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
     },
   });
 
+  const licenseNotice = h('div', { class: 'pdfe-license-notice', attrs: { role: 'alert', 'data-testid': 'license-error' } });
+  licenseNotice.hidden = true;
+
   const root = h(
     'div',
     { class: 'pdfe-root', attrs: { 'data-pdfe': 'dropzone', 'data-testid': 'dropzone' } },
     toolbar.el,
+    licenseNotice,
     h('div', { class: 'pdfe-body' }, side, mainWrap, panel.el),
     footer.el,
     veil,
     fileInput,
   );
   attachDropzone(root, veil, hd.onFile);
-  return { root, toolbar, thumbs, viewport, panel, footer, stageEl, veil, fileInput, scroller };
+  return { root, toolbar, thumbs, viewport, panel, footer, stageEl, veil, fileInput, scroller, licenseNotice };
 }

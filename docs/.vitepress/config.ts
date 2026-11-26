@@ -22,6 +22,7 @@ export default defineConfig({
         { text: 'Core Concepts', link: '/guide/concepts' },
         { text: 'Memory Management', link: '/guide/memory' },
         { text: 'WASM Bundle Size', link: '/guide/wasm-bundle-size' },
+        { text: 'Licensing', link: '/guide/licensing' },
       ],
       '/api/': [
         { text: 'WasmDocument', link: '/api/document' },

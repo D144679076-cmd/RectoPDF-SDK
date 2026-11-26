@@ -5,7 +5,7 @@ export const sdk = (() => {
   const state = {
     pages: 3,
     initCalls: 0,
-    licenseError: null as string | null,
+    licenseError: null as string | Error | null,
     activated: [] as string[],
     signatures: [] as unknown[] | 'throw',
     saved: new Uint8Array([37, 80, 68, 70]),
@@ -108,7 +108,7 @@ export const sdk = (() => {
       state.initCalls++;
     }),
     activateLicense: vi.fn((k: string) => {
-      if (state.licenseError) throw new Error(state.licenseError);
+      if (state.licenseError) throw state.licenseError instanceof Error ? state.licenseError : new Error(state.licenseError);
       state.activated.push(k);
     }),
     isPdfEncrypted: vi.fn((b: Uint8Array) => text(b).startsWith('ENC')),

@@ -1,9 +1,21 @@
 import { getWasm } from './_wasm';
+import { toLicenseError } from './errors';
 import type { LicenseInfo } from './types';
 
-/** Validate and activate a license key for this WASM session. */
+/**
+ * Validate and activate a license key for this WASM session.
+ *
+ * @throws PdfLicenseError with a distinct `kind` (`expired`, `wrong_domain`,
+ *   `v1_format`, `bad_signature`, `malformed`, ...). Domain-locked keys are
+ *   checked against `location.hostname` by the engine; that check deters
+ *   copying a key to another site and is not DRM.
+ */
 export function activateLicense(key: string, nowUnixSecs = Math.floor(Date.now() / 1000)): void {
-  getWasm().activate_license(key, nowUnixSecs);
+  try {
+    getWasm().activate_license(key, nowUnixSecs);
+  } catch (e) {
+    throw toLicenseError(e);
+  }
 }
 
 /** Return the active license details. */

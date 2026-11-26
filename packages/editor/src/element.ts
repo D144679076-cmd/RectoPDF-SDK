@@ -45,6 +45,7 @@ export class PdfEditorElement extends HTMLElement {
   private stage: Stage = { kind: 'empty' };
   private dialog: PasswordPrompt | null = null;
   private licenseApplied: string | null = null;
+  private licenseFailure: string | null = null;
   private unsub: (() => void) | null = null;
   private ro: ResizeObserver | null = null;
 
@@ -56,6 +57,7 @@ export class PdfEditorElement extends HTMLElement {
   private text!: TextTool;
   private footer!: Footer;
   private stageEl!: HTMLElement;
+  private licenseNotice!: HTMLElement;
   private fileInput!: HTMLInputElement;
 
   constructor() {
@@ -272,6 +274,8 @@ export class PdfEditorElement extends HTMLElement {
     this.root.addEventListener('focusin', mark);
     for (const n of [...sr.childNodes]) if (n.nodeName !== 'STYLE') sr.removeChild(n);
     sr.append(this.root);
+    this.licenseNotice = shell.licenseNotice;
+    this.renderLicenseNotice();
 
     this.unsub = this.store.subscribe((changed, s) => this.onState(changed, s));
     if (typeof ResizeObserver !== 'undefined') {
@@ -359,7 +363,9 @@ export class PdfEditorElement extends HTMLElement {
     if (key && key !== this.licenseApplied) {
       this.licenseApplied = key;
       const err = tryActivateLicense(key);
-      if (err) this.emitError(new Error(err), 'license');
+      this.licenseFailure = err ? err.kind : null;
+      this.renderLicenseNotice();
+      if (err) this.emitError(new Error(err.message), 'license', err.kind);
     }
     let session: DocSession;
     try {
@@ -461,9 +467,33 @@ export class PdfEditorElement extends HTMLElement {
     this.dialog = null;
   }
 
-  private emitError(error: unknown, code: PdfEditorErrorCode): void {
+  private emitError(error: unknown, code: PdfEditorErrorCode, licenseKind?: string): void {
     const message = error instanceof Error ? error.message : String(error);
-    this.dispatchEvent(new CustomEvent<PdfEditorErrorDetail>('error', { detail: { error, code, message }, bubbles: true, composed: true }));
+    const detail: PdfEditorErrorDetail = { error, code, message };
+    if (licenseKind !== undefined) detail.licenseKind = licenseKind;
+    this.dispatchEvent(new CustomEvent<PdfEditorErrorDetail>('error', { detail, bubbles: true, composed: true }));
+  }
+
+  /** Show (or hide) the license banner for the last activation result. */
+  private renderLicenseNotice(): void {
+    const el = this.licenseNotice;
+    if (!el) return;
+    const kind = this.licenseFailure;
+    if (kind === null) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    const byKind: Record<string, 'licenseExpired' | 'licenseWrongDomain' | 'licenseDomainUnavailable' | 'licenseV1' | 'licenseBadSignature'> = {
+      expired: 'licenseExpired',
+      wrong_domain: 'licenseWrongDomain',
+      domain_unavailable: 'licenseDomainUnavailable',
+      v1_format: 'licenseV1',
+      bad_signature: 'licenseBadSignature',
+    };
+    el.textContent = `${this.t('licenseTitle')} ${this.t(byKind[kind] ?? 'licenseInvalid')}`;
+    el.dataset['kind'] = kind;
+    el.hidden = false;
   }
 
   // ── Zoom ────────────────────────────────────────────────────────────────

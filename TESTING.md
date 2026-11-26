@@ -212,23 +212,24 @@ cargo build --target wasm32-unknown-unknown --features wasm
 ### Phase 1-F: Licensing
 
 **Feature gate:** `--features crypto`  
-**Requires env var:** `PDF_CORE_LICENSE_SECRET` set at build time
-
-**Build setup:**
+**Build setup:** none. Without `PDF_CORE_LICENSE_PUBKEY` the build embeds the committed TEST public key and
+`cargo test` signs keys with the TEST private key (`pdf-editor-rust-core/tests/fixtures/license/`).
 ```bash
-export PDF_CORE_LICENSE_SECRET=test-secret-32-bytes-minimum-len
 cargo test --features crypto -- license
+node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --package-list   # after `make wasm-sdk-no-js`
 ```
 
 **Tests to verify:**
 
 | Test | File | Checks |
 |------|------|--------|
-| `free_tier_blocks_pro_feature` | `src/license/mod.rs` (unit) | Calling Pro API without license → `Err(LicenseRequired)` |
-| `valid_pro_key_unlocks_pro` | `src/license/mod.rs` (unit) | Valid signed key → `Tier::Pro` accepted |
-| `expired_key_fails` | `src/license/mod.rs` (unit) | Past expiry timestamp → `Err` |
-| `tampered_key_fails` | `src/license/mod.rs` (unit) | Modified HMAC → `Err` |
-| `enterprise_key_unlocks_signatures` | `src/license/mod.rs` (unit) | `Tier::Enterprise` passes signature gate |
+| `sign_verify_round_trip` | `src/license/tests.rs` | Ed25519-signed key decodes to the issued tier/licensee |
+| `flipping_any_single_bit_in_any_byte_is_rejected` | `src/license/tests.rs` | Any header/payload/signature bit flip is rejected |
+| `v1_key_gets_clear_error_and_is_never_accepted` | `src/license/tests.rs` | Old 105-byte key: "v1 ... request a new key" |
+| `expired_key_is_rejected_and_future_key_accepted` | `src/license/tests.rs` | Expiry semantics |
+| `domain_locked_key_accepts_listed_hosts_only` | `src/license/tests.rs` | Exact/wildcard host matching |
+| `parse_payload_*` | `src/license/format.rs` | Error paths of the payload parser |
+| `license.spec.ts` | `packages/editor/e2e/tests` | Real-UI: valid key works; wrong-domain/expired/v1/bad-signature banners |
 
 **WASM check:**
 ```bash

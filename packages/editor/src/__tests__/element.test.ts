@@ -155,6 +155,32 @@ describe('load()', () => {
     expect(el2.state.hasDoc).toBe(true);
   });
 
+  it.each([
+    ['expired', 'has expired'],
+    ['wrong_domain', 'not valid for this website'],
+    ['v1_format', 'Request a new key'],
+    ['bad_signature', 'signature check failed'],
+    ['domain_unavailable', 'could not be read'],
+    ['something_else', 'could not be used'],
+  ])('shows a license banner for %s and reports licenseKind', async (kind, text) => {
+    sdk.state.licenseError = Object.assign(new Error(`[license:${kind}] boom`), { kind });
+    const el = mount({ 'license-key': `K-${kind}` });
+    const seen = events(el, ['error']);
+    await el.load(PDF);
+    const banner = q(el, '[data-testid="license-error"]');
+    expect(banner.hidden).toBe(false);
+    expect(banner.getAttribute('role')).toBe('alert');
+    expect(banner.textContent).toContain(text);
+    expect(seen[0]![1].detail.code).toBe('license');
+    expect(seen[0]![1].detail.licenseKind).toBe(kind);
+  });
+
+  it('hides the license banner when the key is accepted', async () => {
+    const el = mount({ 'license-key': 'GOOD' });
+    await el.load(PDF);
+    expect(q(el, '[data-testid="license-error"]').hidden).toBe(true);
+  });
+
   it('forwards wasm-url to SDK init', async () => {
     const el = mount({ 'wasm-url': '/custom.wasm' });
     await el.load(PDF);
