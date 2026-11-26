@@ -255,3 +255,49 @@ test.describe('text editing: rotated pages and Vietnamese fixtures', () => {
     await expect(ed.searchCount).toHaveText('1 / 3');
   });
 });
+
+test.describe('undo / redo and tool shortcuts', () => {
+  test('a text commit enables Undo; Undo restores the original text, Redo re-applies the edit', async ({ page }) => {
+    const ed = await openMultipage(page);
+    const undo = page.getByRole('button', { name: 'Undo' });
+    const redo = page.getByRole('button', { name: 'Redo' });
+    await expect(undo).toBeDisabled();
+    await ed.dblclickHit('Page');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Seite 1');
+    await ed.doneButton.click();
+    await expect(undo).toBeEnabled();
+    await expect(redo).toBeDisabled();
+    await ed.find('Seite');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeEnabled();
+    await ed.find('Seite');
+    await expect(ed.searchCount).toHaveText('No results');
+    await ed.find('Page');
+    await expect(ed.searchCount).toHaveText('1 / 3');
+
+    await redo.click();
+    await expect(undo).toBeEnabled();
+    await expect(redo).toBeDisabled();
+    await ed.find('Seite');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+  });
+
+  test('the "V" shortcut advertised by the Select tooltip switches to Select; typing v in a field does not', async ({ page }) => {
+    const ed = await openMultipage(page);
+    const select = page.locator('[data-tool="select"]');
+    await expect(select).toHaveAttribute('title', 'Select (V)');
+    await ed.dblclickHit('Page');
+    await expect(ed.textInput).toBeFocused();
+    await page.keyboard.type('v');
+    await expect(ed.textTool).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await ed.scroller.click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('v');
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
+    await expect(ed.textTool).toHaveAttribute('aria-pressed', 'false');
+  });
+});

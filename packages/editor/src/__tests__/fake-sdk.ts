@@ -76,6 +76,7 @@ export const sdk = (() => {
     textEditCancel = vi.fn(() => void state.textCalls.push('cancel'));
     textEditCommit = vi.fn((id: number) => {
       state.textCalls.push(`commit(${id})`);
+      state.undoStack++; // like the engine: a committed text edit is undoable
       return { committed: true, missing: '' };
     });
     textEditState = vi.fn(() => ({

@@ -66,8 +66,12 @@ describe('<pdf-editor> text tool', () => {
     expect(sdk.state.textCalls).toContain('commit(1)');
     expect(sdk.state.textCalls.at(-1)).toBe('exit');
     expect(el.state.dirty).toBe(true);
-    // Undo stays disabled: undo/redo are not part of this step.
+    // The engine can now undo the commit, so the button must follow (regression: it stayed disabled).
+    expect(el.state.canUndo).toBe(true);
+    expect(q<HTMLButtonElement>(el, '[aria-label="Undo"]').disabled).toBe(false);
+    q<HTMLButtonElement>(el, '[aria-label="Undo"]').click();
     expect(q<HTMLButtonElement>(el, '[aria-label="Undo"]').disabled).toBe(true);
+    expect(q<HTMLButtonElement>(el, '[aria-label="Redo"]').disabled).toBe(false);
     expect(done.disabled).toBe(true);
   });
 

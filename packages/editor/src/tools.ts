@@ -13,10 +13,12 @@ export interface ToolDef {
   showLabel?: boolean;
   /** Draw a separator before this button. */
   separatorBefore?: boolean;
+  /** Single-key shortcut (lower-case, no modifier) that selects this tool outside text fields. */
+  shortcut?: string;
 }
 
 const registry: ToolDef[] = [
-  { id: 'select', group: 'view', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle' },
+  { id: 'select', group: 'view', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle', shortcut: 'v' },
   { id: 'text', group: 'text', icon: 'text', label: 'toolText', title: 'toolTextTitle', showLabel: true },
 ];
 

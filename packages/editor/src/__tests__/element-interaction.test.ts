@@ -156,6 +156,33 @@ describe('dirty / change / undo', () => {
   });
 });
 
+describe('tool shortcuts', () => {
+  const press = (el: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
+    q(el, '.pdfe-scroll').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...init }));
+
+  it('V selects the Select tool (advertised in its tooltip); not with modifiers or while typing', async () => {
+    const el = mount();
+    await el.load(PDF);
+    expect(q(el, '[data-tool="select"]').getAttribute('title')).toBe('Select (V)');
+    el.setTool('text');
+    press(el, 'v', { ctrlKey: true });
+    press(el, 'V', { shiftKey: true });
+    expect(el.state.tool).toBe('text');
+    q(el, '.pdfe-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true, composed: true, cancelable: true }));
+    expect(el.state.tool).toBe('text');
+    press(el, 'v');
+    expect(el.state.tool).toBe('select');
+  });
+
+  it('V does nothing when the tool is disabled by the `tools` attribute', async () => {
+    const el = mount({ tools: 'text' });
+    await el.load(PDF);
+    el.setTool('text');
+    press(el, 'v');
+    expect(el.state.tool).toBe('text');
+  });
+});
+
 describe('tools', () => {
   it('setTool selects known tools and ignores unknown ones', async () => {
     const el = mount();

@@ -321,7 +321,9 @@ export class PdfEditorElement extends HTMLElement {
     this.session?.refresh();
     this.queue?.clear();
     this.viewport.invalidate();
+    this.resetSearch();
     this.store.set({ dirty: true });
+    this.syncUndo();
   }
 
   private syncAll(): void {
@@ -355,7 +357,7 @@ export class PdfEditorElement extends HTMLElement {
     try {
       await ensureSdk(this.getAttribute('wasm-url') ?? undefined);
     } catch (e) {
-      if (id === this.loadId) this.fail(e, 'parse');
+      if (id === this.loadId) this.fail(e, 'engine');
       throw e;
     }
     if (id !== this.loadId) return;
@@ -451,7 +453,7 @@ export class PdfEditorElement extends HTMLElement {
     this.thumbs.setDocument(null, null);
     this.panel.setInfo(null);
     this.store.reset();
-    this.setStage({ kind: 'error', message: code === 'fetch' ? this.t('errorFetch') : this.t('errorParse') });
+    this.setStage({ kind: 'error', message: code === 'fetch' ? this.t('errorFetch') : code === 'engine' ? this.t('errorEngine') : this.t('errorParse') });
     this.emitError(e, code);
   }
 
@@ -548,6 +550,11 @@ export class PdfEditorElement extends HTMLElement {
 
   private onQueryChange(query: string): void {
     if (query === this.search.query) return;
+    this.resetSearch();
+  }
+
+  /** Drop cached matches/highlights (the next Enter searches the current document state afresh). */
+  private resetSearch(): void {
     this.search.clear();
     this.viewport.setHits([], -1);
     this.store.set({ query: '', matchIndex: -1, matchCount: 0, searchFailed: false });
@@ -582,6 +589,7 @@ export class PdfEditorElement extends HTMLElement {
       s.refresh();
       this.queue?.clear();
       this.viewport.invalidate();
+      this.resetSearch();
       this.store.set({ dirty: true });
     }
     this.syncUndo();
@@ -590,9 +598,19 @@ export class PdfEditorElement extends HTMLElement {
   // ── Keyboard ────────────────────────────────────────────────────────────
 
   private onKey = (e: KeyboardEvent): void => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.altKey) return;
     const key = e.key.toLowerCase();
     const inField = e.composedPath().some((n) => (n instanceof HTMLTextAreaElement || (n instanceof HTMLInputElement && n.type !== 'file')));
+    if (!(e.ctrlKey || e.metaKey)) {
+      // Plain single-key tool shortcuts (e.g. V = Select); never while typing or with Shift.
+      if (e.shiftKey || inField || !this.session) return;
+      const tool = enabledTools(parseToolGroups(this.getAttribute('tools'))).find((t) => t.shortcut === key);
+      if (tool) {
+        e.preventDefault();
+        this.setTool(tool.id);
+      }
+      return;
+    }
     if (key === 's') {
       e.preventDefault();
       void this.saveAndDownload();

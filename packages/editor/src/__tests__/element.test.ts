@@ -134,6 +134,21 @@ describe('load()', () => {
     expect(seen[0]![1].detail.message).toBe('wasm 404');
   });
 
+  it('reports WASM load failure with its own code and message, not "file is damaged"', async () => {
+    sdk.initPdfSdk.mockRejectedValueOnce(new Error('wasm 404'));
+    const el = mount();
+    const seen = events(el, ['error']);
+    await expect(el.load(PDF)).rejects.toThrow('wasm 404');
+    expect(seen[0]![1].detail.code).toBe('engine');
+    const text = q(el, '[data-testid="error-state"]').textContent ?? '';
+    expect(text).toContain('PDF engine could not be loaded');
+    expect(text).not.toContain('damaged');
+    const vi_ = mount({ lang: 'vi' });
+    sdk.initPdfSdk.mockRejectedValueOnce(new Error('wasm 404'));
+    await expect(vi_.load(PDF)).rejects.toThrow();
+    expect(q(vi_, '[data-testid="error-state"]').textContent).toContain('Không tải được bộ máy PDF');
+  });
+
   it('a newer load supersedes an older one', async () => {
     const el = mount();
     const slow = el.load(PDF, undefined, 'first.pdf');

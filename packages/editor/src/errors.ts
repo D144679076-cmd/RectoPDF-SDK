@@ -1,4 +1,8 @@
-export type PdfEditorErrorCode = 'fetch' | 'parse' | 'password' | 'save' | 'license' | 'render' | 'search';
+/**
+ * `engine`: the WASM engine failed to download or instantiate (bad `wasm-url`, blocked,
+ * unsupported browser) — not a problem with the PDF itself.
+ */
+export type PdfEditorErrorCode = 'fetch' | 'engine' | 'parse' | 'password' | 'save' | 'license' | 'render' | 'search';
 
 /** `detail` of the `error` event. */
 export interface PdfEditorErrorDetail {
