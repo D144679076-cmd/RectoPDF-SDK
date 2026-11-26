@@ -4,6 +4,11 @@ Package names in this log use the final Recto names (`@rectopdf/*`, crate `recto
 
 ## Unreleased
 
+### Changed
+
+- **Breaking: the product is now Recto.** The engine crate is `rectopdf` and the npm packages are `@rectopdf/sdk`, `@rectopdf/editor`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/react` and `@rectopdf/vue`. Nothing was published under the old names, so there is no compatibility layer. The WebAssembly files are now `rectopdf.js` / `rectopdf_bg.wasm` (SDK) and `rectopdf_viewer.js` / `rectopdf_viewer_bg.wasm` (viewer). The build environment variables are `RECTOPDF_LICENSE_PRIVATE_KEY`, `RECTOPDF_REQUIRE_RELEASE_KEY` and `RECTOPDF_LICENSE`. The trial watermark reads "UNLICENSED - Recto trial". License keys already issued keep working.
+- A call that needs a higher tier now fails with a message naming the tier it needs (`requires a Pro license` or `requires an Enterprise license`).
+
 ### Added
 
 - `@rectopdf/editor`: the `<pdf-editor>` web component with page view, thumbnails, search, zoom, password dialog, save, English and Vietnamese UI, and in-place text editing. See the [component guide](./guide/pdf-editor) and its limitations.
