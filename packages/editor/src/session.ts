@@ -78,12 +78,17 @@ export class DocSession {
     readonly encrypted: boolean,
   ) {
     this.doc = editor.committedDocument();
-    const n = editor.pageCount();
-    this.sizes = Array.from({ length: n }, (_, i) => {
-      if (typeof this.doc.pageGeometry !== 'function') return this.doc.pageSize(i);
-      const g = this.doc.pageGeometry(i);
-      return dimsFromGeometry(g.box, g.rotate);
-    });
+    try {
+      const n = editor.pageCount();
+      this.sizes = Array.from({ length: n }, (_, i) => {
+        if (typeof this.doc.pageGeometry !== 'function') return this.doc.pageSize(i);
+        const g = this.doc.pageGeometry(i);
+        return dimsFromGeometry(g.box, g.rotate);
+      });
+    } catch (e) {
+      this.doc.free();
+      throw e;
+    }
   }
 
   get pageCount(): number {
@@ -172,7 +177,18 @@ export function openSession(bytes: Uint8Array, password?: string): DocSession {
   try {
     const editor =
       encrypted && password !== undefined ? PdfEditor.openWithPassword(bytes, password) : PdfEditor.open(bytes);
-    return new DocSession(editor, bytes, encrypted);
+    try {
+      return new DocSession(editor, bytes, encrypted);
+    } catch (e) {
+      // The engine object exists but the session could not be built (e.g. broken page tree):
+      // release it now, nothing else holds a reference.
+      try {
+        editor.free();
+      } catch {
+        /* already freed */
+      }
+      throw e;
+    }
   } catch (e) {
     if (encrypted) {
       if (password === undefined) throw new PasswordRequiredError();

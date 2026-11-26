@@ -104,10 +104,20 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Fix |
 |---|---|---|---|
 | T1 | R4 violations: **19 files** exceed 800 lines, largest `src/render/page_renderer.rs` 3309, `src/content/interpreter.rs` 2823, `src/wasm/text_edit.rs` 2615, `src/wasm/editor.rs` 2305, `src/parser/objects.rs` 2176 (pre-existing) | Low (maintainability) | Split by concern after launch |
-| T3 | Firefox page crash ("Page crashed" in axe `a11y.spec.ts:39`) in the full editor suite with `--workers=3` on this 7 GB WSL machine (2 runs); 35/35 when run alone → memory pressure from parallel 8 MB WASM instances, not a code bug | Low (local env) | Run Firefox with fewer workers locally; watch on CI |
+| T3 | Firefox "Page crashed" in axe (`a11y.spec.ts` password-dialog test). **Root cause investigated 2026-11-27: NOT memory/leak, external Firefox content-process SIGSEGV** (details below) | Low (test flake only) | Test kept; `retries: 2` on that test only; watch on CI |
 | T2 | Playwright "Vietnamese (Chromium) fixture: edit…save…reopen" runs ~33 s alone, can hit the 60 s timeout under parallel load | Low (flaky) | Raise that test's timeout or slim the fixture flow |
 | B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@pdf-core/viewer` has never been usable | ~~Blocker (G4)~~ **Resolved (G4a, 2026-11-26)** | `mod wasm` gated on `any(wasm-core, wasm-viewer)`; viewer exports parse/render/text/search/outline/metadata; Rust test `tests/wasm_viewer_api.rs` + Playwright `packages/viewer/e2e` (chromium/firefox/webkit). Report `.doc/wasm-viewer-build-2026-11-26.md` |
 | B2 | `make wasm-sdk` (JS actions) fails to link: QuickJS C needs ~50 libc symbols (malloc/free/realloc, string, snprintf/vsnprintf/strtod, math, gettimeofday/localtime_r, abort/__assert_fail) that wasm32-unknown-unknown lacks; wasi env vars only provide headers | **RESOLVED (G4b, 2026-11-26)** | wasi-libc `libc.a` linked lazily from `build.rs` (printf family/strtod/libm/string) + Rust `src/js/libc_shim` (heap, abort, time, no-op stdio, lock stubs). Browser test `packages/sdk/e2e` passes on chromium/firefox/webkit; wasm has no WASI imports |
+
+
+### T3 investigation (2026-11-27)
+
+Evidence (Firefox 1572 build from Playwright, WSL2, 7 GB; 25-60 repeats per variant, `--workers=1`):
+- Crash is `process <content pid> exited on signal 11` (content process SIGSEGV), not an OOM kill. Content-process RSS stays below 200 MB; WASM linear memory stays at 67 pages (4 MB) across repeated encrypted/garbage opens (no leak on failed opens; failed opens return an error and create no `WasmDocument`/`WasmEditor`).
+- Same rate with the engine before `cd57b20` (single brotli font bundle): 6/40 old vs 5/40 new.
+- Only reproduces inside `AxeBuilder.analyze()` while the password dialog is open (about 10-25 % per run, load dependent). Not seen (0 of 200+ runs) for: garbage file + axe, valid file + axe, empty editor + axe, encrypted + correct password + axe, encrypted + Escape + axe, encrypted + 4-10 s wait without axe, encrypted + trivial `evaluate`/GC churn/large `new Function`, the same dialog markup injected without the engine, or a bare password-input page. Skipping the AES-256 R6 attempt (no `PdfEditor.open` for encrypted input) still crashed 4/60, so key derivation is not the trigger.
+- Disabling Firefox's wasm optimizing JIT lowered the rate (1/40 vs 9/60) but did not remove it; disabling password-manager prefs: 3/50 vs 11/75. Neither is conclusive. No crash reporter ships with the Playwright Firefox build and no debugger is available here, so no stack was captured.
+- Fixed while investigating (defensive, not the crash cause): `openSession` now frees the engine object when `DocSession` construction fails after a successful open; unit tests added. A real-UI regression test (`e2e/tests/reopen.spec.ts`) repeatedly opens encrypted, wrong-password, damaged and valid files.
 
 
 ## License keys (G7, 2026-11-26)

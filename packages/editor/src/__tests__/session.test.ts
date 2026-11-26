@@ -85,4 +85,31 @@ describe('session', () => {
     };
     expect(() => s.free()).not.toThrow();
   });
+
+  it('frees the engine object when the session cannot be built after a successful open', () => {
+    sdk.state.pages = 2;
+    const spy = vi.spyOn(Array, 'from').mockImplementationOnce(() => {
+      throw new Error('page tree broken');
+    });
+    expect(() => openSession(PDF)).toThrow('page tree broken');
+    spy.mockRestore();
+    const last = sdk.state.editors[sdk.state.editors.length - 1]!;
+    expect(last.free).toHaveBeenCalled();
+  });
+
+  it('opening, failing and replacing sessions repeatedly never leaves an engine object live', () => {
+    const live = (): number => sdk.state.editors.filter((e) => !(e.free as ReturnType<typeof vi.fn>).mock.calls.length).length;
+    let current: DocSession | null = null;
+    for (let i = 0; i < 20; i++) {
+      expect(() => openSession(enc('ENCRYPTED'))).toThrow(PasswordRequiredError);
+      expect(() => openSession(enc('ENCRYPTED'), 'bad')).toThrow(PasswordIncorrectError);
+      expect(() => openSession(enc('BADBADBAD'))).toThrow('parse failed');
+      const next = openSession(PDF);
+      current?.free();
+      current = next;
+    }
+    expect(live()).toBe(1);
+    current?.free();
+    expect(live()).toBe(0);
+  });
 });

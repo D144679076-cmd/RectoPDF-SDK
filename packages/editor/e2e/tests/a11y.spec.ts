@@ -36,16 +36,21 @@ test.describe('accessibility', () => {
     expect(await serious(page)).toEqual([]);
   });
 
-  test('no serious or critical axe violations in the password dialog and error state', async ({ page }) => {
-    const ed = new EditorPage(page);
-    await ed.goto();
-    await ed.openFile(fixture('encrypted_aes256.pdf'));
-    await expect(ed.passwordDialog).toBeVisible();
-    expect(await serious(page)).toEqual([]);
-    await page.keyboard.press('Escape');
-    await ed.openFile({ name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('nope') });
-    await expect(ed.errorState).toBeVisible();
-    expect(await serious(page)).toEqual([]);
+  // T3 (.fix_plan/known-limitations-2026-11-24.md): Firefox's content process occasionally dies with
+  // SIGSEGV inside axe while the password dialog is open; unrelated to the editor, SDK or engine.
+  test.describe('password dialog', () => {
+    test.describe.configure({ retries: 2 });
+    test('no serious or critical axe violations in the password dialog and error state', async ({ page }) => {
+      const ed = new EditorPage(page);
+      await ed.goto();
+      await ed.openFile(fixture('encrypted_aes256.pdf'));
+      await expect(ed.passwordDialog).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await ed.openFile({ name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('nope') });
+      await expect(ed.errorState).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+    });
   });
 
   test('Vietnamese UI also passes axe', async ({ page }) => {
