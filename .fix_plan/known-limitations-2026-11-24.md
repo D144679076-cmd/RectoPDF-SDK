@@ -13,7 +13,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | L5 | Without `/Encoding`, Standard-encoded high codes remapped via WinAnsi (PDF/A-1 forbids `/Differences` on nonsymbolic TrueType) | Rare glyph mismatches for codes 128–255 | Per-glyph cmap check / warn |
 | L6 | Tiling-pattern and ExtGState font resources not walked | Fonts used only there stay unembedded | Extend walker |
 | L7 | On error the editor may hold partial edits | Caller must discard the editor | Make conversion transactional |
-| L8 | Writer-only builds link the bundled font data (resolver moved from `render` to `fonts`) when referenced | Bundle size for writer-only WASM | **Measured (G5, 2026-11-26):** `wasm-no-js` (no render) = 3,767,956 B raw / 2,443,938 gzip / 2,193,222 brotli; the fonts are now 1.89 MB of brotli bundles (was 5.12 MB raw TTF), still linked. **Still open:** a `bundled-fonts` feature to drop them was not done (needs gating of PDF/A + text-commit paths and their tests); hosts can `register_font` but cannot yet remove the bundle |
+| L8 | Writer-only builds link the bundled font data (resolver moved from `render` to `fonts`) when referenced | Bundle size for writer-only WASM | **Measured (G5, 2026-11-26):** `wasm-no-js` (no render) = 3,767,956 B raw / 2,443,938 gzip / 2,193,222 brotli; the fonts are now 1.77 MB of brotli bundles (was 5.12 MB raw TTF; the wasm-no-js numbers above predate the single Liberation bundle, which saves a further ~0.12 MB), still linked. **Still open:** a `bundled-fonts` feature to drop them was not done (needs gating of PDF/A + text-commit paths and their tests); hosts can `register_font` but cannot yet remove the bundle |
 
 ## Pre-existing issues found in review (assigned to WS2)
 
@@ -42,7 +42,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 |---|---|---|---|
 | R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | Blocker for Phase 2 | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) |
 | R2 | `.gitmodules` points submodule at `RustPDF-core` via SSH; CI `submodules: recursive` needs a deploy key / token | Blocker for CI | User adds deploy key or switches to HTTPS + token (Phase 2) |
-| R3 | ~~sdk/viewer `npm pack` sizes measured with a copied `pkg/`~~ | **Resolved (G5, 2026-11-26)** | Measured from real `make wasm-viewer` / `make wasm-sdk` / `make wasm-sdk-no-js` output: viewer 5,001,066 B raw / 3,324,517 brotli; sdk 7,213,514 / 3,923,150; sdk-no-js 6,424,815 / 3,682,180. Budgets enforced by `make check-size` (+5%). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` |
+| R3 | ~~sdk/viewer `npm pack` sizes measured with a copied `pkg/`~~ | **Resolved (G5, 2026-11-26)** | Measured from real `make wasm-viewer` / `make wasm-sdk` / `make wasm-sdk-no-js` output: viewer 4,879,171 B raw / 3,205,027 brotli; sdk 7,091,621 / 3,804,001; sdk-no-js 6,302,922 / 3,564,487 (single Liberation bundle). Budgets enforced by `make check-size` (+5%). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` |
 | R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | **RESOLVED (F3)** — separate `crate-v*` / `npm-v*` tags, version checks in `publish.yml`, `scripts/check-versions.mjs` in CI, `docs/guide/releasing.md` |
 | R5 | `pdf-react` tests don't run (`vi` not imported, no `globals`); `pdf-vue` has no tests | Medium | Fix during editor WS2b |
 | R6 | MSRV `rust-version = "1.87"` not verified with a 1.87 toolchain | Low | Add MSRV CI leg |
@@ -119,3 +119,16 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | LIC-3 | Domain lock is a client-side check on `location.hostname`; it can be patched out and no key can be revoked once issued (offline verification) | Info (by design, not DRM) | Documented in `docs/guide/licensing.md`; use short expiries for revocation-by-expiry |
 | LIC-4 | (was: test key embedded by default in source builds) | Critical | Fixed: the TEST public key exists only under `cfg(test)` / feature `license-test-key`; default builds use the committed release key (placeholder => fail closed); publish guards reject the placeholder and the test feature |
 
+
+## PDF JavaScript API (found 2026-11-26 — deferred past launch, plan: `js-acrobat-api-post-launch-2026-11-26.md`)
+
+| # | Limitation | Impact |
+|---|---|---|
+| JS1 | No Acrobat AForm functions (`AFNumber_*`, `AFPercent_*`, `AFDate_*`, `AFTime_*`, `AFSpecial_*`, `AFSimple_Calculate`, `AFRange_Validate`) in `src/js/pdf_api.rs` bootstrap | Number/date/percent fields in real forms are not formatted; their scripts throw `ReferenceError` (logged, ignored) |
+| JS2 | `util.printd`/`util.printx` return `""`; `util.printf`/`util.scand` missing | Scripts using them blank the displayed value |
+| JS3 | `doc.getField(name).value` always `""`; `f.value = x` not captured (only `setValue`) | Calculate scripts produce wrong results |
+| JS4 | No `event.target`, `willCommit`, `selStart/selEnd`, `changeEx`; `event.value = ""` cannot clear a field | Keystroke scripts misbehave |
+| JS5 | `js_str` escapes only `\` and `"` — a field value with a newline makes the event bootstrap a `SyntaxError` | Multiline field actions fail (found by code reading, no repro test yet) |
+| JS6 | Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
+| JS7 | No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
+| JS8 | `@pdf-core/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |

@@ -2,13 +2,13 @@
 
 ## Size overview
 
-Measured on 2026-11-26 (submodule commit `29ad497`, rustc 1.96.1, wasm-pack 0.13.1 with its default `wasm-opt -O`, release profile). Sizes are exact bytes of the shipped `.wasm`; gzip is `gzip -9`, brotli is quality 11 (node `zlib`, identical to `brotli -q 11`). Reproduce with `make measure-size` in `pdf-editor-rust-core/`.
+Measured on 2026-11-26 (fonts as one Liberation bundle + one DejaVu bundle, rustc 1.96.1, wasm-pack 0.13.1 with its default `wasm-opt -O`, release profile). Sizes are exact bytes of the shipped `.wasm`; gzip is `gzip -9`, brotli is quality 11 (node `zlib`, identical to `brotli -q 11`). Reproduce with `make measure-size` in `pdf-editor-rust-core/`.
 
 | Package (WASM file) | Raw | gzip -9 | brotli -q 11 |
 |---|---|---|---|
-| `@pdf-core/viewer` (`pdf_core_viewer_bg.wasm`, render + parse + search, read-only) | 5.00 MB (5,001,066) | 3.60 MB (3,596,223) | 3.32 MB (3,324,517) |
-| `@pdf-core/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.21 MB (7,213,514) | 4.46 MB (4,461,423) | 3.92 MB (3,923,150) |
-| SDK build without the JS-actions engine (`wasm-render-no-js`, used by the editor e2e) | 6.42 MB (6,424,815) | 4.13 MB (4,131,800) | 3.68 MB (3,682,180) |
+| `@pdf-core/viewer` (`pdf_core_viewer_bg.wasm`, render + parse + search, read-only) | 4.88 MB (4,879,171) | 3.48 MB (3,476,008) | 3.21 MB (3,205,027) |
+| `@pdf-core/sdk` (`pdf_core_bg.wasm`, full editor incl. JS actions) | 7.09 MB (7,091,621) | 4.34 MB (4,340,693) | 3.80 MB (3,804,001) |
+| SDK build without the JS-actions engine (`wasm-render-no-js`, used by the editor e2e) | 6.30 MB (6,302,922) | 4.01 MB (4,012,270) | 3.56 MB (3,564,487) |
 
 MB here means 10^6 bytes. The JS glue next to each WASM file is small: 29 KB / 107 KB / 102 KB raw (6 / 19 / 19 KB gzip) for viewer / sdk / sdk-no-js.
 
@@ -26,7 +26,7 @@ Earlier versions of this page quoted "~900 KB brotli" and "3.7 MB raw". Those fi
 
 Of the SDK-without-JS build before the size work (9.45 MB raw), about 6.45 MB was embedded data: the 12 Liberation faces plus DejaVu Sans (5.12 MB raw TrueType), the 71 Adobe CMaps (0.78 MB, already gzip), an ICC profile (23 KB) and ~0.5 MB of other tables. The remaining ~3 MB is code: the engine itself (~1.3 MB), `tiny-skia` (~0.34 MB), `ttf-parser` (~0.25 MB), `rustybuzz` (~0.23 MB), the regex engine (~0.25 MB), and smaller crates. The QuickJS layer adds about 0.79 MB raw (SDK vs. SDK-without-JS). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` for the method and the full tables.
 
-Since 2026-11-26 the bundled fonts are stored as brotli bundles and inflated lazily on first use. That cut the raw size by 32 to 38 % and gzip by 17 to 19 %, but **raised brotli transfer size by 4 to 5 %** (the .wasm's own brotli already compressed the raw TrueType well, better than any pre-compression can). If your host serves brotli, the transfer size is what the table above shows; there is no free lunch for brotli below ~3.3 MB without dropping bundled data.
+Since 2026-11-26 the bundled fonts are stored as two brotli bundles (all 12 Liberation faces in one stream, DejaVu Sans in another) and inflated lazily on first use. Compared with embedding the raw TrueType files this cuts the raw size by 31 to 39 % and gzip by 18 to 21 %, while brotli q11 transfer size is **0.6 to 1.6 % larger** (the .wasm's own brotli compresses raw TrueType about as well as any pre-compression can). The first render that needs a Liberation face pays a one-time inflate of ~4.4 MB (measured +15 to 20 ms in node on a loaded machine); later renders are unaffected. Getting much below ~3.2 MB brotli requires dropping bundled data.
 
 ## Serving the WASM binary
 

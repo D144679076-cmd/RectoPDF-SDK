@@ -41,7 +41,7 @@ Legend: ✅ full · 🟡 partial · ❌ absent · — not applicable
 | JS actions in PDF (event model) | ✅ rquickjs, DocOpen/PageOpen/field events (`js/engine.rs:21`) | ❌ | 🟡 (custom) | 🟡 | ✅ | ✅ | ✅ | ❌ | ✅ |
 | HTTP Range streaming open (incl. WASM) | ✅ (`wasm/streaming.rs`) | 🟡 | 🟡 | ✅ (browser range) | ✅ | ✅ | 🟡 | ❌ | ❌ |
 | Pure-WASM (no Emscripten) | ✅ Rust→wasm32 native | ❌ C via Emscripten | ❌ | ✅ (pure JS) | ❌ March 2026 note: Apryse reported leaner WASM ⚠️ | ❌ | ❌ | — | — |
-| WASM bundle size | 🟢 **measured 2026-11-26** (`.wasm`, brotli -q 11 / gzip -9 / raw): viewer 3.32 MB / 3.60 MB / 5.00 MB; full SDK 3.92 MB / 4.46 MB / 7.21 MB (details: `docs/guide/wasm-bundle-size.md`). Earlier "~2–4 MB" was never measured. **Not benchmarked vs rivals** | ~4–10 MB ⚠️ | ~2–6 MB ⚠️ | ~1.4 MB+dyn PDFWorker ⚠️ | 8–15 MB ⚠️ | 10–12 MB ⚠️ | 🟡 minimal | — | — |
+| WASM bundle size | 🟢 **measured 2026-11-26** (`.wasm`, brotli -q 11 / gzip -9 / raw): viewer 3.21 MB / 3.48 MB / 4.88 MB; full SDK 3.80 MB / 4.34 MB / 7.09 MB (details: `docs/guide/wasm-bundle-size.md`). Earlier "~2–4 MB" was never measured. **Not benchmarked vs rivals** | ~4–10 MB ⚠️ | ~2–6 MB ⚠️ | ~1.4 MB+dyn PDFWorker ⚠️ | 8–15 MB ⚠️ | 10–12 MB ⚠️ | 🟡 minimal | — | — |
 | REST server built-in | ✅ axum, 16+ endpoints (`server/*`) | ❌ | ❌ | ❌ | ✅ (separate product) | ✅ (separate) | 🟡 | ❌ | ❌ |
 | Licensing/tiering built-in | ✅ HMAC, 3 tiers, watermark (`license/mod.rs`) | ❌ | ❌ | ❌ | proprietary | proprietary | proprietary | proprietary | ❌ |
 | Language safety (memory) | ✅ pure Rust | ❌ C | ❌ C++ | ✅ JS | ❌ C++ | ❌ C++ | ❌ C/C++ | ✅ Java/C# | ❌ C++ |
@@ -125,7 +125,7 @@ The passthrough-to-gray problem is fixed, but the decoders are subsets of what r
 - No PDF→HTML/SVG converters, no Office/EPUB/XPS ingest (MuPDF reads EPUB/XPS/Office; Apryse/Nutrient/Foxit convert Office properly).
 
 ### 3.7 Unverified rival-side claims (carry-over ⚠️)
-Rival bundle sizes (MuPDF ~4–10 MB, PDFium ~2–6 MB) and the March 2026 Apryse "leaner WASM" note remain unverified — web search unavailable at both audit passes. Do not quote publicly until benchmarked. Our own sizes were measured on 2026-11-26 (viewer 3.32 MB / SDK 3.92 MB brotli, see `docs/guide/wasm-bundle-size.md`); a like-for-like comparison with rivals is still open.
+Rival bundle sizes (MuPDF ~4–10 MB, PDFium ~2–6 MB) and the March 2026 Apryse "leaner WASM" note remain unverified — web search unavailable at both audit passes. Do not quote publicly until benchmarked. Our own sizes were measured on 2026-11-26 (viewer 3.21 MB / SDK 3.80 MB brotli, see `docs/guide/wasm-bundle-size.md`); a like-for-like comparison with rivals is still open.
 
 ---
 
@@ -148,7 +148,7 @@ The June market report is good strategy but stale/mixed correctness on features:
 3. Claims signatures "Phase 2, not started" — actually **shipped** since (signer+verifier+CMS with real cert fixtures); as of 2026-11-13 offline LTV/chain/revocation are shipped too (`2119eb8`), leaving only sign-time TSA + network fetch + trust store (§3.1).
 4. Claims annotations "~45%" — now ~75% (Stamp/Polygon/Polyline/FileAttachment/Caret added since).
 5. Claims XFA Phase-4 not started — actually detect/extract/flatten-via-LibreOffice has shipped (not a real engine though).
-6. Claims WASM 2–4 MB — **never measured** at the time; measured 2026-11-26: 3.3 MB (viewer) to 3.9 MB (SDK) brotli, 5.0–7.2 MB raw. The 2–4 MB figure only held for brotli transfer.
+6. Claims WASM 2–4 MB — **never measured** at the time; measured 2026-11-26: 3.2 MB (viewer) to 3.8 MB (SDK) brotli, 4.9–7.1 MB raw. The 2–4 MB figure only held for brotli transfer.
 
 ---
 

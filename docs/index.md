@@ -34,7 +34,7 @@ features:
     details: Open password-protected PDFs. Detect encryption before parsing with is_pdf_encrypted().
   - icon: 📦
     title: One WASM file
-    details: Pure-Rust engine compiled straight to WASM. Measured 2026-11-26 (brotli -q 11) - viewer 3.3 MB, full editor 3.9 MB; bundled fonts and CMaps account for most of it. Details on the bundle-size page.
+    details: Pure-Rust engine compiled straight to WASM. Measured 2026-11-26 (brotli -q 11) - viewer 3.2 MB, full editor 3.8 MB; bundled fonts and CMaps account for most of it. Details on the bundle-size page.
   - icon: 🏷️
     title: TypeScript-first
     details: Comprehensive .d.ts types shipped with the package. No DefinitelyTyped needed.
