@@ -46,7 +46,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | **RESOLVED (F3)** — separate `crate-v*` / `npm-v*` tags, version checks in `publish.yml`, `scripts/check-versions.mjs` in CI, `docs/guide/releasing.md` |
 | R5 | `pdf-react` tests don't run (`vi` not imported, no `globals`); `pdf-vue` has no tests | Medium | Fix during editor WS2b |
 | R6 | MSRV `rust-version = "1.87"` not verified with a 1.87 toolchain | Low | Add MSRV CI leg |
-| R7 | `Cargo.lock` has yanked transitive `spin 0.9.8` | Low | **RESOLVED (F4)** — `spin` now 0.9.9 (not yanked); `audit` job added to CI (`.cargo/audit.toml` in the submodule holds the documented ignores: RUSTSEC-2023-0071 rsa Marvin, non-dev, no fix on 0.9.x; RUSTSEC-2026-0592 url, dev-only) |
+| R7 | `Cargo.lock` has yanked transitive `spin 0.9.8` | Low | **RESOLVED (F4)** — `spin` now 0.9.9 (not yanked); `audit` job added to CI (`.cargo/audit.toml` in the submodule holds the documented ignores: RUSTSEC-2026-0592 url, dev-only). **rsa Marvin RUSTSEC-2023-0071 RESOLVED (2026-11-26)** — `rsa` upgraded 0.9 -> 0.10 (submodule commits 1b133d1, 586448f, d8f1e2a; ignore removed, `cargo audit` clean of vulnerabilities) |
 | R8 | `src/wasm/text_edit.rs` test reads `Group-3.pdf`, excluded from the package | Low | Gate test or include fixture |
 | R9 | `pdf-ui-core` emits extensionless relative ESM imports (bundlers OK, bare Node ESM not) | Low | Add `.js` extensions |
 
