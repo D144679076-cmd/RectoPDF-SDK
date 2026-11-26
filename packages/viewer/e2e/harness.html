@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@pdf-core/viewer harness</title>
+    <style>
+      body { font-family: sans-serif; margin: 16px; }
+      canvas { border: 1px solid #888; background: #fff; display: block; margin-top: 8px; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Viewer harness</h1>
+    <label>Open PDF <input id="file" type="file" accept="application/pdf,.pdf" /></label>
+    <p>Status: <span id="status">idle</span></p>
+    <p>Pages: <span id="page-count"></span> | Size: <span id="page-size"></span></p>
+    <p>
+      <label>Search <input id="query" type="text" /></label>
+      <button id="search-btn" type="button">Find</button>
+      Hits: <span id="hit-count"></span>
+    </p>
+    <h2>Text (page 1)</h2>
+    <pre id="text"></pre>
+    <h2>Outline</h2>
+    <pre id="outline"></pre>
+    <canvas id="page" width="1" height="1"></canvas>
+    <script type="module">
+      import init, { WasmDocument, WasmRenderer } from '/pkg/pdf_core_viewer.js';
+
+      const $ = (id) => document.getElementById(id);
+      let doc = null;
+      await init();
+
+      $('file').addEventListener('change', async (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          doc = WasmDocument.parse(bytes);
+          $('page-count').textContent = String(doc.page_count());
+          const [w, h] = doc.page_size(0);
+          $('page-size').textContent = `${Math.round(w)}x${Math.round(h)}`;
+          $('text').textContent = doc.extract_text(0);
+          $('outline').textContent = doc.get_outline();
+          const r = WasmRenderer.render_page(doc, 0, 1);
+          const canvas = $('page');
+          canvas.width = r.width;
+          canvas.height = r.height;
+          const px = new Uint8ClampedArray(r.rgba_bytes());
+          canvas.getContext('2d').putImageData(new ImageData(px, r.width, r.height), 0, 0);
+          r.free();
+          $('status').textContent = 'ready';
+        } catch (e) {
+          $('status').textContent = 'error: ' + (e && e.message ? e.message : e);
+        }
+      });
+
+      $('search-btn').addEventListener('click', () => {
+        if (!doc) return;
+        const hits = JSON.parse(doc.search_text($('query').value, false));
+        $('hit-count').textContent = String(hits.length) + (hits.length ? ' (first on page ' + (hits[0].page_index + 1) + ')' : '');
+      });
+    </script>
+  </body>
+</html>

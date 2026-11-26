@@ -1,7 +1,7 @@
 {
   "name": "@pdf-core/viewer",
   "version": "0.2.0",
-  "description": "Fast PDF viewer — parse, render, search. Read-only. WASM-powered.",
+  "description": "Fast PDF viewer \u2014 parse, render, search. Read-only. WASM-powered.",
   "type": "module",
   "exports": {
     ".": {
@@ -11,10 +11,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "pkg/pdf_core_viewer.js",
-    "pkg/pdf_core_viewer.d.ts",
-    "pkg/pdf_core_viewer_bg.wasm",
-    "pkg/pdf_core_viewer_bg.wasm.d.ts",
+    "pkg/pdf_core_viewer*",
     "LICENSE",
     "README.md"
   ],
@@ -28,7 +25,8 @@
   ],
   "license": "Elastic-2.0",
   "scripts": {
-    "build": "cd ../../pdf-editor-rust-core && make wasm-viewer"
+    "build": "cd ../../pdf-editor-rust-core && make wasm-viewer",
+    "e2e": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -43,5 +41,8 @@
     "access": "public"
   },
   "main": "./pkg/pdf_core_viewer.js",
-  "types": "./pkg/pdf_core_viewer.d.ts"
+  "types": "./pkg/pdf_core_viewer.d.ts",
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
 }
