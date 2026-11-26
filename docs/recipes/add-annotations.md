@@ -1,121 +1,96 @@
-# Add Annotations
+---
+title: Add annotations
+description: Add highlights, underlines, strikeouts, sticky notes, free-text boxes, ink strokes, links and stamps to a PDF with the Recto SDK, including highlights from search results. Annotations need a Pro license.
+---
 
-Add highlights, sticky notes, ink strokes, underlines, free text boxes, and links to a PDF.
+# Add annotations
 
-All coordinates are in **PDF user-space points** (origin bottom-left, 1 pt = 1/72 inch).
+Call the `add*` methods on a `PdfEditor`, then `save()`. Every annotation method needs a **Pro license**; without one it throws `feature 'add_annotation' requires a Pro or Enterprise license`. Coordinates are PDF user space in points, origin bottom-left, page indices are 0-based. Files whose permissions forbid annotating reject the call.
 
-## Highlight
+## Highlight, underline, strikeout
 
-```typescript
-import { WasmEditor } from 'pdf-core';
+`quadPoints` is a flat list of 8 numbers per quadrilateral: top-left, top-right, bottom-left, bottom-right as `x, y` pairs. Colors are RGB from 0 to 1.
 
-const editor = WasmEditor.open(bytes);
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-// quad_points: flat array of 8 values per quadrilateral [x1,y1 x2,y2 x3,y3 x4,y4]
-// For a simple rectangle covering the word "Invoice" at (100, 700, 180, 715):
-const quad = new Float64Array([
-  100, 715,   // top-left
-  180, 715,   // top-right
-  100, 700,   // bottom-left
-  180, 700,   // bottom-right
-]);
-editor.add_highlight(0, quad, 1, 0.9, 0);  // yellow
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+// A rectangle (100, 700) to (180, 715):
+const quad = [100, 715, 180, 715, 100, 700, 180, 700];
+
+editor.addHighlight(0, quad);                     // yellow by default
+editor.addUnderline(0, quad, [0.1, 0.1, 0.9]);    // blue
+editor.addStrikeout(0, quad, [0.9, 0.1, 0.1]);    // red
+const out = editor.save();
+console.log(out.length);
 ```
 
-## Sticky note (Text annotation)
+## Highlight every search match
 
-```typescript
-editor.add_text_annotation(
-  0,           // page index
-  100, 700,    // x, y (bottom-left of the annotation icon)
-  24, 24,      // width, height
-  'Review this section before signing.',
-);
-```
+```ts
+import { initPdfSdk, openDocument, PdfEditor } from '@rectopdf/sdk';
 
-## Free text box
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
 
-```typescript
-editor.add_text_box(
-  0,
-  72, 500,     // x, y (bottom-left)
-  200, 40,     // width, height
-  'Approved by Legal',
-  'Helvetica-Bold',
-  12,
-  0, 0, 0.6,  // r, g, b (dark blue)
-  0,           // align: 0=left, 1=center, 2=right
-);
-```
+using editor = PdfEditor.open(bytes);
+using doc = openDocument(bytes);
 
-Available font names: `Helvetica`, `Helvetica-Bold`, `Helvetica-Oblique`, `Helvetica-BoldOblique`,
-`Times-Roman`, `Times-Bold`, `Times-Italic`, `Times-BoldItalic`,
-`Courier`, `Courier-Bold`, `Courier-Oblique`, `Courier-BoldOblique`,
-`Symbol`, `ZapfDingbats`.
-
-## Underline / Strikeout
-
-Same quad_points format as highlight:
-
-```typescript
-editor.add_underline(0, quad, 0.1, 0.1, 0.9);   // blue underline
-editor.add_strikeout(0, quad, 0.9, 0.1, 0.1);   // red strikeout
-```
-
-## Freehand ink stroke
-
-```typescript
-// points: interleaved x,y pairs [x0, y0, x1, y1, …]
-const stroke = new Float64Array([100, 700, 110, 720, 120, 705, 130, 710]);
-editor.add_ink(0, stroke, 0, 0, 0, 2);   // black, 2pt line width
-```
-
-## Link annotation
-
-```typescript
-editor.add_link(
-  0,
-  72, 600,    // x, y
-  144, 20,    // width, height
-  'https://example.com',
-);
-```
-
-## Flatten (bake into content)
-
-Flattening removes the annotation objects and burns their visual into the page content stream:
-
-```typescript
-editor.flatten_annotations(0);       // one page
-editor.flatten_all_annotations();    // every page
-```
-
-Useful before printing or when the target viewer doesn't support annotations.
-
-## Save and download
-
-```typescript
-const savedBytes = editor.save();
-editor.free();
-
-const blob = new Blob([savedBytes], { type: 'application/pdf' });
-const url = URL.createObjectURL(blob);
-const a = Object.assign(document.createElement('a'), { href: url, download: 'annotated.pdf' });
-a.click();
-URL.revokeObjectURL(url);
-```
-
-## Converting search results to highlight quads
-
-```typescript
-import { WasmDocument, WasmEditor } from 'pdf-core';
-
-function highlightSearchResults(editor: WasmEditor, doc: WasmDocument, query: string) {
-  const matches = JSON.parse(doc.search_text(query, false));
-  for (const m of matches) {
-    const [x1, y1, x2, y2] = m.bounds;
-    const quad = new Float64Array([x1, y2, x2, y2, x1, y1, x2, y1]);
-    editor.add_highlight(m.page_index, quad, 1, 0.9, 0);
-  }
+for (const m of doc.search('invoice')) {
+  const [x1, y1, x2, y2] = m.bounds;
+  editor.addHighlight(m.pageIndex, [x1, y2, x2, y2, x1, y1, x2, y1]);
 }
+console.log(editor.save().length);
 ```
+
+## Notes, text boxes, links, ink
+
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+// Sticky note: x, y, width, height, contents
+editor.addTextAnnotation(0, 100, 700, 24, 24, 'Review this section before signing.');
+
+// Free-text box. Note: text color channels are 0-255 here.
+editor.addTextBox(0, 72, 500, 200, 40, 'Approved by Legal', { fontName: 'Helvetica-Bold', fontSize: 12, color: [0, 0, 153], align: 0 });
+
+// Link to a URI
+editor.addLink(0, 72, 460, 120, 14, 'https://example.com');
+
+// Freehand ink: flat x, y pairs, color 0-1, line width in points
+editor.addInk(0, [100, 400, 110, 420, 120, 405, 130, 410], [0, 0, 0], 2);
+
+console.log(editor.save().length);
+```
+
+Standard font names accepted for text boxes and `drawText`: `Helvetica`, `Helvetica-Bold`, `Helvetica-Oblique`, `Helvetica-BoldOblique`, `Times-Roman`, `Times-Bold`, `Times-Italic`, `Times-BoldItalic`, `Courier`, `Courier-Bold`, `Courier-Oblique`, `Courier-BoldOblique`, `Symbol` and `ZapfDingbats`. `availableFonts()` lists the other families the engine can render.
+
+## Stamps
+
+The raw engine has `add_stamp(page, name, x, y, width, height, r, g, b)`:
+
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+editor.raw.add_stamp(0, 'Approved', 400, 740, 120, 40, 0, 0.5, 0);
+console.log(editor.save().length);
+```
+
+## Reading and flattening
+
+`openDocument(bytes).listAnnotations(page)` returns the annotations of a page (`subtype`, `rect`, and where present `color`, `quadPoints`, `contents`). `editor.flattenAnnotations(page)` and `editor.flattenAllAnnotations()` (Pro) burn annotations into the page so they cannot be edited.
+
+## Not in the editor UI yet
+
+`<pdf-editor>` has no annotation tools today. Build your own toolbar on the calls above, or use them next to the component through `el.editor`.

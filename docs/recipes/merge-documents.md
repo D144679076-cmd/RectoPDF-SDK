@@ -1,101 +1,75 @@
-# Merge Documents
+---
+title: Merge and split documents
+description: Merge several PDFs into one with the Rust crate or the Enterprise REST API, and extract a page range into a new PDF in the browser with the SDK. Merge and extract need a Pro license.
+---
 
-Combine pages from multiple PDFs into a single file.
+# Merge and split documents
 
-::: info Pro license required
-`WasmEditor.extract_pages()` requires a Pro or Enterprise license. Without a license, calling it throws `"requires Pro license or higher"`.
-:::
+In the browser, the SDK can **extract a page range** into a new PDF (`extractPages`, Pro). **Merging** several PDFs is available in the Rust crate (`MergeBuilder`, Pro) and as the Enterprise REST endpoint `POST /api/v1/merge`; the browser SDK does not expose a merge call yet.
 
-## Merge two PDFs
+## Split: extract pages in the browser
 
-```typescript
-import { WasmEditor } from 'pdf-core';
+`extractPages(start, end)` returns a new PDF made of pages `start` up to but not including `end` (0-based). It needs a Pro license.
 
-async function mergePdfs(urlA: string, urlB: string): Promise<Uint8Array> {
-  const [bytesA, bytesB] = await Promise.all([
-    fetch(urlA).then(r => r.arrayBuffer()).then(b => new Uint8Array(b)),
-    fetch(urlB).then(r => r.arrayBuffer()).then(b => new Uint8Array(b)),
-  ]);
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-  // Open the first document as the base
-  const editor = WasmEditor.open(bytesA);
-  const pageCountA = editor.page_count();
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
 
-  // Extract all pages from the second document
-  const editorB = WasmEditor.open(bytesB);
-  const pageCountB = editorB.page_count();
-  const extractedB = editorB.extract_pages(0, pageCountB);
-  editorB.free();
+const firstThree = editor.extractPages(0, 3);
+const lastPage = editor.extractPages(editor.pageCount() - 1, editor.pageCount());
+console.log(firstThree.length, lastPage.length);
+```
 
-  // Append to the first document by opening the extracted bytes
-  // and re-inserting pages — or use a lower-level approach if the API allows it.
-  // Current API: extract_pages returns a standalone PDF; to concatenate,
-  // open it as a second editor and append blank pages with the same content.
-  // For true concatenation, use the WasmPdfWriter API (see below).
-  const result = editor.save();
-  editor.free();
-  return result;
+To split a document into one file per page, loop over the page indices.
+
+## Reorder, delete and add pages
+
+Within a single document you can rearrange pages in the browser (not gated; saved files carry the trial watermark on the Free tier):
+
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+editor.movePage(2, 0);          // third page to the front
+editor.deletePage(1);
+editor.rotatePage(0, 90);
+editor.addBlankPage(editor.pageCount()); // append an A4 page
+console.log(editor.pageCount(), editor.save().length);
+```
+
+## Merge in Rust
+
+```rust
+use rectopdf::editor::MergeBuilder;
+use rectopdf::license::{activate, validate_license_key};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Merging needs a Pro license key.
+    activate(validate_license_key(&std::env::var("RECTO_KEY")?)?)?;
+
+    let merged = MergeBuilder::new()
+        .add_source(std::fs::read("a.pdf")?)?
+        .add_source(std::fs::read("b.pdf")?)?
+        .merge()?;
+    std::fs::write("merged.pdf", merged)?;
+    Ok(())
 }
 ```
 
-## Build a new PDF from selected pages using WasmPdfWriter
+Extracting a range in Rust is `rectopdf::editor::extract_pages(bytes, 0..3)`.
 
-`WasmPdfWriter` creates a new blank PDF that you can populate with content. For true page merging, combine `extract_pages` (Pro) with a new writer:
+## Merge with the REST API (Enterprise)
 
-```typescript
-import { WasmEditor } from 'pdf-core';
-
-async function extractAndSave(url: string, startPage: number, endPage: number): Promise<Uint8Array> {
-  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  const editor = WasmEditor.open(bytes);
-  const extracted = editor.extract_pages(startPage, endPage);
-  editor.free();
-  return extracted;
-}
-
-// Extract pages 2–4 (0-based: indices 1–3) from a 10-page document
-const subset = await extractAndSave('/report.pdf', 1, 4);
+```sh
+curl -X POST -H "X-API-Key: $RECTO_KEY" \
+  -F "a=@a.pdf" -F "b=@b.pdf" \
+  http://localhost:3000/api/v1/merge -o merged.pdf
 ```
 
-## Reorder pages
-
-```typescript
-import { WasmEditor } from 'pdf-core';
-
-function movePageToFront(editor: WasmEditor, pageIndex: number) {
-  editor.move_page(pageIndex, 0);
-}
-
-function reversePages(editor: WasmEditor) {
-  const count = editor.page_count();
-  for (let i = 0; i < Math.floor(count / 2); i++) {
-    editor.move_page(count - 1 - i, i);
-  }
-}
-```
-
-## Delete pages
-
-```typescript
-function deletePages(editor: WasmEditor, indicesToDelete: number[]) {
-  // Delete from highest to lowest to avoid index shifting
-  const sorted = [...indicesToDelete].sort((a, b) => b - a);
-  for (const i of sorted) {
-    editor.delete_page(i);
-  }
-}
-```
-
-## Insert a blank page
-
-```typescript
-// Insert an A4 blank page after page 2
-editor.add_blank_page(3, 595, 842);
-```
-
-## Rotate pages
-
-```typescript
-editor.rotate_page(0, 90);   // rotate first page 90° clockwise
-editor.rotate_page(1, 270);  // rotate second page 270° clockwise (= 90° counter-clockwise)
-```
+The parts are merged in the order they appear in the request. See the [Rust crate](../guide/rust#pdf-server-the-rest-api-enterprise) page for running the server.

@@ -1,97 +1,106 @@
-# Open & Render
+---
+title: Open and render a PDF
+description: Open a PDF from a URL, bytes or a file input with the Recto SDK, render a page to a canvas at the right resolution for the screen, handle passwords and large remote files, and free memory correctly.
+---
 
-Load a PDF and paint the first page onto a canvas.
+# Open and render a PDF
 
-## From a URL
+Open the bytes with `openDocument`, then call `PdfRenderer.renderToCanvas`, which renders at the right resolution for the user's screen. This works on every tier.
 
-```typescript
-import init, { WasmDocument, WasmRenderer } from 'pdf-core';
+## 1. Initialise the engine once
 
-await init();
+```ts
+import { initPdfSdk } from '@rectopdf/sdk';
 
-const response = await fetch('/sample.pdf');
-const bytes = new Uint8Array(await response.arrayBuffer());
-const doc = WasmDocument.parse(bytes);
-
-console.log(`${doc.page_count()} pages`);
-
-const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-const dpr = window.devicePixelRatio || 1;
-const scale = 1.5;
-
-const result = WasmRenderer.render_page(doc, 0, scale * dpr);
-canvas.width  = result.width;
-canvas.height = result.height;
-canvas.style.width  = `${result.width  / dpr}px`;
-canvas.style.height = `${result.height / dpr}px`;
-
-canvas.getContext('2d')!.putImageData(
-  new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-  0, 0,
-);
-result.free();
-doc.free();
+await initPdfSdk();
 ```
 
-## From a file input
+## 2. Open and render one page
 
-```typescript
-document.getElementById('file-input')!.addEventListener('change', async (e) => {
-  const file = (e.target as HTMLInputElement).files![0];
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const doc = WasmDocument.parse(bytes);
-  renderPage(doc, 0, canvas, 1.5);
-  doc.free();
+```ts
+import { initPdfSdk, openDocument, PdfRenderer } from '@rectopdf/sdk';
+
+await initPdfSdk();
+
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
+
+const canvas = document.querySelector('canvas')!;
+const { cssWidth, cssHeight } = PdfRenderer.renderToCanvas(canvas, doc, 0, 1.5); // page 0 at 150 %
+console.log(`${doc.pageCount()} pages, page 1 is ${cssWidth}x${cssHeight} CSS px`);
+```
+
+`renderToCanvas` multiplies the scale by `devicePixelRatio`, sets the canvas pixel size to the full resolution and its CSS size to the logical size, so the page is sharp on high-density screens.
+
+## 3. Render every page into the DOM
+
+```ts
+import { initPdfSdk, openDocument, PdfRenderer } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
+
+const container = document.querySelector('#pages')!;
+for (let i = 0; i < doc.pageCount(); i++) {
+  const canvas = document.createElement('canvas');
+  container.append(canvas);
+  PdfRenderer.renderToCanvas(canvas, doc, i, 1);
+}
+```
+
+For long documents render only the pages near the viewport (an `IntersectionObserver` works well); `<pdf-editor>` does this with a render queue and a cache.
+
+## 4. Open from a file input
+
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
+
+await initPdfSdk();
+
+document.querySelector('input[type=file]')!.addEventListener('change', async (e) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  using doc = openDocument(new Uint8Array(await file.arrayBuffer()));
+  console.log(file.name, doc.pageCount());
 });
 ```
 
-## Fit to container width
+## 5. Password-protected files
 
-```typescript
-function fitWidth(doc: WasmDocument, pageIndex: number, container: HTMLElement): number {
-  const [pageWidthPt] = doc.page_size(pageIndex);
-  const containerWidth = container.clientWidth;
-  return containerWidth / pageWidthPt;  // scale factor
-}
+```ts
+import { initPdfSdk, isPdfEncrypted, openDocument, PdfDocument, PdfParseError } from '@rectopdf/sdk';
 
-const scale = fitWidth(doc, 0, document.getElementById('viewer')!);
-```
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/secret.pdf')).arrayBuffer());
 
-## From an encrypted PDF
-
-```typescript
-import { is_pdf_encrypted, WasmDocument } from 'pdf-core';
-
-async function openPdf(url: string, password?: string): Promise<WasmDocument> {
-  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  if (is_pdf_encrypted(bytes)) {
-    if (!password) throw new Error('This PDF requires a password.');
-    return WasmDocument.parse_with_password(bytes, new TextEncoder().encode(password));
-  }
-  return WasmDocument.parse(bytes);
+try {
+  using doc = isPdfEncrypted(bytes) ? PdfDocument.openWithPassword(bytes, prompt('Password') ?? '') : openDocument(bytes);
+  console.log(doc.pageCount());
+} catch (e) {
+  if (e instanceof PdfParseError) console.warn('Wrong password or damaged file');
+  else throw e;
 }
 ```
 
-## Render all pages to blobs (e.g. for preview images)
+## 6. Large remote files
 
-```typescript
-async function renderAllPagesToBlobs(doc: WasmDocument, scale = 0.3): Promise<Blob[]> {
-  const dpr = window.devicePixelRatio || 1;
-  const blobs: Blob[] = [];
+`openRemote` fetches with HTTP range requests so the first page is ready before the whole file arrives (files above 5 MB on servers that send `Accept-Ranges: bytes`; otherwise it downloads the file normally):
 
-  for (let i = 0; i < doc.page_count(); i++) {
-    const canvas = document.createElement('canvas');
-    const result = WasmRenderer.render_page(doc, i, scale * dpr);
-    canvas.width  = result.width;
-    canvas.height = result.height;
-    canvas.getContext('2d')!.putImageData(
-      new ImageData(new Uint8ClampedArray(result.rgba_bytes()), result.width, result.height),
-      0, 0,
-    );
-    result.free();
-    const blob = await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!)));
-    blobs.push(blob);
-  }
-  return blobs;
+```ts
+import { initPdfSdk, openRemote, PdfRenderer } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const doc = await openRemote('/big.pdf', { onProgress: (loaded, total) => console.log(loaded, total) });
+try {
+  PdfRenderer.renderToCanvas(document.querySelector('canvas')!, doc, 0, 1);
+} finally {
+  doc.free();
 }
 ```
+
+## Notes
+
+- Free every `PdfDocument` (`using` or `free()`); see [Memory management](../guide/memory).
+- Rendering reflects the file as saved. To render the state of an editor with unsaved edits use `editor.renderPage` or `editor.committedDocument()`; see [PdfEditor](../api/editor).
+- For a ready-made viewer with thumbnails, search and zoom, use [`<pdf-editor>`](../guide/pdf-editor) with `tools="view"`.

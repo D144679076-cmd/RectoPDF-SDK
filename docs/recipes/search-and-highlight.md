@@ -1,114 +1,88 @@
-# Search & Highlight
+---
+title: Search and highlight text
+description: Search a PDF for text with the Recto SDK, get page numbers and bounding boxes, convert them to CSS pixels, draw highlight overlays on a rendered page, and use regular expressions.
+---
 
-Find text in a PDF and draw highlight boxes over the matching words.
+# Search and highlight text
 
-## Search all pages
+Call `doc.search(query)`; each match has a page index and a bounding box in PDF points, which you convert to CSS pixels to draw an overlay. Search is free on every tier.
 
-```typescript
-import { WasmDocument } from 'pdf-core';
+## 1. Find matches
 
-interface SearchMatch {
-  page_index: number;
-  text: string;
-  bounds: [number, number, number, number];   // [x1, y1, x2, y2] in PDF pts
-}
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
 
-function search(doc: WasmDocument, query: string, caseSensitive = false): SearchMatch[] {
-  return JSON.parse(doc.search_text(query, caseSensitive));
-}
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
 
-const matches = search(doc, 'invoice');
-console.log(`Found ${matches.length} results`);
+const matches = doc.search('invoice');          // case-insensitive
+const exact = doc.search('Invoice', true);      // case-sensitive
+for (const m of matches) console.log(m.pageIndex, m.text, m.bounds); // bounds: [x1, y1, x2, y2] in PDF points
+console.log(exact.length);
 ```
 
-## Add highlight annotations to matches
+An empty query returns no matches. If the engine fails, `search` throws `PdfSearchError`.
 
-This writes the highlights into the PDF so they are preserved when you save:
+## 2. Draw highlight overlays
 
-```typescript
-import { WasmEditor } from 'pdf-core';
+Convert each match to CSS pixels with `@rectopdf/ui-core`, using the same scale you rendered the page with:
 
-function highlightMatches(
-  editor: WasmEditor,
-  matches: SearchMatch[],
-  r = 1, g = 0.9, b = 0,   // yellow
-) {
-  for (const match of matches) {
-    const [x1, y1, x2, y2] = match.bounds;
-    // add_highlight expects quad_points: 8 values per quad [x1,y1 x2,y2 x3,y3 x4,y4]
-    const quad = new Float64Array([
-      x1, y2,   // top-left (PDF: bottom-left of text, flipped for quad)
-      x2, y2,   // top-right
-      x1, y1,   // bottom-left
-      x2, y1,   // bottom-right
-    ]);
-    editor.add_highlight(match.page_index, quad, r, g, b);
-  }
-}
-```
+```ts
+import { initPdfSdk, openDocument, PdfRenderer } from '@rectopdf/sdk';
+import { makeViewport, pdfRectToCss } from '@rectopdf/ui-core';
 
-## Draw hit-test overlay on canvas (no permanent change)
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
 
-To draw transient highlight boxes over a rendered page without modifying the PDF:
+const pageIndex = 0;
+const scale = 1.5;
+const canvas = document.querySelector('canvas')!;
+PdfRenderer.renderToCanvas(canvas, doc, pageIndex, scale);
 
-```typescript
-import { pdfRectToCss, makeViewport } from '@pdf-core/pdf-ui-core';
+const { widthPt, heightPt } = doc.pageSize(pageIndex);
+const vp = makeViewport(widthPt, heightPt, scale, window.devicePixelRatio);
 
-function drawHighlightOverlay(
-  ctx: CanvasRenderingContext2D,
-  matches: SearchMatch[],
-  doc: WasmDocument,
-  pageIndex: number,
-  scale: number,
-) {
-  const [widthPt, heightPt] = doc.page_size(pageIndex);
-  const vp = makeViewport(widthPt, heightPt, scale, window.devicePixelRatio || 1);
-
-  ctx.save();
-  ctx.fillStyle = 'rgba(255, 220, 0, 0.4)';
-  for (const match of matches.filter(m => m.page_index === pageIndex)) {
-    const css = pdfRectToCss(match.bounds, vp);
-    ctx.fillRect(css.left, css.top, css.width, css.height);
-  }
-  ctx.restore();
+const wrap = canvas.parentElement!; // position: relative
+for (const m of doc.search('invoice').filter((x) => x.pageIndex === pageIndex)) {
+  const r = pdfRectToCss(m.bounds, vp);
+  const box = document.createElement('div');
+  Object.assign(box.style, {
+    position: 'absolute', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+    background: 'rgba(250, 204, 21, 0.45)', pointerEvents: 'none',
+  });
+  wrap.append(box);
 }
 ```
 
-## React example with live search
+This simple mapping assumes an upright page whose MediaBox starts at (0, 0). For rotated pages or other MediaBox origins read `doc.pageGeometry(i)` (`box` and `rotate`) and transform accordingly; `<pdf-editor>` does this for you.
 
-```tsx
-import { useCallback } from 'react';
-import { PdfPage, useSearch, usePdfDocument } from '@pdf-core/pdf-react';
+## 3. Regular expressions
 
-function SearchableViewer({ url }: { url: string }) {
-  const { doc } = usePdfDocument(url);
-  const { query, results, search } = useSearch(doc ?? null);
+Regex search is on the raw engine object and is free as well:
 
-  if (!doc) return null;
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
 
-  return (
-    <div style={{ display: 'flex' }}>
-      <aside style={{ width: 260, padding: 8 }}>
-        <input
-          type="search"
-          placeholder="Search…"
-          value={query}
-          onChange={e => search(e.target.value)}
-          style={{ width: '100%' }}
-        />
-        <p>{results.length} result(s)</p>
-        {results.map((r, i) => (
-          <div key={i} style={{ padding: '2px 4px', fontSize: 12 }}>
-            p.{r.page_index + 1} — {r.text}
-          </div>
-        ))}
-      </aside>
-      <div style={{ flex: 1 }}>
-        {Array.from({ length: doc.page_count() }, (_, i) => (
-          <PdfPage key={i} doc={doc} pageIndex={i} scale={1.5} />
-        ))}
-      </div>
-    </div>
-  );
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using doc = openDocument(bytes);
+
+try {
+  const hits = JSON.parse(doc.raw.search_text_regex('INV-\\d{4,6}', false)) as Array<{ page_index: number; text: string; bounds: number[] }>;
+  console.log(hits.map((h) => h.text));
+} catch (e) {
+  console.warn('invalid pattern', e);
 }
 ```
+
+The Rust regex syntax applies (no look-around or backreferences).
+
+## Limits
+
+- Plain text, not fuzzy. Search does not normalise Unicode forms and is not diacritic-insensitive: `Viet` does not find `Việt`.
+- Text inside images (scanned pages) is not searchable; Recto does not do OCR.
+- The editor's search box does not offer regular expressions.
+
+To turn matches into saved highlights, see [Add annotations](./add-annotations).

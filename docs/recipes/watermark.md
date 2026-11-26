@@ -1,97 +1,103 @@
-# Watermark
+---
+title: Add a watermark
+description: Add a diagonal or tiled text watermark, or an image watermark, to every page of a PDF with the Recto SDK. Watermarks need a Pro license; this is separate from the trial watermark of the Free tier.
+---
 
-Add a visible text or image watermark to every page.
+# Add a watermark
 
-## Text watermark (diagonal)
+Call `editor.raw.add_watermark_all_pages(optionsJson)` for a text watermark on every page, or `add_text_watermark(page, optionsJson)` for one page. **Watermark calls need a Pro license.**
 
-Use `draw_text` to write a label onto each page in PDF user-space coordinates. For a centred diagonal effect, calculate the page centre and rotate using a PDF content-stream transform.
+::: info Two different watermarks
+This recipe adds a watermark you choose. It is unrelated to the **trial watermark** that the Free tier burns onto every file saved from the browser; that one disappears when you activate a Pro or Enterprise key.
+:::
 
-Since `WasmEditor.draw_text` draws straight text (no rotation), the simplest watermark is a horizontal label at the page centre. For a true diagonal, add a free text box annotation with the Rotate property, or draw to a canvas and embed as an image.
+## Text watermark on every page
 
-```typescript
-import { WasmEditor } from 'pdf-core';
+The options are a JSON string. Every key is optional.
 
-function addTextWatermark(editor: WasmEditor, label: string) {
-  for (let i = 0; i < editor.page_count(); i++) {
-    const doc = editor.borrow_doc();
-    const [pageW, pageH] = doc.page_size(i);
-    doc.free();
+| Key | Meaning |
+|---|---|
+| `text` | The watermark text |
+| `font_size` | Size in points |
+| `color` | `[r, g, b]`, each 0 to 1 |
+| `opacity` | 0 (invisible) to 1 (opaque) |
+| `angle_degrees` | Rotation; 45 gives a diagonal |
+| `repeat` | `true` to tile the text across the page |
+| `tile_spacing` | Gap between tiles in points |
 
-    const fontSize = 36;
-    // Approximate text width: ~0.5 × fontSize × charCount
-    const textW = label.length * fontSize * 0.5;
-    const x = (pageW - textW) / 2;
-    const y = pageH / 2;
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-    editor.draw_text(i, x, y, label, 'Helvetica-Bold', fontSize, 0.6, 0.6, 0.6);
-  }
-}
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
 
-const editor = WasmEditor.open(bytes);
-addTextWatermark(editor, 'CONFIDENTIAL');
-const watermarked = editor.save();
-editor.free();
+editor.raw.add_watermark_all_pages(
+  JSON.stringify({ text: 'CONFIDENTIAL', font_size: 48, color: [0.6, 0.6, 0.6], opacity: 0.35, angle_degrees: 45 }),
+);
+
+const out = editor.save();
+console.log(out.length);
 ```
 
-## Image watermark (logo on every page)
+Tile the text:
 
-Fetch a JPEG logo and stamp it on the bottom-right of every page:
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-```typescript
-async function addLogoWatermark(editor: WasmEditor, logoUrl: string, logoW = 80, logoH = 40) {
-  const logoBytes = new Uint8Array(await (await fetch(logoUrl)).arrayBuffer());
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
 
-  // Decode the JPEG dimensions from the SOF marker (or hardcode them)
-  const pixelWidth = 200;   // actual JPEG pixel width
-  const pixelHeight = 100;  // actual JPEG pixel height
-
-  for (let i = 0; i < editor.page_count(); i++) {
-    const doc = editor.borrow_doc();
-    const [pageW, pageH] = doc.page_size(i);
-    doc.free();
-
-    const margin = 18;
-    editor.place_jpeg(
-      i,
-      pageW - logoW - margin,   // x (bottom-left of image)
-      margin,                   // y (from page bottom)
-      logoW,                    // display width in pts
-      logoH,                    // display height in pts
-      logoBytes,
-      pixelWidth,
-      pixelHeight,
-    );
-  }
-}
+editor.raw.add_text_watermark(0, JSON.stringify({ text: 'DRAFT', repeat: true, tile_spacing: 120, opacity: 0.2 }));
+console.log(editor.save().length);
 ```
 
-## Draft overlay using a free text box
+## Image watermark
 
-```typescript
-function addDraftWatermark(editor: WasmEditor) {
-  for (let i = 0; i < editor.page_count(); i++) {
-    const doc = editor.borrow_doc();
-    const [pageW, pageH] = doc.page_size(i);
-    doc.free();
+Pass raw pixels, their size, the channel count (1 gray, 3 RGB, 4 CMYK), the target rectangle in PDF points and an opacity. To get pixels from a PNG in the browser, draw it on a canvas and read the RGBA data, then drop the alpha channel:
 
-    const w = 250, h = 60;
-    editor.add_text_box(
-      i,
-      (pageW - w) / 2,
-      (pageH - h) / 2,
-      w, h,
-      'DRAFT',
-      'Helvetica-Bold',
-      48,
-      0.8, 0.1, 0.1,   // red
-      1,               // centre
-    );
-  }
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+const bitmap = await createImageBitmap(await (await fetch('/logo.png')).blob());
+const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+const ctx = canvas.getContext('2d')!;
+ctx.drawImage(bitmap, 0, 0);
+const rgba = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+
+const rgb = new Uint8Array(bitmap.width * bitmap.height * 3);
+for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+  rgb[j] = rgba[i]!;
+  rgb[j + 1] = rgba[i + 1]!;
+  rgb[j + 2] = rgba[i + 2]!;
 }
+
+using view = editor.document(); // read-only clone, used only for page sizes
+for (let page = 0; page < editor.pageCount(); page++) {
+  const { widthPt } = view.pageSize(page);
+  editor.raw.add_image_watermark(page, rgb, bitmap.width, bitmap.height, 3, widthPt - 120, 24, widthPt - 24, 72, 0.5);
+}
+console.log(editor.save().length);
 ```
 
-## Remove watermarks
+## Simple label without a Pro license
 
-To remove a watermark added as a text annotation or text box, use `flatten_all_annotations()` to bake it permanently, or — if the annotations haven't been saved yet — simply discard the editor session without calling `save()`.
+If you only need a visible label and cannot use a Pro key, `drawText` writes a line of text at a position (not gated; the saved file still carries the trial watermark on the Free tier):
 
-Watermarks drawn directly into the content stream via `draw_text` or `place_jpeg` are permanent and cannot be undone after `save()`. Use undo before saving if needed.
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
+
+editor.drawText(0, 72, 400, 'CONFIDENTIAL', 'Helvetica-Bold', 36, [0.6, 0.6, 0.6]);
+console.log(editor.save().length);
+```
+
+Removing a watermark is not a feature of the SDK, and the license forbids removing or circumventing the trial watermark.

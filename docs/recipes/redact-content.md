@@ -1,108 +1,74 @@
-# Redact Content
+---
+title: Redact content
+description: Permanently remove text and graphics from a PDF with the Recto SDK - mark rectangles, apply redactions, save, and verify that the redacted text is really gone. Redaction needs a Pro license.
+---
 
-Permanently remove sensitive information from a PDF. Redactions in pdf-core are a two-step process: **mark** regions for redaction, then **apply** them.
+# Redact content
 
-::: warning Permanent and irreversible
-Once `apply_redactions()` is called and the result is saved, the underlying content is gone. Test against a copy before running redactions on production documents.
-:::
+Mark rectangles with `addRedact`, then call `applyRedactions()`. The engine removes the page content inside each rectangle, draws a black box, and **rewrites the whole file**, so the original bytes are not kept. **Redaction needs a Pro license.**
 
-## Basic redaction
+## Redact one area
 
-```typescript
-import { WasmEditor } from 'pdf-core';
+```ts
+import { initPdfSdk, PdfEditor } from '@rectopdf/sdk';
 
-const editor = WasmEditor.open(bytes);
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+using editor = PdfEditor.open(bytes);
 
-// Step 1: mark a rectangle for redaction (page 0, filled with black)
-editor.add_redact(
-  0,           // page index
-  72, 680,     // x, y (bottom-left corner in PDF pts)
-  200, 20,     // width, height
-  0, 0, 0,     // fill color r, g, b (black)
-);
+// x, y, width, height in PDF points, origin bottom-left
+editor.addRedact(0, 72, 700, 200, 14);
+editor.applyRedactions();
 
-// Step 2: permanently apply — removes content under all redact boxes
-editor.apply_redactions();
-
-const redactedBytes = editor.save();
-editor.free();
+const redacted = editor.save();
+console.log(redacted.length);
 ```
 
-## Redact multiple regions on multiple pages
+The marked area is removed and replaced by a filled rectangle; `/Redact` annotations are stripped from the output.
 
-```typescript
-function redactRegions(
-  editor: WasmEditor,
-  regions: Array<{ page: number; x: number; y: number; w: number; h: number }>
-) {
-  for (const r of regions) {
-    editor.add_redact(r.page, r.x, r.y, r.w, r.h, 0, 0, 0);
-  }
-  editor.apply_redactions();
+## Redact every occurrence of a word
+
+Use the search bounds, with a small margin:
+
+```ts
+import { initPdfSdk, openDocument, PdfEditor } from '@rectopdf/sdk';
+
+await initPdfSdk();
+const bytes = new Uint8Array(await (await fetch('/doc.pdf')).arrayBuffer());
+
+using doc = openDocument(bytes);
+const hits = doc.search('Account 12-3456-789', true);
+
+using editor = PdfEditor.open(bytes);
+for (const h of hits) {
+  const [x1, y1, x2, y2] = h.bounds;
+  editor.addRedact(h.pageIndex, x1 - 1, y1 - 2, x2 - x1 + 2, y2 - y1 + 4);
 }
+editor.applyRedactions();
+const out = editor.save();
+console.log(`${hits.length} areas redacted, ${out.length} bytes`);
 ```
 
-## Redact found text
+## Verify the result
 
-Combine `search_text` with `add_redact` to find and remove all instances of a term:
+Never trust a redaction you have not checked. Re-open the output and confirm the text is no longer extractable:
 
-```typescript
-import { WasmDocument, WasmEditor } from 'pdf-core';
+```ts
+import { initPdfSdk, openDocument } from '@rectopdf/sdk';
 
-function redactTerm(bytes: Uint8Array, term: string): Uint8Array {
-  // Use WasmDocument to search first (read-only, faster)
-  const doc = WasmDocument.parse(bytes);
-  const matches = JSON.parse(doc.search_text(term, false)) as Array<{
-    page_index: number;
-    bounds: [number, number, number, number];
-  }>;
-  doc.free();
+await initPdfSdk();
+const redacted = new Uint8Array(await (await fetch('/redacted.pdf')).arrayBuffer());
+using doc = openDocument(redacted);
 
-  const editor = WasmEditor.open(bytes);
-  for (const match of matches) {
-    const [x1, y1, x2, y2] = match.bounds;
-    const padding = 2;  // expand slightly to catch descenders
-    editor.add_redact(
-      match.page_index,
-      x1 - padding, y1 - padding,
-      (x2 - x1) + padding * 2,
-      (y2 - y1) + padding * 2,
-      0, 0, 0,
-    );
-  }
-  editor.apply_redactions();
-  const result = editor.save();
-  editor.free();
-  return result;
-}
+const leaked = doc.search('Account 12-3456-789', true);
+if (leaked.length > 0) throw new Error('redaction failed');
+console.log('no matches left');
 ```
 
-## White-fill redaction (invisible box)
+## Limits
 
-Use white fill to create a white-out effect instead of a black box. Note: this obscures the visual only if the viewer renders backgrounds — use black fill for guaranteed security.
-
-```typescript
-editor.add_redact(pageIndex, x, y, width, height, 1, 1, 1);  // white
-editor.apply_redactions();
-```
-
-## Preview before applying
-
-Render a preview of where redactions will land before calling `apply_redactions()`:
-
-```typescript
-// add_redact marks the regions; render_page shows them as coloured boxes
-editor.add_redact(0, 72, 680, 200, 20, 0, 0, 0);
-const preview = editor.render_page(0, 1.5);   // renders with the redact markers visible
-// Paint preview to canvas, let user confirm…
-// Then either apply_redactions() or free the editor to cancel
-```
-
-## Download redacted PDF
-
-```typescript
-const blob = new Blob([redactedBytes], { type: 'application/pdf' });
-const url = URL.createObjectURL(blob);
-Object.assign(document.createElement('a'), { href: url, download: 'redacted.pdf' }).click();
-URL.revokeObjectURL(url);
-```
+- Redaction acts on the page's content: text, images and drawing operators inside the rectangle are removed. Text inside annotations, form field values, bookmarks, metadata and attachments is **not** touched; remove or flatten those separately.
+- The area that is matched against text uses default ascent and descent, not the font's own, so a rectangle that only just touches a line may miss or catch descenders. Add a small margin and verify.
+- Redaction is permanent and cannot be undone after saving.
+- Scanned pages are images; the box covers the pixels, but there is no OCR.
+- `<pdf-editor>` has no redaction UI yet.
