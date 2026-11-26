@@ -148,7 +148,7 @@ jobs:
 
       - name: Build WASM pkg for web editor
         working-directory: pdf-editor-rust-core
-        run: make wasm-render-no-js
+        run: make wasm-render-no-js LICENSE_TEST=1
 
       - name: Run Playwright tests
         run: npx playwright test --project=${{ matrix.browser }}
@@ -167,10 +167,10 @@ jobs:
   # ── @pdf-core/editor: unit tests, size budget, e2e lint rule ───────────────
   # Builds the WASM bindings once (no-JS variant: links on wasm32-unknown-unknown
   # without a C sysroot) and shares them with the Playwright matrix below.
-  # No license env is set on purpose: build.rs then embeds the public TEST key
-  # and the UI tests sign Pro keys with the committed test private key
-  # (packages/editor/scripts/gen-test-license.mjs). Release builds use a
-  # different key (see publish.yml).
+  # e2e WASM is built with LICENSE_TEST=1 (feature `license-test-key`): the public
+  # TEST key is embedded and the UI tests sign Pro keys with the committed test
+  # private key (packages/editor/scripts/gen-test-license.mjs). Release builds
+  # use the committed release key instead (see publish.yml).
   editor-unit:
     name: Editor (build, unit, size, lint)
     runs-on: ubuntu-latest
@@ -197,13 +197,13 @@ jobs:
 
       - name: Build WASM bindings (no-JS SDK build)
         working-directory: pdf-editor-rust-core
-        run: make wasm-sdk-no-js
+        run: make wasm-sdk-no-js LICENSE_TEST=1
 
       # G7: the WASM must embed only the public key; the committed test private
       # key must be absent from it and from the packaged crate.
       - name: Check license keys in the WASM artifact and crate package
         working-directory: pdf-editor-rust-core
-        run: node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --package-list
+        run: node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --test-build --package-list
 
       - name: Upload WASM bindings
         uses: actions/upload-artifact@v4

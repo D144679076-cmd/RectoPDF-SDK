@@ -6,7 +6,7 @@ const wasm = vi.hoisted(() => ({ activate_license: vi.fn() }));
 vi.mock('../_wasm', () => ({ getWasm: () => wasm }));
 
 const KINDS = [
-  'malformed', 'v1_format', 'bad_signature', 'expired', 'wrong_domain', 'domain_unavailable', 'already_activated',
+  'malformed', 'v1_format', 'bad_signature', 'expired', 'wrong_domain', 'domain_unavailable', 'already_activated', 'no_release_key',
 ] as const;
 
 describe('toLicenseError', () => {

@@ -37,6 +37,7 @@ event (`code: "license"`).
 | `domain_unavailable` | Key is domain-locked but the page host cannot be read | Load the SDK on a page or worker with `location` |
 | `v1_format` / `license_v1_format` | Old HMAC-era key | Request a new key |
 | `bad_signature` / `license_bad_signature` | Key was altered or issued by another authority | Check the key was copied completely |
+| `no_release_key` / `license_no_release_key` | This build has no release license key configured (Free tier only) | Use an official build |
 | `malformed` | Not a valid key string | |
 | `already_activated` | A key is already active in this session | |
 
@@ -59,19 +60,33 @@ casually copied to another site, not to defeat a determined attacker.
 ## For maintainers: key format and release builds
 
 Keys are Ed25519 signatures (format v2, base64url): `"PDL\x02" | tier | expiry | licensee | domains | signature`.
-Only the **public** key is compiled into the library and the WASM files; the private key is kept by the
-maintainer and read by the `keygen` tool from a file or `PDF_CORE_LICENSE_PRIVATE_KEY`.
+Only a **public** key is compiled into the library and the WASM files. It is committed in
+`pdf-editor-rust-core/src/license/release_pubkey.rs`, so every build from source (including crates.io)
+verifies against the same key; there is no build-time variable or CI secret for it. The private key stays
+with the maintainer and is read by the `keygen` tool from a file or `PDF_CORE_LICENSE_PRIVATE_KEY`.
+
+**One-time setup (no secret goes into the repo or CI):**
 
 ```bash
-# once: create the release key pair (private key file is written with mode 0600, public key is printed)
+# 1. create the release key pair (private key file is written with mode 0600, public key is printed)
 cargo run --features license-signing --bin keygen -- --generate-keypair --out release.key
-# issue a key
-cargo run --features license-signing --bin keygen -- --private-key-file release.key \
-  --tier pro --licensee "Acme Corp" --expiry 2027-01-01 --domain app.acme.com --domain '*.acme.io'
-# release build: embed the public key; the build fails if it is missing
-PDF_CORE_LICENSE_PUBKEY=<public key hex> PDF_CORE_REQUIRE_LICENSE_PUBKEY=1 make wasm-sdk
+# 2. paste the printed 64-hex public key, as bytes, into src/license/release_pubkey.rs and commit it
+# 3. keep release.key offline / in your password manager; never commit it
 ```
 
-`publish.yml` reads the public key from the `PDF_CORE_LICENSE_PUBKEY` secret and fails without it.
-Dev and CI builds embed a committed **test** public key (`pdf-editor-rust-core/tests/fixtures/license/`) that must
-never be used for released artifacts.
+**Issuing keys:**
+
+```bash
+cargo run --features license-signing --bin keygen -- --private-key-file release.key \
+  --tier pro --licensee "Acme Corp" --expiry 2027-01-01 --domain app.acme.com --domain '*.acme.io'
+```
+
+Until step 2 is done the key is an all-zero placeholder: activation fails closed with
+`[license:no_release_key]` (`no_release_key` in the SDK) and the Free tier keeps working.
+`cargo publish`/`cargo package` and `publish.yml` refuse to run while the placeholder is committed or the
+`license-test-key` feature is enabled, and `scripts/check-license-artifact.mjs --release` verifies that a
+shipped WASM embeds the committed release key and not the test key.
+
+Dev and e2e builds that must accept test-signed keys use the non-default feature `license-test-key`
+(`make wasm-sdk-no-js LICENSE_TEST=1`). The committed test key pair lives in
+`pdf-editor-rust-core/tests/fixtures/license/` and is never valid for a release build.

@@ -115,7 +115,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Status / Fix |
 |---|---|---|---|
 | LIC-1 | Symmetric HMAC secret (`PDF_CORE_LICENSE_SECRET`) compiled into every binary/WASM: anyone could extract it and mint permanent Enterprise keys | Critical (release blocker) | Fixed in G7: Ed25519, only the public key ships; v1 keys rejected |
-| LIC-2 | Maintainer must generate the release key pair (`keygen --generate-keypair`) and set the `PDF_CORE_LICENSE_PUBKEY` secret before the first publish; until then dev builds embed the TEST public key | Release blocker | `publish.yml` fails without the secret; artifact check rejects the test key |
+| LIC-2 | Maintainer must generate the release key pair (`keygen --generate-keypair`) and commit its PUBLIC key in `src/license/release_pubkey.rs` (currently an all-zero placeholder: license activation fails closed with `no_release_key`, Free tier works) | Release blocker | `cargo publish`/`publish.yml` fail until done; no secret involved |
 | LIC-3 | Domain lock is a client-side check on `location.hostname`; it can be patched out and no key can be revoked once issued (offline verification) | Info (by design, not DRM) | Documented in `docs/guide/licensing.md`; use short expiries for revocation-by-expiry |
-| LIC-4 | A crate built from source without `PDF_CORE_LICENSE_PUBKEY` embeds the public TEST key, so keys signed with the (committed) test private key verify in such builds | Low (source builds are ELv2-licensed anyway) | Documented; official WASM/npm artifacts use the release key |
+| LIC-4 | (was: test key embedded by default in source builds) | Critical | Fixed: the TEST public key exists only under `cfg(test)` / feature `license-test-key`; default builds use the committed release key (placeholder => fail closed); publish guards reject the placeholder and the test feature |
 

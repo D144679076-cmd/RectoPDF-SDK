@@ -47,10 +47,11 @@ export type LicenseErrorKind =
   | 'wrong_domain'
   | 'domain_unavailable'
   | 'already_activated'
+  | 'no_release_key'
   | 'unknown';
 
 const LICENSE_KINDS: ReadonlySet<string> = new Set([
-  'malformed', 'v1_format', 'bad_signature', 'expired', 'wrong_domain', 'domain_unavailable', 'already_activated',
+  'malformed', 'v1_format', 'bad_signature', 'expired', 'wrong_domain', 'domain_unavailable', 'already_activated', 'no_release_key',
 ]);
 
 /** Thrown by `activateLicense` when the engine rejects a key. */

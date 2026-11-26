@@ -85,12 +85,12 @@ CORE="$ROOT/pdf-editor-rust-core"
 if [ -n "${E2E_SKIP_WASM:-}" ]; then
   log "Skipping WASM rebuild check (E2E_SKIP_WASM=1)"
 elif [ ! -f "$PKG" ]; then
-  log "WASM pkg missing — building (make wasm-render-no-js, first run takes a few minutes)"
-  (cd "$CORE" && make wasm-render-no-js) || die "WASM build failed"
+  log "WASM pkg missing — building (make wasm-render-no-js LICENSE_TEST=1, first run takes a few minutes)"
+  (cd "$CORE" && make wasm-render-no-js LICENSE_TEST=1) || die "WASM build failed"
 else
   if [ -n "$(find "$CORE/src" "$CORE/Cargo.toml" -newer "$PKG" -print -quit 2>/dev/null)" ]; then
     log "Rust sources newer than WASM pkg — rebuilding"
-    (cd "$CORE" && make wasm-render-no-js) || die "WASM build failed"
+    (cd "$CORE" && make wasm-render-no-js LICENSE_TEST=1) || die "WASM build failed"
   else
     log "WASM pkg up to date"
   fi

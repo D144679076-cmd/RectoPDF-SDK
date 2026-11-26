@@ -160,6 +160,7 @@ describe('load()', () => {
     ['wrong_domain', 'not valid for this website'],
     ['v1_format', 'Request a new key'],
     ['bad_signature', 'signature check failed'],
+    ['no_release_key', 'not available in this build'],
     ['domain_unavailable', 'could not be read'],
     ['something_else', 'could not be used'],
   ])('shows a license banner for %s and reports licenseKind', async (kind, text) => {

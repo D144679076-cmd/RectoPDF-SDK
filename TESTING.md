@@ -212,11 +212,10 @@ cargo build --target wasm32-unknown-unknown --features wasm
 ### Phase 1-F: Licensing
 
 **Feature gate:** `--features crypto`  
-**Build setup:** none. Without `PDF_CORE_LICENSE_PUBKEY` the build embeds the committed TEST public key and
-`cargo test` signs keys with the TEST private key (`pdf-editor-rust-core/tests/fixtures/license/`).
+**Build setup:** none for `cargo test` (the self dev-dependency enables `license-test-key`, i.e. the TEST public key, and tests sign with the TEST private key in `pdf-editor-rust-core/tests/fixtures/license/`). Dev/e2e WASM needs `make wasm-sdk-no-js LICENSE_TEST=1`.
 ```bash
 cargo test --features crypto -- license
-node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --package-list   # after `make wasm-sdk-no-js`
+node scripts/check-license-artifact.mjs pkg/pdf_core_bg.wasm --test-build --package-list   # after `make wasm-sdk-no-js LICENSE_TEST=1`; use --release for shipped builds
 ```
 
 **Tests to verify:**

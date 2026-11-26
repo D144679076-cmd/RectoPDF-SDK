@@ -484,12 +484,13 @@ export class PdfEditorElement extends HTMLElement {
       el.textContent = '';
       return;
     }
-    const byKind: Record<string, 'licenseExpired' | 'licenseWrongDomain' | 'licenseDomainUnavailable' | 'licenseV1' | 'licenseBadSignature'> = {
+    const byKind: Record<string, 'licenseExpired' | 'licenseWrongDomain' | 'licenseDomainUnavailable' | 'licenseV1' | 'licenseBadSignature' | 'licenseNoReleaseKey'> = {
       expired: 'licenseExpired',
       wrong_domain: 'licenseWrongDomain',
       domain_unavailable: 'licenseDomainUnavailable',
       v1_format: 'licenseV1',
       bad_signature: 'licenseBadSignature',
+      no_release_key: 'licenseNoReleaseKey',
     };
     el.textContent = `${this.t('licenseTitle')} ${this.t(byKind[kind] ?? 'licenseInvalid')}`;
     el.dataset['kind'] = kind;
