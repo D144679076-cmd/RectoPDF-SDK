@@ -2,8 +2,8 @@
  * Single source of truth for product names, URLs and page order.
  *
  * Used by `config.ts` (VitePress), `scripts/docs-llms.mjs` (llms.txt) and the
- * markdown token replacement below. Node 24 loads this file directly, so keep
- * it free of imports and of non-erasable TypeScript syntax (no enums).
+ * the markdown token replacement. `scripts/docs-llms.mjs` transpiles this file with esbuild, so keep
+ * it free of imports.
  *
  * Fill the placeholders before publishing:
  *   - SITE_URL   : set the SITE_URL environment variable at build time, or edit the default.

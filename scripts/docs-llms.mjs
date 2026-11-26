@@ -9,16 +9,20 @@
  * - copies a clean `.md` version of each page next to its `.html` (front matter stripped, URL tokens
  *   replaced, docs-check markers removed), so `https://<site>/recto/docs/guide/getting-started.md` works.
  *
- * The page list and names come from docs/.vitepress/recto.ts (Node 24 loads the TypeScript file directly).
+ * The page list and names come from docs/.vitepress/recto.ts. The TypeScript file is transpiled with the
+ * esbuild that ships with VitePress, so this works on Node 18+ (no native TypeScript support needed).
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs');
 const OUT = resolve(process.argv[2] ?? join(DOCS, '.vitepress/dist'));
-const recto = await import(pathToFileURL(join(DOCS, '.vitepress/recto.ts')).href);
+const esbuild = createRequire(join(DOCS, 'package.json'))('esbuild');
+const compiled = esbuild.transformSync(readFileSync(join(DOCS, '.vitepress/recto.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code;
+const recto = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const { DOCS_URL, HUB_URL, PRODUCT, PUBLISHER, SECTIONS, VI_PAGES, replaceTokens } = recto;
 
 if (!existsSync(OUT)) {
