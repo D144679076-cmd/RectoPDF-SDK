@@ -39,7 +39,7 @@ Bảng này theo đúng các kiểm tra trong mã engine, không phải lời qu
 | Mã hóa khi lưu | không | không | có |
 | Máy chủ REST API (`pdf-server`), trích xuất dữ liệu XFA | không | không | có |
 
-Lệnh gọi cần gói cao hơn sẽ lỗi với thông báo như `feature 'merge' requires a Pro or Enterprise license`; thông báo luôn ghi "Pro or Enterprise" kể cả với tính năng chỉ dành cho Enterprise.
+Lệnh gọi cần gói cao hơn sẽ lỗi với thông báo như `feature 'merge' requires a Pro license`; thông báo nêu gói thấp nhất mở được tính năng (`an Enterprise license` với tính năng chỉ dành cho Enterprise).
 
 ## Cách mua
 
@@ -130,7 +130,7 @@ Khi khóa bị từ chối, `activateLicense` ném `PdfLicenseError` có `kind` 
 | `no_release_key` | `license_no_release_key` | Bản dựng này không chứa khóa xác minh phát hành nên không chấp nhận khóa nào. | Dùng bản dựng chính thức của package. |
 | `unknown` | `license_unknown` | Lỗi không kèm lý do đã biết (chỉ có ở SDK). | Liên hệ hỗ trợ kèm nội dung thông báo. |
 
-Lỗi tính năng khác với lỗi khóa: thiếu gói khi gọi hàm sinh ra lỗi SDK thông thường có thông báo nêu tên tính năng (ví dụ `feature 'encryption' requires a Pro or Enterprise license`). Kiểm tra gói hiện tại bằng `currentLicenseTier()`.
+Lỗi tính năng khác với lỗi khóa: thiếu gói khi gọi hàm sinh ra lỗi SDK thông thường có thông báo nêu tên tính năng (ví dụ `feature 'encryption' requires an Enterprise license`). Kiểm tra gói hiện tại bằng `currentLicenseTier()`.
 
 ## Giấy phép mã nguồn: Elastic License 2.0
 

@@ -5,7 +5,7 @@ description: List the fields of an AcroForm PDF, set text, checkbox and choice v
 
 # Fill a form
 
-Read the fields with `editor.getFormFields()`, set values with `editor.setFieldValue(name, value)`, then save. Reading fields is free; **setting values needs a Pro license** (the call throws `feature 'set_text_field' requires a Pro or Enterprise license` otherwise).
+Read the fields with `editor.getFormFields()`, set values with `editor.setFieldValue(name, value)`, then save. Reading fields is free; **setting values needs a Pro license** (the call throws `feature 'set_text_field' requires a Pro license` otherwise).
 
 ## 1. List the fields
 

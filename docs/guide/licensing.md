@@ -39,7 +39,7 @@ This table follows the checks in the engine code, not marketing copy. "Pro" mean
 | Encrypt on save | no | no | yes |
 | REST API server (`pdf-server`), XFA data extraction | no | no | yes |
 
-A call that needs a higher tier fails with an error such as `feature 'merge' requires a Pro or Enterprise license`; the message says "Pro or Enterprise" even for Enterprise-only features.
+A call that needs a higher tier fails with an error such as `feature 'merge' requires a Pro license`; the message names the lowest tier that unlocks the feature (`an Enterprise license` for Enterprise-only features).
 
 ## How to buy
 
@@ -130,7 +130,7 @@ When a key is rejected, `activateLicense` throws a `PdfLicenseError` with a `kin
 | `no_release_key` | `license_no_release_key` | This build contains no release verification key, so no key can be accepted. | Use an official build of the package. |
 | `unknown` | `license_unknown` | An error that did not come with a known reason (SDK only). | Contact support with the message text. |
 
-Feature errors are different from key errors: a missing tier at call time raises an ordinary SDK error whose message names the feature (for example `feature 'encryption' requires a Pro or Enterprise license`). Check your tier with `currentLicenseTier()`.
+Feature errors are different from key errors: a missing tier at call time raises an ordinary SDK error whose message names the feature (for example `feature 'encryption' requires an Enterprise license`). Check your tier with `currentLicenseTier()`.
 
 ## The source license: Elastic License 2.0
 

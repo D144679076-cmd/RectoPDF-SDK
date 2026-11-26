@@ -22,7 +22,7 @@ export const PUBLISHER = 'LynxLabVN';
 export const PRODUCT = 'Recto';
 export const LICENSE_NAME = 'Elastic License 2.0';
 
-/** Final package names (the repository still uses the old names until the rename task runs). */
+/** Package names, identical to the `name` fields of the packages and the crate. */
 export const PKG = {
   sdk: '@rectopdf/sdk',
   editor: '@rectopdf/editor',

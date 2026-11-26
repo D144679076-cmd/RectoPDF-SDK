@@ -53,7 +53,7 @@ Most editor methods (annotations, drawing, page operations, form fields, text ed
 
 What each means and how to fix it is in the [error codes table on the Licensing page](../guide/licensing#error-codes).
 
-A different failure is a feature that needs a higher tier. It is not a `PdfLicenseError`: the engine returns `feature '<name>' requires a Pro or Enterprise license`, which surfaces as an `Error` (or `PdfEditError`) with that message.
+A different failure is a feature that needs a higher tier. It is not a `PdfLicenseError`: the engine returns `feature '<name>' requires a Pro license` (or `an Enterprise license`, naming the lowest tier that unlocks the feature), which surfaces as an `Error` (or `PdfEditError`) with that message.
 
 ## Passwords
 

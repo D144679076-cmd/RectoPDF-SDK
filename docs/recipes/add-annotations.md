@@ -5,7 +5,7 @@ description: Add highlights, underlines, strikeouts, sticky notes, free-text box
 
 # Add annotations
 
-Call the `add*` methods on a `PdfEditor`, then `save()`. Every annotation method needs a **Pro license**; without one it throws `feature 'add_annotation' requires a Pro or Enterprise license`. Coordinates are PDF user space in points, origin bottom-left, page indices are 0-based. Files whose permissions forbid annotating reject the call.
+Call the `add*` methods on a `PdfEditor`, then `save()`. Every annotation method needs a **Pro license**; without one it throws `feature 'add_annotation' requires a Pro license`. Coordinates are PDF user space in points, origin bottom-left, page indices are 0-based. Files whose permissions forbid annotating reject the call.
 
 ## Highlight, underline, strikeout
 

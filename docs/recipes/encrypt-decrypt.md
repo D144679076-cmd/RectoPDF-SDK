@@ -47,7 +47,7 @@ console.log(editor.raw.encryption_pending(), encrypted.length);
 
 Permission keys (all default to `true`): `print`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_accessibility`, `assemble`, `print_high_quality`. PDF 2.0 output cannot use RC4.
 
-Without an Enterprise key, `set_encryption` throws `feature 'encryption' requires a Pro or Enterprise license`.
+Without an Enterprise key, `set_encryption` throws `feature 'encryption' requires an Enterprise license`.
 
 ## Write an encrypted PDF (Rust)
 
