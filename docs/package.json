@@ -1,10 +1,14 @@
 {
-  "name": "pdf-core-docs",
+  "name": "recto-docs",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "vitepress build",
-    "preview": "vitepress preview"
+    "build": "vitepress build && node ../scripts/docs-llms.mjs",
+    "preview": "vitepress preview",
+    "check:ts": "node ../scripts/docs-check-ts.mjs",
+    "check:rust": "bash ../scripts/docs-check-rust.sh",
+    "docs:check": "npm run check:ts && npm run check:rust"
   },
   "devDependencies": {
     "vitepress": "^1.3.0"

@@ -1,41 +1,38 @@
 ---
 layout: home
+title: Recto documentation
+description: Documentation for Recto, the client-side PDF SDK and the <pdf-editor> web component by LynxLabVN - install, API reference, framework guides, recipes, licensing and FAQ.
 
 hero:
-  name: pdf-core
-  text: Rust/WASM PDF SDK
-  tagline: Open, render, annotate, edit, and redact PDFs in the browser. Built with Rust, compiled to WebAssembly — fast by default.
+  name: Recto
+  text: Documentation
+  tagline: A PDF SDK and editor that runs in the browser. Open, search, edit and save PDFs on the user's device with Rust and WebAssembly.
   image:
     src: /logo.svg
-    alt: pdf-core logo
+    alt: Recto logo
   actions:
     - theme: brand
-      text: Get Started
+      text: Get started in 5 minutes
       link: /guide/getting-started
     - theme: alt
-      text: API Reference
-      link: /api/document
+      text: <pdf-editor> guide
+      link: /guide/pdf-editor
     - theme: alt
-      text: View on GitHub
-      link: https://github.com/YOUR_ORG/pdf-core
-
-features:
-  - icon: ⚡
-    title: Fast
-    details: Rendered in Rust via WebAssembly. No canvas hacks or DOM-per-character workarounds. Sub-100ms page renders at 1×.
-  - icon: 🧩
-    title: Framework Components
-    details: Drop-in &lt;PdfViewer&gt; for React 18 and Vue 3. Install @pdf-core/pdf-react or @pdf-core/pdf-vue and you're done.
-  - icon: ✏️
-    title: Full Editor
-    details: Highlight, annotate, add text boxes, draw shapes, place images, fill forms, redact content, and reorder pages — all in the browser.
-  - icon: 🔒
-    title: Encrypted PDFs
-    details: Open password-protected PDFs. Detect encryption before parsing with is_pdf_encrypted().
-  - icon: 📦
-    title: One WASM file
-    details: Pure-Rust engine compiled straight to WASM. Measured 2026-11-26 (brotli -q 11) - viewer 3.2 MB, full editor 3.8 MB; bundled fonts and CMaps account for most of it. Details on the bundle-size page.
-  - icon: 🏷️
-    title: TypeScript-first
-    details: Comprehensive .d.ts types shipped with the package. No DefinitelyTyped needed.
+      text: Recto home and pricing
+      link: '%%HUB_URL%%'
 ---
+
+<div class="vp-doc" style="max-width: 720px; margin: 0 auto; padding: 32px 24px;">
+
+## Where to go
+
+- **Add an editor to a page:** [Getting started](/guide/getting-started), then the [`<pdf-editor>` guide](/guide/pdf-editor).
+- **Use your framework:** [React](/frameworks/react), [Vue](/frameworks/vue), [Next.js](/frameworks/nextjs), [Vite](/frameworks/vite), [webpack](/frameworks/webpack).
+- **Call the engine from code:** [Core concepts](/guide/concepts), [PdfDocument](/api/document), [PdfEditor](/api/editor), [recipes](/recipes/open-and-render).
+- **Rust and server:** [Rust crate and REST API](/guide/rust).
+- **Buying and keys:** [Licensing](/guide/licensing), [pricing](%%PRICING_URL%%), [FAQ](/faq).
+- **Tiếng Việt:** [Bắt đầu](/vi/guide/getting-started), [Hướng dẫn `<pdf-editor>`](/vi/guide/pdf-editor), [Giấy phép](/vi/guide/licensing), [Hỏi đáp](/vi/faq).
+
+Recto is made by LynxLabVN. The product page, live demo and pricing are at [the Recto home](%%HUB_URL%%).
+
+</div>

@@ -1,18 +1,31 @@
 # Changelog
 
+Package names in this log use the final Recto names (`@rectopdf/*`, crate `rectopdf`). Earlier entries were written under the working names `pdf-core` and `@pdf-core/*`.
+
+## Unreleased
+
+### Added
+
+- `@rectopdf/editor`: the `<pdf-editor>` web component with page view, thumbnails, search, zoom, password dialog, save, English and Vietnamese UI, and in-place text editing. See the [component guide](./guide/pdf-editor) and its limitations.
+- `PdfEditor` wrappers in `@rectopdf/react` and `@rectopdf/vue`.
+- Licensing: Ed25519-signed, domain-lockable keys verified offline (replaces the earlier HMAC format, which is rejected with `v1_format`). Typed `PdfLicenseError` with `kind` and `code`.
+- Search is available on the Free tier, including Vietnamese diacritics.
+- `@rectopdf/viewer` now exports its API (parse, render, text, search, outline, metadata).
+- Documentation: new guides, recipes (PAdES, PDF/A, PDF/UA, encryption, text editing) and a Vietnamese edition of the key pages.
+
 ## [0.2.0] — 2026-11-24
 
-npm packages (`@pdf-core/sdk`, `@pdf-core/viewer`, `@pdf-core/pdf-ui-core`, `@pdf-core/pdf-react`, `@pdf-core/pdf-vue`) and the `pdf-core` crate (0.3.0) are now publish-ready.
+npm packages (`@rectopdf/sdk`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/react`, `@rectopdf/vue`) and the `rectopdf` crate (0.3.0) are now publish-ready.
 
 ### Changed
 
-- **Breaking:** `pdf-ui-core`, `pdf-react` and `pdf-vue` now import the WASM bindings from `@pdf-core/sdk/wasm` (peer dependency `@pdf-core/sdk@^0.2.0`) instead of the unpublished bare `pdf-core` module. `@pdf-core/sdk` no longer declares a `pdf-core` peer dependency.
+- **Breaking:** `@rectopdf/ui-core`, `@rectopdf/react` and `@rectopdf/vue` now import the WASM bindings from `@rectopdf/sdk/wasm` (peer dependency `@rectopdf/sdk@^0.2.0`) instead of the unpublished bare engine module. `@rectopdf/sdk` no longer declares a separate engine peer dependency.
 - All packages: SPDX license `Elastic-2.0` with a bundled `LICENSE`, `repository`/`homepage`/`bugs`/`keywords`, `publishConfig.access = public`, and a `files` whitelist (wasm artifacts included for `sdk` and `viewer`).
-- `pdf-react` / `pdf-vue` depend on `@pdf-core/pdf-ui-core@^0.2.0` (was `workspace:*`).
+- `@rectopdf/react` and `@rectopdf/vue` depend on `@rectopdf/ui-core@^0.2.0` (was `workspace:*`).
 
 ### Fixed
 
-- `pdf-react` build: `rootDir` error caused by a path alias into `pdf-ui-core/src`; test files excluded from the library build.
+- `@rectopdf/react` build: `rootDir` error caused by a path alias into `pdf-ui-core/src`; test files excluded from the library build.
 
 ## [0.1.0] — 2026-06-09
 
@@ -40,15 +53,15 @@ npm packages (`@pdf-core/sdk`, `@pdf-core/viewer`, `@pdf-core/pdf-ui-core`, `@pd
 - **`WasmPdfWriter`** — builder for creating new blank PDFs
 - **Module functions**: `init`, `initSync`, `init_logging`, `is_pdf_encrypted`
 - **License functions**: `activate_license`, `current_license_tier`, `current_license_info`
-- **`@pdf-core/pdf-ui-core`** — framework-agnostic utilities
+- **`@rectopdf/ui-core`** — framework-agnostic utilities
   - Coordinate transforms: `ptToCss`, `pdfRectToCss`, `cssToPt`, `makeViewport`
   - DPR helpers: `getDpr`, `logicalToPhysical`, `physicalToLogical`
   - Canvas renderer: `renderToCanvas`
   - Layout: `computeScale`, `pageCssSize`
   - WASM init singleton: `initWasm`
-- **`@pdf-core/pdf-react`** — React 18+ components
+- **`@rectopdf/react`** — React 18+ components
   - `<PdfViewer>`, `<PdfPage>`, `<PdfThumbnails>`, `<PdfSearchPanel>`, `<AnnotationLayer>`, `<FormLayer>`, `<Toolbar>`
   - Hooks: `usePdfDocument`, `usePdfRenderer`, `useSearch`
-- **`@pdf-core/pdf-vue`** — Vue 3 SFC components
+- **`@rectopdf/vue`** — Vue 3 SFC components
   - `<PdfViewer>`, `<PdfPage>`, `<PdfThumbnails>`, `<PdfSearchPanel>`, `<AnnotationLayer>`, `<FormLayer>`, `<Toolbar>`
   - Composables: `usePdfDocument`, `usePdfRenderer`, `useSearch`
