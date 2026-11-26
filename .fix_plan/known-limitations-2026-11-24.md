@@ -128,7 +128,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | JS2 | `util.printd`/`util.printx` return `""`; `util.printf`/`util.scand` missing | Scripts using them blank the displayed value |
 | JS3 | `doc.getField(name).value` always `""`; `f.value = x` not captured (only `setValue`) | Calculate scripts produce wrong results |
 | JS4 | No `event.target`, `willCommit`, `selStart/selEnd`, `changeEx`; `event.value = ""` cannot clear a field | Keystroke scripts misbehave |
-| JS5 | `js_str` escapes only `\` and `"` — a field value with a newline makes the event bootstrap a `SyntaxError` | Multiline field actions fail (found by code reading, no repro test yet) |
+| JS5 | ~~`js_str` escapes only `\` and `"`~~ **Resolved 2026-11-26**: `js_str` and wasm `json_str` now share `str_literal::quote` (escapes `\`, `"`, all chars < U+0020, U+2028/2029); tests in `tests/js_string_escape.rs` (round-trip + injection) | Was: multiline field actions failed with `SyntaxError` |
 | JS6 | Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
 | JS7 | No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
 | JS8 | `@pdf-core/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
