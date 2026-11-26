@@ -31,8 +31,8 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 
 | # | Finding | Impact |
 |---|---|---|
-| U1 | `@pdf-core/pdf-react` (~600 LOC) and `@pdf-core/pdf-vue` (~530 LOC) only ship viewer-level UI: `PdfViewer`, `PdfPage`, `PdfThumbnails`, `PdfSearchPanel`, `AnnotationLayer`, `FormLayer`, `Toolbar` + hooks/composables | Buyers get a viewer, not an editor |
-| U2 | No in-place text-editing UI, signing UI, redaction UI, layer panel, outline/history panels in the npm packages — the flagship "best-in-class text editing" exists only in the `web-editor/` Quasar app (~7.7k LOC, `pdf-web-editor`, not packaged) and in `@pdf-core/sdk` (`editor.ts` API, no UI) | Main marketing differentiator not installable as a component |
+| U1 | `@pdf-core/pdf-react` (~710 LOC) and `@pdf-core/pdf-vue` (~600 LOC) now include `PdfEditor`, a thin wrapper around `<pdf-editor>` (commit `7482930`), so text editing + save work; still no formatting, undo/redo, signing, redaction or panels | Partial editor in framework packages | Grows with editor steps E2-C2..E4 |
+| U2 | Editor progress: E1 done; E2-C1 done (in-place text edit, IME, Text panel: `02d7619`, `e8b577c`); **not started:** E2-C2 (formatting, undo/redo), E3 (annotations, forms, redaction UI), E4 (signing UI, page ops); E5 partial (React/Vue wrappers) | Flagship editing is installable but basic | Continue editor steps after launch prep |
 | U3 | ✅ Fixed `d1af19d` — peer is now `@pdf-core/sdk ^0.2.0`, imports `@pdf-core/sdk/wasm`. Was: `peerDependencies: { "pdf-core": "*" }` in sdk / pdf-ui-core / pdf-react / pdf-vue points to an npm name that is never published (the wasm-pack `pkg/`); pdf-react/pdf-vue depend on `workspace:*` | `npm install` of the UI packages would fail as-is |
 | U4 | `@pdf-core/viewer` has no TS source — just wasm-pack output from `make wasm-viewer` | OK as engine-only package |
 
@@ -41,7 +41,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | # | Issue | Severity | Fix |
 |---|---|---|---|
 | R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | Blocker for Phase 2 | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) |
-| R2 | `.gitmodules` points submodule at `RustPDF-core` via SSH; CI `submodules: recursive` needs a deploy key / token | Blocker for CI | User adds deploy key or switches to HTTPS + token (Phase 2) |
+| R2 | **All 4** submodules (`pdf-editor-rust-core`, `pdf-app-core`, `pdf-desktop`, `pdf-mobile`) use SSH URLs; a GitHub deploy key binds to one repo, so CI cloning all four needs 4 keys or one token. Not yet checked which submodules CI actually needs | Blocker for CI | Phase 2: limit CI checkout to `pdf-editor-rust-core`, or HTTPS + fine-grained token |
 | R3 | ~~sdk/viewer `npm pack` sizes measured with a copied `pkg/`~~ | **Resolved (G5, 2026-11-26)** | Measured from real `make wasm-viewer` / `make wasm-sdk` / `make wasm-sdk-no-js` output: viewer 4,879,171 B raw / 3,205,027 brotli; sdk 7,091,621 / 3,804,001; sdk-no-js 6,302,922 / 3,564,487 (single Liberation bundle). Budgets enforced by `make check-size` (+5%). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` |
 | R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | **RESOLVED (F3)** — separate `crate-v*` / `npm-v*` tags, version checks in `publish.yml`, `scripts/check-versions.mjs` in CI, `docs/guide/releasing.md` |
 | R5 | `pdf-react` tests don't run (`vi` not imported, no `globals`); `pdf-vue` has no tests | Medium | Fix during editor WS2b |
@@ -81,7 +81,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Fix |
 |---|---|---|---|
 | G1-1 | **Resolved 2026-11-25** (engine `7a9614d`, G3b): redaction `text_bbox` uses the page-space font size (Tf x tm*ctm) and a flipped-y-aware box. Font-specific ascent/descent is not resolved there (see G3-2). | ~~Low~~ | Done |
-| G1-2 | `cargo clippy --tests -D warnings` has ~30 pre-existing errors (not part of the gate) | Low | Clean up; then add `--tests` to the gate |
+| G1-2 | `cargo clippy --tests -D warnings`: ≥17 errors (no features), ≥39 with `--all-features` (lower bounds: clippy stops at the first failing target) — pre-existing, not in the gate | Low | Clean up; then add `--tests` to the gate |
 | G1-3 | Local Playwright chromium needs `LD_LIBRARY_PATH=~/.cache/pdfe-pw-libs/root/usr/lib/x86_64-linux-gnu` (not the cache root) | Info | — |
 
 ### G2 follow-ups (search, 2026-11-25)
@@ -103,7 +103,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 
 | # | Issue | Severity | Fix |
 |---|---|---|---|
-| T1 | R4 violations (pre-existing, grew slightly in G3): `src/content/interpreter.rs` 2823 lines, `src/wasm/text_edit.rs` 2615 lines | Low (maintainability) | Split by concern after launch |
+| T1 | R4 violations: **19 files** exceed 800 lines, largest `src/render/page_renderer.rs` 3309, `src/content/interpreter.rs` 2823, `src/wasm/text_edit.rs` 2615, `src/wasm/editor.rs` 2305, `src/parser/objects.rs` 2176 (pre-existing) | Low (maintainability) | Split by concern after launch |
 | T3 | Firefox page crash ("Page crashed" in axe `a11y.spec.ts:39`) in the full editor suite with `--workers=3` on this 7 GB WSL machine (2 runs); 35/35 when run alone → memory pressure from parallel 8 MB WASM instances, not a code bug | Low (local env) | Run Firefox with fewer workers locally; watch on CI |
 | T2 | Playwright "Vietnamese (Chromium) fixture: edit…save…reopen" runs ~33 s alone, can hit the 60 s timeout under parallel load | Low (flaky) | Raise that test's timeout or slim the fixture flow |
 | B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@pdf-core/viewer` has never been usable | ~~Blocker (G4)~~ **Resolved (G4a, 2026-11-26)** | `mod wasm` gated on `any(wasm-core, wasm-viewer)`; viewer exports parse/render/text/search/outline/metadata; Rust test `tests/wasm_viewer_api.rs` + Playwright `packages/viewer/e2e` (chromium/firefox/webkit). Report `.doc/wasm-viewer-build-2026-11-26.md` |
@@ -115,7 +115,7 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | # | Issue | Severity | Status / Fix |
 |---|---|---|---|
 | LIC-1 | Symmetric HMAC secret (`PDF_CORE_LICENSE_SECRET`) compiled into every binary/WASM: anyone could extract it and mint permanent Enterprise keys | Critical (release blocker) | Fixed in G7: Ed25519, only the public key ships; v1 keys rejected |
-| LIC-2 | Maintainer must generate the release key pair (`keygen --generate-keypair`) and commit its PUBLIC key in `src/license/release_pubkey.rs` (currently an all-zero placeholder: license activation fails closed with `no_release_key`, Free tier works) | Release blocker | `cargo publish`/`publish.yml` fail until done; no secret involved |
+| LIC-2 | ~~Release key pair not generated (all-zero placeholder)~~ | — | ✅ 2026-11-26: maintainer generated the pair; public key `ef632505…7fec6` committed (submodule `65f4559`); verified end-to-end (real Pro key accepted in a release build, tampered key rejected); `cargo publish --dry-run` passes |
 | LIC-3 | Domain lock is a client-side check on `location.hostname`; it can be patched out and no key can be revoked once issued (offline verification) | Info (by design, not DRM) | Documented in `docs/guide/licensing.md`; use short expiries for revocation-by-expiry |
 | LIC-4 | (was: test key embedded by default in source builds) | Critical | Fixed: the TEST public key exists only under `cfg(test)` / feature `license-test-key`; default builds use the committed release key (placeholder => fail closed); publish guards reject the placeholder and the test feature |
 
