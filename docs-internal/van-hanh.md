@@ -161,7 +161,7 @@ Các bước (R13: các bước push, tag, publish chỉ làm khi maintainer đ�
 5. **Phát hành bản mới** của crate và npm (mục 4). Khóa **cũ** vẫn hợp lệ trên các bản đã phát hành trước đây; khóa **mới** chỉ hợp lệ từ bản này trở đi. Vì vậy:
    - nhờ maintainer deprecate các bản npm cũ và yank các bản crate cũ;
    - thông báo khách nâng cấp trước một hạn chót;
-   - kiểm tra WASM phát hành chứa khóa công khai mới và không chứa khóa kiểm thử: `node pdf-editor-rust-core/scripts/check-license-artifact.mjs --release` (xem đường dẫn thực tế trong `publish.yml`).
+   - kiểm tra WASM phát hành chứa khóa công khai mới và không chứa khóa kiểm thử: `cd pdf-editor-rust-core && node scripts/check-license-artifact.mjs ../packages/sdk/pkg/pdf_core_bg.wasm --release` (xem `publish.yml`).
 6. **Hủy khóa riêng cũ** sau khi mọi khách đã chuyển (hoặc giữ ở nơi cực kỳ an toàn nếu cần đối chiếu), cập nhật sổ cấp khóa, ghi một `.fix_plan/known-limitations-*.md` entry nếu có tồn đọng.
 7. Rà soát nguyên nhân (không để lặp lại).
 
@@ -218,7 +218,7 @@ Crate Rust và sáu package npm được đánh phiên bản và phát hành **�
 6. Sau khi CI publish xong: kiểm tra trang npm/crates.io, cài thử từ registry vào một dự án trống (Vite) và chạy ví dụ ở `docs/guide/getting-started.md`.
 7. Triển khai lại docs và site nếu số liệu hoặc API đổi (mục 5).
 
-Ghi chú trạng thái đã biết: `docs/.github/workflows/docs.yml` đang đẩy docs lên GitHub Pages với `base` cũ; nó cần được sửa theo nơi lưu trữ thật (xem mục 5).
+Ghi chú trạng thái đã biết: `.github/workflows/docs.yml` đang đẩy docs lên GitHub Pages với `base` cũ; nó cần được sửa theo nơi lưu trữ thật (xem mục 5).
 
 ---
 
