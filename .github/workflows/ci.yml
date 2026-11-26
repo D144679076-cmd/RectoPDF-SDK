@@ -164,6 +164,34 @@ jobs:
           path: e2e/playwright-report/
           retention-days: 7
 
+  # ── Dependency advisories ──────────────────────────────────────────────────
+  # Ignores (with advisory ID + reason) live in pdf-editor-rust-core/.cargo/audit.toml.
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: cargo audit
+        working-directory: pdf-editor-rust-core
+        run: cargo audit
+
+  # ── npm package versions ───────────────────────────────────────────────────
+  # All six published packages must share one version, and internal dependency ranges
+  # must match it (publish.yml re-checks against the npm-vX.Y.Z tag).
+  check-versions:
+    name: npm package versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/check-versions.mjs
+
   # ── @pdf-core/editor: unit tests, size budget, e2e lint rule ───────────────
   # Builds the WASM bindings once (no-JS variant: links on wasm32-unknown-unknown
   # without a C sysroot) and shares them with the Playwright matrix below.
