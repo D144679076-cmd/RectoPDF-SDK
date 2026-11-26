@@ -532,7 +532,7 @@ cargo build --target wasm32-unknown-unknown --features wasm,forms
 
 **Feature gate:** `--features js-actions`  
 **Tier gate:** Enterprise  
-**Note:** ~4–6 month effort; ~1MB WASM overhead from embedded QuickJS
+**Note:** ~4–6 month effort; QuickJS adds ~0.79 MB raw to the WASM (7.21 MB vs 6.42 MB, measured 2026-11-26)
 
 **Run tests:**
 ```bash

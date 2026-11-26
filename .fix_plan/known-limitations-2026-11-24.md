@@ -13,7 +13,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | L5 | Without `/Encoding`, Standard-encoded high codes remapped via WinAnsi (PDF/A-1 forbids `/Differences` on nonsymbolic TrueType) | Rare glyph mismatches for codes 128–255 | Per-glyph cmap check / warn |
 | L6 | Tiling-pattern and ExtGState font resources not walked | Fonts used only there stay unembedded | Extend walker |
 | L7 | On error the editor may hold partial edits | Caller must discard the editor | Make conversion transactional |
-| L8 | Writer-only builds now link ~2 MB bundled font data (resolver moved from `render` to `fonts`) when referenced | Bundle size for writer-only WASM | Measure in WS3; consider separate feature |
+| L8 | Writer-only builds link the bundled font data (resolver moved from `render` to `fonts`) when referenced | Bundle size for writer-only WASM | **Measured (G5, 2026-11-26):** `wasm-no-js` (no render) = 3,767,956 B raw / 2,443,938 gzip / 2,193,222 brotli; the fonts are now 1.89 MB of brotli bundles (was 5.12 MB raw TTF), still linked. **Still open:** a `bundled-fonts` feature to drop them was not done (needs gating of PDF/A + text-commit paths and their tests); hosts can `register_font` but cannot yet remove the bundle |
 
 ## Pre-existing issues found in review (assigned to WS2)
 
@@ -42,7 +42,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 |---|---|---|---|
 | R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | Blocker for Phase 2 | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) |
 | R2 | `.gitmodules` points submodule at `RustPDF-core` via SSH; CI `submodules: recursive` needs a deploy key / token | Blocker for CI | User adds deploy key or switches to HTTPS + token (Phase 2) |
-| R3 | sdk/viewer `npm pack` sizes (2.5 MB each) measured with a copied `pkg/`, not real `make wasm-sdk`/`wasm-viewer` output | Verify | Re-measure in WS3 |
+| R3 | ~~sdk/viewer `npm pack` sizes measured with a copied `pkg/`~~ | **Resolved (G5, 2026-11-26)** | Measured from real `make wasm-viewer` / `make wasm-sdk` / `make wasm-sdk-no-js` output: viewer 5,001,066 B raw / 3,324,517 brotli; sdk 7,213,514 / 3,923,150; sdk-no-js 6,424,815 / 3,682,180. Budgets enforced by `make check-size` (+5%). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` |
 | R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | **RESOLVED (F3)** — separate `crate-v*` / `npm-v*` tags, version checks in `publish.yml`, `scripts/check-versions.mjs` in CI, `docs/guide/releasing.md` |
 | R5 | `pdf-react` tests don't run (`vi` not imported, no `globals`); `pdf-vue` has no tests | Medium | Fix during editor WS2b |
 | R6 | MSRV `rust-version = "1.87"` not verified with a 1.87 toolchain | Low | Add MSRV CI leg |
