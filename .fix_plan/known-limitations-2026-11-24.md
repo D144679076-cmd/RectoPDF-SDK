@@ -31,16 +31,16 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 
 | # | Finding | Impact |
 |---|---|---|
-| U1 | `@pdf-core/pdf-react` (~710 LOC) and `@pdf-core/pdf-vue` (~600 LOC) now include `PdfEditor`, a thin wrapper around `<pdf-editor>` (commit `7482930`), so text editing + save work; still no formatting, undo/redo, signing, redaction or panels | Partial editor in framework packages | Grows with editor steps E2-C2..E4 |
+| U1 | `@rectopdf/react` (~710 LOC) and `@rectopdf/vue` (~600 LOC) now include `PdfEditor`, a thin wrapper around `<pdf-editor>` (commit `7482930`), so text editing + save work; still no formatting, undo/redo, signing, redaction or panels | Partial editor in framework packages | Grows with editor steps E2-C2..E4 |
 | U2 | Editor progress: E1 done; E2-C1 done (in-place text edit, IME, Text panel: `02d7619`, `e8b577c`); **not started:** E2-C2 (formatting, undo/redo), E3 (annotations, forms, redaction UI), E4 (signing UI, page ops); E5 partial (React/Vue wrappers) | Flagship editing is installable but basic | Continue editor steps after launch prep |
-| U3 | ✅ Fixed `d1af19d` — peer is now `@pdf-core/sdk ^0.2.0`, imports `@pdf-core/sdk/wasm`. Was: `peerDependencies: { "pdf-core": "*" }` in sdk / pdf-ui-core / pdf-react / pdf-vue points to an npm name that is never published (the wasm-pack `pkg/`); pdf-react/pdf-vue depend on `workspace:*` | `npm install` of the UI packages would fail as-is |
-| U4 | `@pdf-core/viewer` has no TS source — just wasm-pack output from `make wasm-viewer` | OK as engine-only package |
+| U3 | ✅ Fixed `d1af19d` — peer is now `@rectopdf/sdk ^0.2.0`, imports `@rectopdf/sdk/wasm`. Was: `peerDependencies: { "pdf-core": "*" }` in sdk / pdf-ui-core / pdf-react / pdf-vue points to an npm name that is never published (the wasm-pack `pkg/`); pdf-react/pdf-vue depend on `workspace:*` | `npm install` of the UI packages would fail as-is |
+| U4 | `@rectopdf/viewer` has no TS source — just wasm-pack output from `make wasm-viewer` | OK as engine-only package |
 
 ## Open after WS2 (publish blockers & small items)
 
 | # | Issue | Severity | Fix |
 |---|---|---|---|
-| R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | Blocker for Phase 2 | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) |
+| R1 | `publish.yml` npm job runs `make wasm-sdk` → `wasm-render` needs QuickJS C + wasi sysroot that the job doesn't install → **first real npm publish will fail** | ~~Blocker for Phase 2~~ **RESOLVED** (`35a9f19`; JS actions link without wasi imports since G4b, engine `f72ccdc`) | Add wasi-sdk setup steps (as e2e job does) or build `wasm-sdk-no-js` (drops JS actions) — done: `publish.yml` uses `.github/actions/setup-wasi` |
 | R2 | **All 4** submodules (`pdf-editor-rust-core`, `pdf-app-core`, `pdf-desktop`, `pdf-mobile`) use SSH URLs; a GitHub deploy key binds to one repo, so CI cloning all four needs 4 keys or one token. Not yet checked which submodules CI actually needs | Blocker for CI | Phase 2: limit CI checkout to `pdf-editor-rust-core`, or HTTPS + fine-grained token |
 | R3 | ~~sdk/viewer `npm pack` sizes measured with a copied `pkg/`~~ | **Resolved (G5, 2026-11-26)** | Measured from real `make wasm-viewer` / `make wasm-sdk` / `make wasm-sdk-no-js` output: viewer 4,879,171 B raw / 3,205,027 brotli; sdk 7,091,621 / 3,804,001; sdk-no-js 6,302,922 / 3,564,487 (single Liberation bundle). Budgets enforced by `make check-size` (+5%). See `pdf-editor-rust-core/.doc/wasm-bundle-size-2026-11-26.md` |
 | R4 | One tag `vX.Y.Z` drives both publish jobs but crate = 0.3.0, npm = 0.2.0 | Medium | **RESOLVED (F3)** — separate `crate-v*` / `npm-v*` tags, version checks in `publish.yml`, `scripts/check-versions.mjs` in CI, `docs/guide/releasing.md` |
@@ -50,7 +50,7 @@ Tracked during Phase 1 (launch prep). Update status here as items close.
 | R8 | `src/wasm/text_edit.rs` test reads `Group-3.pdf`, excluded from the package | Low | Gate test or include fixture |
 | R9 | `pdf-ui-core` emits extensionless relative ESM imports (bundlers OK, bare Node ESM not) | Low | Add `.js` extensions |
 
-## Editor E1 (`@pdf-core/editor`, commits `7886143`..`35a9f19`)
+## Editor E1 (`@rectopdf/editor`, commits `7886143`..`35a9f19`)
 
 R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 
@@ -59,11 +59,11 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | E1-1 | Engine search returns tall/wrong rects on some files (`Unit_1.pdf`) → misplaced highlights; `multipage.pdf` exact | Medium (engine) | **Resolved (G2, 2026-11-25):** highlight uses page-space font size (Tf x Tm x CTM), ascent/descent around the baseline, per-char advances. Standard-14 widths still approximate until G3. |
 | E1-2 | Search was Pro-only in the engine | Resolved | ✅ Search is Free tier (engine `551d032`); editor keeps graceful error path |
 | E1-3 | Test WASM build has no signature support → signature panel only unit-tested with mocked SDK | Resolved | **RESOLVED (W2, 2026-11-27):** `signatures` + `trust-roots` are in `wasm-core`, so `wasm-sdk`, `wasm-sdk-no-js` (and `wasm`/`wasm-render`) sign and verify in the browser. Viewer unchanged. Real-browser e2e: `packages/editor/e2e/tests/signing.spec.ts`, `packages/sdk/e2e/tests/signing.spec.ts`. Still open: no sign UI in `<pdf-editor>` (panel is verify-only); no Mozilla-root override API in WASM; B-T/LT/LTA against a real TSA not tested (mock transport only). |
-| E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | Medium | Add before E2 text editing |
+| E1-4 | Coordinate mapping not tested for rotated pages (90/180/270) or non-zero MediaBox origin | ~~Medium~~ **RESOLVED** (Part B, engine `0b88af3`: rotation / MediaBox-origin tests) | Done: see engine commit `0b88af3` and `tests/render_rotation.rs` |
 | E1-5 | Visual baselines generated on WSL without Inter font → first CI run may need `npm run e2e:update` | Low | Regenerate on CI |
 | E1-6 | `npm install` of the `packages/` workspace never validated locally (sandbox denied) — first CI run is the first real test | Medium | Watch first CI run |
 | E1-7 | Existing `e2e` CI job uses relative `-I e2e/toolchain/bindgen-include` from submodule dir → likely broken | Medium | **RESOLVED (G4b)** — both jobs use composite action `.github/actions/setup-wasi` with `$GITHUB_WORKSPACE/e2e/toolchain/bindgen-include` |
-| E1-8 | No Vietnamese/CJK PDF fixtures in repo (only `text_rtl.pdf`) | Medium | Add fixtures for E2 text-edit tests |
+| E1-8 | No Vietnamese/CJK PDF fixtures in repo (only `text_rtl.pdf`) | ~~Medium~~ **RESOLVED** (engine `0b88af3`: Vietnamese fixtures + tests) | Done: see engine commit `0b88af3` |
 | E1-9 | Render queue dropped the low-res placeholder tier; cache holds `ImageData` | Low | Re-add if scrolling feels blank |
 | E1-10 | Agent environment: Playwright install removed old `~/.cache/ms-playwright/chromium-1234`, `ffmpeg-1011`; libs placed in `~/.cache/pdfe-pw-libs` | Info | — |
 
@@ -106,8 +106,8 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 | T1 | R4 violations: **19 files** exceed 800 lines, largest `src/render/page_renderer.rs` 3309, `src/content/interpreter.rs` 2823, `src/wasm/text_edit.rs` 2615, `src/wasm/editor.rs` 2305, `src/parser/objects.rs` 2176 (pre-existing) | Low (maintainability) | Split by concern after launch |
 | T3 | Firefox "Page crashed" in axe (`a11y.spec.ts` password-dialog test). **Root cause investigated 2026-11-27: NOT memory/leak, external Firefox content-process SIGSEGV** (details below) | Low (test flake only) | Test kept; `retries: 2` on that test only; watch on CI |
 | T2 | Playwright "Vietnamese (Chromium) fixture: edit…save…reopen" runs ~33 s alone, can hit the 60 s timeout under parallel load | Low (flaky) | Raise that test's timeout or slim the fixture flow |
-| B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@pdf-core/viewer` has never been usable | ~~Blocker (G4)~~ **Resolved (G4a, 2026-11-26)** | `mod wasm` gated on `any(wasm-core, wasm-viewer)`; viewer exports parse/render/text/search/outline/metadata; Rust test `tests/wasm_viewer_api.rs` + Playwright `packages/viewer/e2e` (chromium/firefox/webkit). Report `.doc/wasm-viewer-build-2026-11-26.md` |
-| B2 | `make wasm-sdk` (JS actions) fails to link: QuickJS C needs ~50 libc symbols (malloc/free/realloc, string, snprintf/vsnprintf/strtod, math, gettimeofday/localtime_r, abort/__assert_fail) that wasm32-unknown-unknown lacks; wasi env vars only provide headers | **RESOLVED (G4b, 2026-11-26)** | wasi-libc `libc.a` linked lazily from `build.rs` (printf family/strtod/libm/string) + Rust `src/js/libc_shim` (heap, abort, time, no-op stdio, lock stubs). Browser test `packages/sdk/e2e` passes on chromium/firefox/webkit; wasm has no WASI imports |
+| B1 | `make wasm-viewer` output has **no exports** (~46 KB): `mod wasm` is gated on `wasm-core`, which `wasm-viewer` does not enable → wasm-bindgen "failed to find intrinsics"; `@rectopdf/viewer` has never been usable | ~~Blocker (G4)~~ **Resolved (G4a, 2026-11-26)** | `mod wasm` gated on `any(wasm-core, wasm-viewer)`; viewer exports parse/render/text/search/outline/metadata; Rust test `tests/wasm_viewer_api.rs` + Playwright `packages/viewer/e2e` (chromium/firefox/webkit). Report `.doc/wasm-viewer-build-2026-11-26.md` |
+| B2 | `make wasm-sdk` (JS actions) fails to link: QuickJS C needs ~50 libc symbols (malloc/free/realloc, string, snprintf/vsnprintf/strtod, math, gettimeofday/localtime_r, abort/__assert_fail) that wasm32-unknown-unknown lacks; wasi env vars only provide headers | **RESOLVED (G4b `f72ccdc`, 2026-11-26)** | wasi-libc `libc.a` linked lazily from `build.rs` (printf family/strtod/libm/string) + Rust `src/js/libc_shim` (heap, abort, time, no-op stdio, lock stubs). Browser test `packages/sdk/e2e` passes on chromium/firefox/webkit; wasm has no WASI imports |
 
 
 ### T3 investigation (2026-11-27)
@@ -141,4 +141,4 @@ Evidence (Firefox 1572 build from Playwright, WSL2, 7 GB; 25-60 repeats per vari
 | JS5 | ~~`js_str` escapes only `\` and `"`~~ **Resolved 2026-11-26**: `js_str` and wasm `json_str` now share `str_literal::quote` (escapes `\`, `"`, all chars < U+0020, U+2028/2029); tests in `tests/js_string_escape.rs` (round-trip + injection) | Was: multiline field actions failed with `SyntaxError` |
 | JS6 | Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
 | JS7 | No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
-| JS8 | `@pdf-core/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
+| JS8 | `@rectopdf/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
