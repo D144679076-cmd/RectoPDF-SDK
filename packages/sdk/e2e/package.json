@@ -1,0 +1,8 @@
+{
+  "name": "@pdf-core/sdk-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser e2e for the full SDK wasm (QuickJS JS-actions) built by `make wasm-sdk`.",
+  "scripts": { "e2e": "playwright test" },
+  "devDependencies": { "@playwright/test": "^1.49.0" }
+}

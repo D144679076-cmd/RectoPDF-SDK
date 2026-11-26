@@ -88,31 +88,15 @@ jobs:
         run: make wasm-viewer
 
       # `make wasm-sdk` builds with --features wasm-render, which compiles
-      # QuickJS (C) for wasm32-unknown-unknown and therefore needs a wasi
-      # sysroot + libclang. Same toolchain setup as the e2e job in ci.yml
-      # (kept in step with e2e/run.sh); the bindgen stub header is referenced by
-      # absolute path because the build runs inside the submodule directory.
-      - name: Install wasi-sdk
-        run: |
-          curl -fsSL -o /tmp/wasi-sdk.tar.gz \
-            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
-          mkdir -p "$HOME/.local/share"
-          tar xzf /tmp/wasi-sdk.tar.gz -C "$HOME/.local/share"
+      # QuickJS (C) for wasm32-unknown-unknown and needs wasi-sdk (headers,
+      # libclang and libc.a); the composite action installs it and exports the
+      # build environment.
+      - name: Setup wasi-sdk
+        uses: ./.github/actions/setup-wasi
 
       - name: Build WASM — SDK
         working-directory: pdf-editor-rust-core
-        env:
-          WASI_SDK: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux', env.HOME) }}
-          LIBCLANG_PATH: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux/lib', env.HOME) }}
-        run: |
-          SYSROOT="$WASI_SDK/share/wasi-sysroot"
-          export CC="$WASI_SDK/bin/clang"
-          export AR="$WASI_SDK/bin/ar"
-          export CFLAGS="--sysroot=$SYSROOT -D__wasi__ -DEMSCRIPTEN=1 -isystem $SYSROOT/include/wasm32-wasip1 -DFE_DOWNWARD=0 -DFE_UPWARD=0 --target=wasm32-unknown-unknown"
-          # bindgen drops all functions under --target=wasm32-unknown-unknown, so
-          # parse freestanding with the stub stdio.h and an i386 target (same ILP32 layout).
-          export BINDGEN_EXTRA_CLANG_ARGS="-I ${{ github.workspace }}/e2e/toolchain/bindgen-include -xc -ffreestanding -m32 --target=i386-pc-linux-gnu -D__wasi__ -DEMSCRIPTEN=1 -DFE_DOWNWARD=0 -DFE_UPWARD=0"
-          make wasm-sdk
+        run: make wasm-sdk
 
       - name: Verify WASM sizes
         working-directory: pdf-editor-rust-core

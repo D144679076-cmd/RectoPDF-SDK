@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@pdf-core/sdk JS-actions harness</title>
+    <style>
+      body { font-family: sans-serif; margin: 16px; }
+      pre { white-space: pre-wrap; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <h1>SDK JS-actions harness</h1>
+    <label>Open PDF <input id="file" type="file" accept="application/pdf,.pdf" /></label>
+    <p>Status: <span id="status">loading</span></p>
+    <p>
+      <label>Field <input id="field" type="text" value="calc" /></label>
+      <button id="run" type="button">Run format action</button>
+    </p>
+    <p>Alerts: <span id="alerts"></span></p>
+    <p>Result parts:</p>
+    <ol id="parts"></ol>
+    <pre id="raw"></pre>
+    <script type="module">
+      import init, { WasmEditor } from '/pkg/pdf_core.js';
+
+      const $ = (id) => document.getElementById(id);
+      let editor = null;
+      await init();
+      $('status').textContent = 'idle';
+
+      $('file').addEventListener('change', async (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        try {
+          editor = WasmEditor.open(new Uint8Array(await file.arrayBuffer()));
+          editor.enable_javascript();
+          $('status').textContent = 'ready';
+        } catch (e) {
+          $('status').textContent = 'error: ' + (e && e.message ? e.message : e);
+        }
+      });
+
+      $('run').addEventListener('click', () => {
+        if (!editor) return;
+        try {
+          const r = JSON.parse(editor.run_field_action($('field').value, 'format', '', ''));
+          $('alerts').textContent = r.alerts.join(',');
+          $('raw').textContent = r.value ?? '';
+          const ol = $('parts');
+          ol.textContent = '';
+          for (const p of (r.value ?? '').split('|')) {
+            const li = document.createElement('li');
+            li.textContent = p;
+            ol.appendChild(li);
+          }
+          $('status').textContent = 'ran';
+        } catch (e) {
+          $('status').textContent = 'error: ' + (e && e.message ? e.message : e);
+        }
+      });
+    </script>
+  </body>
+</html>

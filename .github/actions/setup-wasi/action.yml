@@ -1,0 +1,41 @@
+name: Setup wasi-sdk for QuickJS (wasm32-unknown-unknown)
+description: >
+  Installs wasi-sdk and exports the environment that `make wasm-sdk` needs.
+  rquickjs-sys compiles QuickJS (C) for wasm32-unknown-unknown with wasi-sdk's
+  clang and headers; pdf-core's build.rs links wasi-libc's libc.a (printf,
+  strtod, libm) from the same sysroot and src/js/libc_shim supplies the rest.
+  Keep in step with e2e/run.sh.
+
+inputs:
+  version:
+    description: wasi-sdk major version
+    default: "34"
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasi-sdk
+      shell: bash
+      run: |
+        curl -fsSL -o /tmp/wasi-sdk.tar.gz \
+          "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${{ inputs.version }}/wasi-sdk-${{ inputs.version }}.0-x86_64-linux.tar.gz"
+        mkdir -p "$HOME/.local/share"
+        tar xzf /tmp/wasi-sdk.tar.gz -C "$HOME/.local/share"
+        rm /tmp/wasi-sdk.tar.gz
+
+    - name: Export wasi build environment
+      shell: bash
+      run: |
+        WASI_SDK="$HOME/.local/share/wasi-sdk-${{ inputs.version }}.0-x86_64-linux"
+        SYSROOT="$WASI_SDK/share/wasi-sysroot"
+        {
+          echo "WASI_SDK=$WASI_SDK"
+          echo "LIBCLANG_PATH=$WASI_SDK/lib"
+          echo "CC=$WASI_SDK/bin/clang"
+          echo "AR=$WASI_SDK/bin/ar"
+          echo "CFLAGS=--sysroot=$SYSROOT -D__wasi__ -DEMSCRIPTEN=1 -isystem $SYSROOT/include/wasm32-wasip1 -DFE_DOWNWARD=0 -DFE_UPWARD=0 --target=wasm32-unknown-unknown"
+          # bindgen drops all functions under --target=wasm32-unknown-unknown, so
+          # parse freestanding with the stub stdio.h and an i386 target (same
+          # ILP32 layout). Absolute path: builds run inside the submodule dir.
+          echo "BINDGEN_EXTRA_CLANG_ARGS=-I $GITHUB_WORKSPACE/e2e/toolchain/bindgen-include -xc -ffreestanding -m32 --target=i386-pc-linux-gnu -D__wasi__ -DEMSCRIPTEN=1 -DFE_DOWNWARD=0 -DFE_UPWARD=0"
+        } >> "$GITHUB_ENV"

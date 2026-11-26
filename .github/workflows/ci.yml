@@ -143,28 +143,12 @@ jobs:
         with:
           version: v0.13.1
 
-      - name: Install wasi-sdk
-        run: |
-          curl -fsSL -o /tmp/wasi-sdk.tar.gz \
-            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
-          mkdir -p "$HOME/.local/share"
-          tar xzf /tmp/wasi-sdk.tar.gz -C "$HOME/.local/share"
+      - name: Setup wasi-sdk
+        uses: ./.github/actions/setup-wasi
 
       - name: Build WASM pkg for web editor
         working-directory: pdf-editor-rust-core
-        env:
-          WASI_SDK: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux', env.HOME) }}
-          LIBCLANG_PATH: ${{ format('{0}/.local/share/wasi-sdk-34.0-x86_64-linux/lib', env.HOME) }}
-        run: |
-          SYSROOT="$WASI_SDK/share/wasi-sysroot"
-          export CC="$WASI_SDK/bin/clang"
-          export AR="$WASI_SDK/bin/ar"
-          export CFLAGS="--sysroot=$SYSROOT -D__wasi__ -DEMSCRIPTEN=1 -isystem $SYSROOT/include/wasm32-wasip1 -DFE_DOWNWARD=0 -DFE_UPWARD=0 --target=wasm32-unknown-unknown"
-          # bindgen workaround: override target with i386 (same ILP32 layout) as
-          # last arg, parse freestanding with the stub stdio.h — bindgen drops
-          # all functions under --target=wasm32-unknown-unknown.
-          export BINDGEN_EXTRA_CLANG_ARGS="-I e2e/toolchain/bindgen-include -xc -ffreestanding -m32 --target=i386-pc-linux-gnu -D__wasi__ -DEMSCRIPTEN=1 -DFE_DOWNWARD=0 -DFE_UPWARD=0"
-          make wasm-render-no-js
+        run: make wasm-render-no-js
 
       - name: Run Playwright tests
         run: npx playwright test --project=${{ matrix.browser }}
@@ -325,3 +309,84 @@ jobs:
             packages/editor/playwright-report/
             packages/editor/test-results/
           retention-days: 7
+
+  # ── Release wasm builds: viewer, SDK (QuickJS JS actions), SDK without JS ──
+  # Guards the three `make` targets that publish.yml ships, so a link failure
+  # (like the missing-libc one fixed in G4b) shows up on the PR, not at release
+  # time. Runs only when the engine, its build toolchain or this setup changes.
+  wasm-release-build:
+    name: Wasm release build (viewer, sdk, sdk-no-js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Detect engine changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            engine:
+              - 'pdf-editor-rust-core/**'
+              - 'e2e/toolchain/**'
+              - 'packages/sdk/e2e/**'
+              - '.github/actions/setup-wasi/**'
+              - '.github/workflows/ci.yml'
+
+      - name: Install Rust toolchain
+        if: steps.filter.outputs.engine == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        if: steps.filter.outputs.engine == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+          key: wasm-release
+
+      - name: Install wasm-pack
+        if: steps.filter.outputs.engine == 'true'
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.13.1
+
+      - name: Setup wasi-sdk
+        if: steps.filter.outputs.engine == 'true'
+        uses: ./.github/actions/setup-wasi
+
+      - name: make wasm-viewer
+        if: steps.filter.outputs.engine == 'true'
+        working-directory: pdf-editor-rust-core
+        run: make wasm-viewer
+
+      - name: make wasm-sdk (JS actions)
+        if: steps.filter.outputs.engine == 'true'
+        working-directory: pdf-editor-rust-core
+        run: make wasm-sdk
+
+      - name: make wasm-sdk-no-js
+        if: steps.filter.outputs.engine == 'true'
+        working-directory: pdf-editor-rust-core
+        run: make wasm-sdk-no-js
+
+      - uses: actions/setup-node@v4
+        if: steps.filter.outputs.engine == 'true'
+        with:
+          node-version: 20
+
+      - name: Install SDK JS-actions e2e dependencies
+        if: steps.filter.outputs.engine == 'true'
+        working-directory: packages/sdk/e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run PDF JavaScript in the SDK wasm (3 browsers)
+        if: steps.filter.outputs.engine == 'true'
+        working-directory: packages/sdk/e2e
+        run: npx playwright test
+        env:
+          CI: true
