@@ -24,6 +24,17 @@ Since 2026-11-27 the SDK builds include the `signatures` and `trust-roots` featu
 
 Signing therefore costs about +0.94 MB raw / +0.30 MB brotli on the full SDK (+0.30 MB brotli = +7.8 %). Of that, the bundled root store is ~0.26 MB raw / ~0.13 MB brotli. It is included because the WASM API has no way to pass a caller-supplied trust store, and without anchors `chain_valid` would only mean "the chain links up", not "anchored in a known root". The viewer cannot sign or verify.
 
+### Unicode-normalised search (2026-11-27)
+
+The `search` feature now pulls in `unicode-normalization` (NFC/NFD tables) for NFC-insensitive and diacritic-insensitive search. Measured with `LICENSE_TEST=1` builds against the 2026-11-27 signing numbers above (other engine changes in between are included in the delta):
+
+| Build | | Raw | gzip -9 | brotli -q 11 |
+|---|---|---|---|---|
+| SDK with JS actions | after | 8,176,082 | 4,810,426 | 4,156,628 |
+| SDK without JS actions | after | 7,387,190 | 4,478,020 | 3,917,363 |
+
+That is about +0.15 MB raw / +0.06 MB brotli. Still inside the budgets in `scripts/wasm-size-budget.json`, which were left unchanged. The viewer build has no `search` feature and is unaffected.
+
 MB here means 10^6 bytes. The JS glue next to each WASM file is small: 29 KB / 107 KB / 102 KB raw (6 / 19 / 19 KB gzip) for viewer / sdk / sdk-no-js.
 
 Framework packages (concatenated `dist/*.js`, measured 2026-11-26; gzip/brotli are of the concatenation, so a real per-file transfer is slightly larger):
