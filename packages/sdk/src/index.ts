@@ -3,6 +3,9 @@ export { initPdfSdk, initPdfSdkSync } from './_wasm';
 export { PdfDocument } from './document';
 export { PdfEditor } from './editor';
 export { PdfRenderer } from './renderer';
+export { PdfRenderWorker, RenderCancelledError } from './worker/client';
+export type { RenderHandle, RenderWorkerOptions, WorkerLike } from './worker/client';
+export type { WorkerPixels } from './worker/protocol';
 export { PdfWriter } from './writer';
 
 export { PdfError, PdfParseError, PdfRenderError, PdfEditError, PdfSearchError, PdfLicenseError } from './errors';

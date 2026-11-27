@@ -84,6 +84,21 @@ export class PdfEditor {
     return new PdfDocument(this._wasm.make_committed_doc());
   }
 
+  /**
+   * Serialise the committed state (original bytes + edits) WITHOUT the trial watermark and
+   * without changing the editor, so a render worker can mirror it after every commit.
+   * Returns `null` on engine builds that predate `committed_snapshot`.
+   */
+  committedSnapshot(): Uint8Array | null {
+    const w = this._wasm as unknown as { committed_snapshot?: () => Uint8Array };
+    if (typeof w.committed_snapshot !== 'function') return null;
+    try {
+      return w.committed_snapshot();
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
   /** Save and return updated PDF bytes. */
   save(): Uint8Array {
     try {
