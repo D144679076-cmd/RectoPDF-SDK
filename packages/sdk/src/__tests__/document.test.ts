@@ -6,7 +6,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 const FIXTURES = resolve(__dirname, '../../../../pdf-editor-rust-core/tests/fixtures');
-const WASM     = resolve(__dirname, '../../../../web-editor/src/pkg/rectopdf_bg.wasm');
+const WASM     = resolve(__dirname, '../../pkg/rectopdf_bg.wasm');
 
 const fixture = (name: string) => new Uint8Array(readFileSync(resolve(FIXTURES, name)));
 

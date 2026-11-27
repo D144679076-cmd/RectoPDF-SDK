@@ -6,7 +6,7 @@ import { PdfDocument } from '../document';
 import { PdfEditor } from '../editor';
 
 const FIXTURES = resolve(__dirname, '../../../../pdf-editor-rust-core/tests/fixtures');
-const WASM     = resolve(__dirname, '../../../../web-editor/src/pkg/rectopdf_bg.wasm');
+const WASM     = resolve(__dirname, '../../pkg/rectopdf_bg.wasm');
 
 const MINIMAL    = () => new Uint8Array(readFileSync(resolve(FIXTURES, 'minimal.pdf')));
 const MULTIPAGE  = () => new Uint8Array(readFileSync(resolve(FIXTURES, 'multipage.pdf')));

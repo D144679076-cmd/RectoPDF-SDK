@@ -4,7 +4,7 @@ import { resolve } from 'path';
 export default defineConfig({
   resolve: {
     alias: {
-      '@rectopdf/sdk/wasm': resolve(__dirname, '../../web-editor/src/pkg/rectopdf.js'),
+      '@rectopdf/sdk/wasm': resolve(__dirname, 'pkg/rectopdf.js'),
     },
   },
   test: {
