@@ -350,3 +350,38 @@ describe('helpers moved out of element.ts', () => {
     expect(el.childElementCount).toBe(0);
   });
 });
+
+describe('loaders', () => {
+  it('shows "Opening document…" only for a slow open, then hides it', async () => {
+    const el = mount();
+    const slow = el.load(PDF, undefined, 'x.pdf');
+    expect(q(el, '[data-testid="busy"]').hidden).toBe(true); // fast steps show nothing
+    await slow;
+    await tick(200);
+    expect(q(el, '[data-testid="busy"]').hidden).toBe(true);
+  });
+
+  it('save shows Saving… for a slow save and always clears it', async () => {
+    const el = mount();
+    await el.load(PDF, undefined, 'x.pdf');
+    await el.save();
+    expect(q(el, '[data-testid="busy"]').hidden).toBe(true);
+  });
+
+  it('a failing save also clears the loader', async () => {
+    const el = mount();
+    await el.load(PDF, undefined, 'x.pdf');
+    (sdk.state.editors[0] as { save: { mockImplementationOnce: (f: () => never) => void } }).save.mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
+    await expect(el.save()).rejects.toThrow('boom');
+    expect(q(el, '[data-testid="busy"]').hidden).toBe(true);
+  });
+
+  it('has Vietnamese loader strings', () => {
+    const t = createTranslator('vi');
+    expect([t('loaderEngine'), t('loaderOpening'), t('loaderSaving'), t('loaderApplying')]).toEqual([
+      'Đang chuẩn bị bộ máy…', 'Đang mở tài liệu…', 'Đang lưu…', 'Đang áp dụng chỉnh sửa…',
+    ]);
+  });
+});

@@ -24,6 +24,7 @@ import type { Viewport } from './view/viewport';
 import type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
 import { renderLicenseNotice } from './license-notice';
 import { shortcutFor } from './shortcuts';
+import { DelayedBusy } from './loader';
 import { EditGate } from './gate';
 import type { BeforeEditHook, EditBlockedDetail } from './gate';
 import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
@@ -50,6 +51,8 @@ export class PdfEditorElement extends HTMLElement {
   private stage: Stage = { kind: 'empty' };
   private dialog: PasswordPrompt | null = null;
   private gate: EditGate | null = null;
+  private busy!: DelayedBusy;
+  private commitPage = -1;
   private licenseApplied: string | null = null;
   private licenseFailure: string | null = null;
   private unsub: (() => void) | null = null;
@@ -116,6 +119,15 @@ export class PdfEditorElement extends HTMLElement {
     const id = ++this.loadId;
     this.setStage({ kind: 'loading' });
     this.store.set({ loading: true });
+    this.busy.begin('open', this.t('loaderOpening'));
+    try {
+      await this.loadInner(source, password, fileName, id);
+    } finally {
+      this.busy.end('open');
+    }
+  }
+
+  private async loadInner(source: string | ArrayBuffer | Uint8Array, password: string | undefined, fileName: string | undefined, id: number): Promise<void> {
     let bytes: Uint8Array;
     let name = fileName ?? '';
     try {
@@ -138,12 +150,16 @@ export class PdfEditorElement extends HTMLElement {
     const session = this.session;
     if (!session) throw new Error('No document is open');
     let bytes: Uint8Array;
+    this.busy.begin('save', this.t('loaderSaving'));
     try {
+      await new Promise<void>((r) => setTimeout(r, 0)); // let the indicator paint before the synchronous serialisation
       this.text.flush();
       bytes = session.save();
     } catch (e) {
       this.emitError(e, 'save');
       throw e;
+    } finally {
+      this.busy.end('save');
     }
     this.store.set({ dirty: false, savedAt: Date.now() });
     this.dispatchEvent(new CustomEvent('save', { detail: { bytes }, bubbles: true, composed: true }));
@@ -260,7 +276,7 @@ export class PdfEditorElement extends HTMLElement {
       viewport: {
         onPageChange: (p) => this.store.set({ currentPage: p }),
         onError: (e) => this.emitError(e, 'render'),
-        onPaint: (p) => this.text.pagePainted(p),
+        onPaint: (p) => this.onPagePainted(p),
         onScale: () => this.text.relayout(),
       },
       text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel(), onFormat: (c) => this.text.format(c) },
@@ -276,7 +292,7 @@ export class PdfEditorElement extends HTMLElement {
       api: () => this.session?.editor ?? null,
       dims: (p) => this.session?.sizes[p],
       canEdit: () => this.gate?.check() ?? true,
-      onCommitted: () => this.afterTextCommit(),
+      onCommitted: (p) => this.afterTextCommit(p),
       onStatus: (st) => this.panel.text.update(st.editing, st.message, st.style),
       onHistory: (k) => this.step(k),
       onError: (e) => this.emitError(e, 'render'),
@@ -291,6 +307,7 @@ export class PdfEditorElement extends HTMLElement {
     for (const n of [...sr.childNodes]) if (n.nodeName !== 'STYLE') sr.removeChild(n);
     sr.append(this.root);
     this.licenseNotice = shell.licenseNotice;
+    this.busy = new DelayedBusy(shell.busy);
     this.renderLicenseNotice();
 
     this.unsub = this.store.subscribe((changed, s) => this.onState(changed, s));
@@ -333,13 +350,25 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   /** The engine flushed a text edit: re-render the pages and mark the document dirty. */
-  private afterTextCommit(): void {
+  private afterTextCommit(page: number): void {
+    // Re-rendering after a commit can be slow: show "Applying edit…" (after the delay) until the page is repainted.
+    this.commitPage = page;
+    this.busy.begin('commit', this.t('loaderApplying'));
+    setTimeout(() => this.busy.end('commit'), 4000);
     this.session?.refresh();
     this.queue?.clear();
     this.viewport.invalidate();
     this.resetSearch();
     this.store.set({ dirty: true });
     this.syncUndo();
+  }
+
+  private onPagePainted(page: number): void {
+    this.text.pagePainted(page);
+    if (page === this.commitPage) {
+      this.commitPage = -1;
+      this.busy.end('commit');
+    }
   }
 
   private syncAll(): void {
@@ -371,7 +400,10 @@ export class PdfEditorElement extends HTMLElement {
 
   private async openBytes(bytes: Uint8Array, name: string, password: string | undefined, id: number): Promise<void> {
     try {
+      this.busy.relabel('open', this.t('loaderEngine'));
       await ensureSdk(this.getAttribute('wasm-url') ?? undefined);
+      this.busy.relabel('open', this.t('loaderOpening'));
+      await new Promise<void>((r) => setTimeout(r, 0)); // let the loading state paint before the synchronous parse
     } catch (e) {
       if (id === this.loadId) this.fail(e, 'engine');
       throw e;
@@ -399,6 +431,7 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   private askPassword(bytes: Uint8Array, name: string, id: number, wrong: boolean): Promise<void> {
+    this.busy.end('open');
     this.store.set({ loading: false });
     this.setStage(this.session ? { kind: 'none' } : { kind: 'empty' });
     this.dialog?.dispose();

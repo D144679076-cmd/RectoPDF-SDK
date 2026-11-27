@@ -311,6 +311,22 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 .pdfe-textpanel { display: flex; flex-direction: column; gap: 14px; }
 .pdfe-textpanel h3 { margin: 0; }
 .pdfe-textpanel[hidden], .pdfe-panel-body[hidden] { display: none; }
+.pdfe-busy {
+  position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 30;
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px;
+  background: var(--_surface); color: var(--_text); border: 1px solid var(--_border); font-size: 13px;
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.18);
+}
+.pdfe-busy[hidden] { display: none; }
+.pdfe-busy-cancel { height: 28px; padding: 0 10px; font-size: 12px; }
+.pdfe-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--_border); border-top-color: var(--_accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .pdfe-spinner { animation: pdfe-spin 0.8s linear infinite; }
+  .pdfe-page:not([data-rendered]), .pdfe-thumb:not([data-rendered]) .pdfe-thumb-img { background-image: linear-gradient(100deg, transparent 30%, rgba(47, 79, 214, 0.08) 50%, transparent 70%); background-size: 200% 100%; animation: pdfe-shimmer 1.4s ease-in-out infinite; }
+}
+@keyframes pdfe-spin { to { transform: rotate(360deg); } }
+@keyframes pdfe-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.pdfe-page:not([data-rendered]) { background-color: var(--_page-bg); }
 .pdfe-fmt { display: flex; flex-direction: column; gap: 8px; }
 .pdfe-fmt-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pdfe-fmt-group { display: inline-flex; gap: 2px; padding: 2px; background: var(--_chip); border-radius: var(--_radius); }

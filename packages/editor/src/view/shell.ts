@@ -1,6 +1,7 @@
 import { h } from '../dom';
 import { attachDropzone } from '../dropzone';
 import type { Translate } from '../i18n';
+import { BusyBar } from './busy';
 import { Footer } from './footer';
 import type { FooterCallbacks } from './footer';
 import { Panel } from './panel';
@@ -35,6 +36,8 @@ export interface Shell {
   scroller: HTMLElement;
   /** Hidden-until-needed banner for license problems (role=alert). */
   licenseNotice: HTMLElement;
+  /** Delayed busy indicator ("Opening…", "Saving…"). */
+  busy: BusyBar;
 }
 
 /** Assemble toolbar, thumbnail sidebar, page viewport, panel and footer (layout from the approved design). */
@@ -75,6 +78,7 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
   const licenseNotice = h('div', { class: 'pdfe-license-notice', attrs: { role: 'alert', 'data-testid': 'license-error' } });
   licenseNotice.hidden = true;
 
+  const busy = new BusyBar(t);
   const root = h(
     'div',
     { class: 'pdfe-root', attrs: { 'data-pdfe': 'dropzone', 'data-testid': 'dropzone' } },
@@ -84,7 +88,8 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
     footer.el,
     veil,
     fileInput,
+    busy.el,
   );
   attachDropzone(root, veil, hd.onFile);
-  return { root, toolbar, thumbs, viewport, panel, footer, stageEl, veil, fileInput, scroller, licenseNotice };
+  return { root, toolbar, thumbs, viewport, panel, footer, stageEl, veil, fileInput, scroller, licenseNotice, busy };
 }

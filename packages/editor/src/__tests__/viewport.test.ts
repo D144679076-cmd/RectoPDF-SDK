@@ -43,12 +43,35 @@ describe('Viewport', () => {
     expect(pagesEl.querySelector('canvas')!.getAttribute('aria-label')).toBe('Page 1');
   });
 
-  it('renders at device resolution (scale × dpr)', async () => {
+  it('renders at device resolution (scale × dpr), screen resolution first', async () => {
     const { vp, queue } = setup();
     const spy = vi.spyOn(queue, 'enqueue');
     vp.setDocument(sizes, queue, 1.5);
-    expect(spy.mock.calls[0]![1]).toBe(3);
+    // First request for the first page: provisional at screen resolution (dpr 1), then the upgrade at 3.
+    expect(spy.mock.calls[0]![1]).toBe(1.5);
+    expect(spy.mock.calls[0]![2]).toBe('IMMEDIATE');
+    expect(spy.mock.calls[1]![1]).toBe(3);
+    expect(spy.mock.calls[1]![2]).toBe('PREFETCH');
     await settle();
+    expect(vp.paintedCount).toBeGreaterThan(0);
+  });
+
+  it('warms up pages beyond the prefetch window at BACKGROUND priority', async () => {
+    const { vp, queue } = setup();
+    const spy = vi.spyOn(queue, 'enqueue');
+    vp.setDocument(sizes, queue, 1);
+    await settle();
+    expect(spy.mock.calls.some((c) => c[2] === 'BACKGROUND')).toBe(true);
+  });
+
+  it('keeps the page box size unchanged between skeleton and painted canvas', async () => {
+    const { vp, queue, pagesEl } = setup();
+    vp.setDocument(sizes, queue, 1);
+    const el = pagesEl.querySelector<HTMLElement>('.pdfe-page')!;
+    const before = [el.style.width, el.style.height, el.hasAttribute('data-rendered')];
+    await settle();
+    expect(before).toEqual(['600px', '800px', false]);
+    expect([el.style.width, el.style.height, el.hasAttribute('data-rendered')]).toEqual(['600px', '800px', true]);
   });
 
   it('renders newly visible pages after scrolling and reports the current page', async () => {

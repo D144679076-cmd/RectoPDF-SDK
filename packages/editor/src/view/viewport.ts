@@ -183,6 +183,8 @@ export class Viewport {
     for (let i = first; i <= last; i++) this.ensure(i, 'IMMEDIATE');
     for (let i = last + 1; i <= last + 2; i++) this.ensure(i, 'PREFETCH');
     this.ensure(first - 1, 'PREFETCH');
+    // Idle-time warm-up of the pages just beyond the prefetch window (lowest priority, cancelled by prune on fast scrolls).
+    for (const i of [last + 3, last + 4, first - 2, first - 3]) this.ensure(i, 'BACKGROUND');
     for (let i = 0; i < this.slots.length; i++) {
       if (i < first - KEEP_RADIUS || i > last + KEEP_RADIUS) this.release(i);
     }
@@ -219,7 +221,7 @@ export class Viewport {
     return `${this._scale.toFixed(3)}@${this.getDpr()}`;
   }
 
-  private ensure(i: number, priority: 'IMMEDIATE' | 'PREFETCH'): void {
+  private ensure(i: number, priority: 'IMMEDIATE' | 'PREFETCH' | 'BACKGROUND'): void {
     const slot = this.slots[i];
     const queue = this.queue;
     if (!slot || !queue) return;
@@ -228,8 +230,20 @@ export class Viewport {
     if (slot.requestedKey === key && priority !== 'IMMEDIATE') return;
     slot.requestedKey = key;
     const gen = this.gen;
+    const dpr = this.getDpr();
+    let fullPriority = priority;
+    if (dpr > 1 && priority === 'IMMEDIATE' && !slot.el.hasAttribute('data-rendered') && !queue.getCached(i, this._scale * dpr)) {
+      // Screen resolution first (about dpr^2 cheaper), then upgrade to the device pixel ratio.
+      fullPriority = 'PREFETCH';
+      queue
+        .enqueue(i, this._scale, 'IMMEDIATE')
+        .then((px) => {
+          if (gen === this.gen && slot.requestedKey === key && slot.paintedKey !== key) this.paintPreview(slot, px);
+        })
+        .catch(() => undefined);
+    }
     queue
-      .enqueue(i, this._scale * this.getDpr(), priority)
+      .enqueue(i, this._scale * dpr, fullPriority)
       .then((px) => {
         if (gen !== this.gen || slot.requestedKey !== key) return;
         this.paint(slot, px, key);
@@ -249,6 +263,14 @@ export class Viewport {
     const ctx = canvas.getContext('2d');
     ctx?.putImageData(px as unknown as ImageData, 0, 0);
     slot.paintedKey = key;
+    slot.el.setAttribute('data-rendered', 'true');
+  }
+
+  /** Paint a provisional lower-resolution bitmap (the canvas is CSS-scaled to the page box); no key is recorded. */
+  private paintPreview(slot: PageSlot, px: Pixels): void {
+    slot.canvas.width = px.width;
+    slot.canvas.height = px.height;
+    slot.canvas.getContext('2d')?.putImageData(px as unknown as ImageData, 0, 0);
     slot.el.setAttribute('data-rendered', 'true');
   }
 
