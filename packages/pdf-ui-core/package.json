@@ -21,13 +21,18 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "peerDependencies": {
     "@rectopdf/sdk": "^0.2.0"
   },
   "devDependencies": {
-    "typescript": "^5.4.0"
+    "@vitest/coverage-v8": "^1.6.0",
+    "jsdom": "^24.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
   },
   "license": "Elastic-2.0",
   "repository": {

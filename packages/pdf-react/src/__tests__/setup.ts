@@ -13,3 +13,26 @@ if (typeof ImageData === 'undefined') {
     ) {}
   };
 }
+
+// jsdom has neither IntersectionObserver nor scrollIntoView. Tests can drive the
+// observer through `IntersectionObserverStub.instances`.
+export class IntersectionObserverStub {
+  static instances: IntersectionObserverStub[] = [];
+  observed: Element[] = [];
+  disconnected = false;
+  constructor(
+    public callback: (entries: Array<Partial<IntersectionObserverEntry>>) => void,
+    public options?: IntersectionObserverInit,
+  ) {
+    IntersectionObserverStub.instances.push(this);
+  }
+  observe(el: Element) {
+    this.observed.push(el);
+  }
+  unobserve() {}
+  disconnect() {
+    this.disconnected = true;
+  }
+}
+(globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = IntersectionObserverStub;
+Element.prototype.scrollIntoView = vi.fn();

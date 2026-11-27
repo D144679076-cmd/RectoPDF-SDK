@@ -21,7 +21,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "peerDependencies": {
     "vue": "^3.4.0",
@@ -33,12 +34,13 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
+    "@vitest/coverage-v8": "^1.6.0",
     "@vue/test-utils": "^2.4.0",
     "jsdom": "^24.0.0",
     "typescript": "^5.4.0",
     "vite": "^5.0.0",
     "vite-plugin-dts": "^3.9.0",
-    "vitest": "^1.0.0",
+    "vitest": "^1.6.0",
     "vue": "^3.4.0"
   },
   "license": "Elastic-2.0",
