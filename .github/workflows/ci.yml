@@ -120,10 +120,18 @@ jobs:
   sdk-integration:
     name: SDK Integration Tests
     runs-on: ubuntu-latest
+    # The SDK tests load packages/sdk/pkg/rectopdf_bg.wasm; reuse the no-JS build from editor-unit.
+    needs: editor-unit
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Download WASM bindings built by editor-unit
+        uses: actions/download-artifact@v4
+        with:
+          name: editor-wasm-pkg
+          path: packages/sdk/pkg
 
       - uses: actions/setup-node@v4
         with:
@@ -314,11 +322,20 @@ jobs:
           npm run build -w @rectopdf/react
           npm run build -w @rectopdf/vue
 
-      - name: React and Vue wrapper tests
+      - name: ui-core, React and Vue tests with coverage gates
         working-directory: packages
         run: |
-          npm test -w @rectopdf/react
-          npm test -w @rectopdf/vue
+          npm run test:cov -w @rectopdf/ui-core
+          npm run test:cov -w @rectopdf/react
+          npm run test:cov -w @rectopdf/vue
+
+      - name: Build viewer WASM (needed by the ESM smoke test)
+        working-directory: pdf-editor-rust-core
+        run: make wasm-viewer
+
+      - name: ESM smoke test (bare Node import of every package)
+        working-directory: packages
+        run: npm run smoke:esm
 
   # ── @rectopdf/editor: real-browser UI tests (Playwright) ───────────────────
   editor-ui:
