@@ -20,6 +20,7 @@
   ],
   "scripts": {
     "build": "tsc --noEmit && vite build",
+    "build:webapp": "vite build --config vite.webapp.config.ts",
     "dev": "vite --config vite.harness.config.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
