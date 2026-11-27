@@ -1,0 +1,72 @@
+# Recto documentation
+
+> Recto is a client-side PDF SDK and the <pdf-editor> web component by LynxLabVN. PDFs are opened, searched, edited and saved in the browser with Rust and WebAssembly and are not uploaded. Product page: https://lynxlab.example/recto
+
+
+## Start here
+
+- [Getting started in 5 minutes](https://lynxlab.example/recto/docs/guide/getting-started.md): Install @rectopdf/editor, add the <pdf-editor> element to a page, open a PDF, save it, and add a license key. Works in plain HTML and in any bundler.
+- [Installation and bundlers](https://lynxlab.example/recto/docs/guide/installation.md): Which Recto npm packages to install, how the WebAssembly file is loaded in Vite, webpack, Next.js and plain ESM, how to self-host the .wasm file, and what a Content-Security-Policy needs.
+- [The <pdf-editor> web component](https://lynxlab.example/recto/docs/guide/pdf-editor.md): Complete reference for the Recto <pdf-editor> custom element - attributes, properties, methods, events and their detail objects, tools, keyboard shortcuts, theming, language, accessibility, error states, and an honest list of current limitations.
+- [Licensing](https://lynxlab.example/recto/docs/guide/licensing.md): How Recto licensing works for customers - what the Free, Pro and Enterprise tiers include, how to buy and activate a key, domain locks and localhost development keys, expiry and renewal, license error codes, and what the Elastic License 2.0 allows.
+- [FAQ](https://lynxlab.example/recto/docs/faq.md): Short answers about Recto - what it is, whether files are uploaded, bundle size, browser support, licensing and price, the Rust crate and REST server, and Vietnamese and CJK text support.
+
+## Frameworks
+
+- [React](https://lynxlab.example/recto/docs/frameworks/react.md): Use Recto in React 18 or later with the PdfEditor component from @rectopdf/react - props, event callbacks, the imperative handle, the viewer building blocks and hooks, and common pitfalls.
+- [Vue 3](https://lynxlab.example/recto/docs/frameworks/vue.md): Use Recto in Vue 3 with the PdfEditor component from @rectopdf/vue - props, emitted events, the exposed methods, the viewer building blocks and composables.
+- [Next.js](https://lynxlab.example/recto/docs/frameworks/nextjs.md): Use Recto in Next.js - render the editor in a client-only component, why it cannot run during server rendering, and how the WebAssembly file is served.
+- [Vite](https://lynxlab.example/recto/docs/frameworks/vite.md): Use Recto with Vite - no WebAssembly plugin is needed, a minimal config, a dev-server troubleshooting tip, and production build notes.
+- [webpack](https://lynxlab.example/recto/docs/frameworks/webpack.md): Use Recto with webpack 5 - the engine loads through a standard asset URL, so you need no WebAssembly experiment; the one rule to add if your config treats .wasm files specially.
+
+## Low-level SDK
+
+- [Core concepts](https://lynxlab.example/recto/docs/guide/concepts.md): The ideas behind the Recto SDK - initialising WebAssembly once, the document/editor/renderer/writer classes, PDF coordinates versus CSS, device-pixel-ratio rendering, license tiers, incremental saves and text positions.
+- [Memory management (free)](https://lynxlab.example/recto/docs/guide/memory.md): Why every Recto SDK object must be released with free() or a using declaration, with correct patterns for plain TypeScript, React and Vue, and the mistakes to avoid.
+- [PdfDocument](https://lynxlab.example/recto/docs/api/document.md): API reference for PdfDocument in @rectopdf/sdk - open a PDF read-only, get page sizes and geometry, extract text and text spans, search, read metadata, outline and annotations, and use the raw WebAssembly object for regex search.
+- [PdfEditor](https://lynxlab.example/recto/docs/api/editor.md): API reference for PdfEditor in @rectopdf/sdk - open and save, page management, annotations, drawing, images, forms, redaction, metadata, undo and redo, signing, the text-edit session methods, and the raw engine methods for watermarks, encryption and PDF/A.
+- [PdfRenderer and PdfWriter](https://lynxlab.example/recto/docs/api/renderer.md): API reference for PdfRenderer (render a page to ImageData or a canvas, with device pixel ratio handled) and PdfWriter (create a new PDF with blank pages) in @rectopdf/sdk.
+- [License functions](https://lynxlab.example/recto/docs/api/license.md): Reference for the license and utility functions exported by @rectopdf/sdk - activateLicense, currentLicenseInfo, currentLicenseTier, isPdfEncrypted, availableFonts, initLogging and the init functions.
+- [Errors](https://lynxlab.example/recto/docs/api/errors.md): The error classes thrown by @rectopdf/sdk - PdfError, PdfParseError, PdfRenderError, PdfEditError, PdfSearchError and PdfLicenseError with its kinds and codes - and how raw engine errors map to them.
+- [Types](https://lynxlab.example/recto/docs/api/types.md): TypeScript interfaces exported by @rectopdf/sdk - PdfMetadata, OutlineItem, TextSpan, Annotation, PageSize, PageGeometry, SearchMatch, FormField, EditBlock, EditState, SignOptions, SignatureVerification, LicenseInfo and more.
+- [WASM bundle size](https://lynxlab.example/recto/docs/guide/wasm-bundle-size.md)
+
+## Viewer, Rust and server
+
+- [Viewer package](https://lynxlab.example/recto/docs/guide/viewer.md): What @rectopdf/viewer is - a smaller read-only WebAssembly build for parsing, rendering, text extraction and plain-text search - with its raw API, size, and limits (no encrypted PDFs, no regular-expression search, no editing).
+- [Rust crate](https://lynxlab.example/recto/docs/guide/rust.md): Use the rectopdf Rust crate natively or as WebAssembly - cargo features explained, three short examples (read and search, render, edit and save), activating a license key in Rust, and the Enterprise pdf-server REST binary.
+
+## Recipes
+
+- [Open and render a PDF](https://lynxlab.example/recto/docs/recipes/open-and-render.md): Open a PDF from a URL, bytes or a file input with the Recto SDK, render a page to a canvas at the right resolution for the screen, handle passwords and large remote files, and free memory correctly.
+- [Search and highlight text](https://lynxlab.example/recto/docs/recipes/search-and-highlight.md): Search a PDF for text with the Recto SDK, get page numbers and bounding boxes, convert them to CSS pixels, draw highlight overlays on a rendered page, and use regular expressions.
+- [Export text from a PDF](https://lynxlab.example/recto/docs/recipes/export-text.md): Extract plain text, positioned text spans, multi-column reading order and de-hyphenated text from a PDF with the Recto SDK, and save the result as a text file.
+- [Edit text in place](https://lynxlab.example/recto/docs/recipes/edit-text.md): Replace a line of text in an existing PDF with the Recto SDK text-edit session - enter a page, open a block, type, commit, flush and save - with the character-coverage and font limits you should expect.
+- [Fill a form](https://lynxlab.example/recto/docs/recipes/fill-a-form.md): List the fields of an AcroForm PDF, set text, checkbox and choice values with the Recto SDK, flatten the form, and export form data as FDF or XFDF. Setting values needs a Pro license.
+- [Add annotations](https://lynxlab.example/recto/docs/recipes/add-annotations.md): Add highlights, underlines, strikeouts, sticky notes, free-text boxes, ink strokes, links and stamps to a PDF with the Recto SDK, including highlights from search results. Annotations need a Pro license.
+- [Add a watermark](https://lynxlab.example/recto/docs/recipes/watermark.md): Add a diagonal or tiled text watermark, or an image watermark, to every page of a PDF with the Recto SDK. Watermarks need a Pro license; this is separate from the trial watermark of the Free tier.
+- [Redact content](https://lynxlab.example/recto/docs/recipes/redact-content.md): Permanently remove text and graphics from a PDF with the Recto SDK - mark rectangles, apply redactions, save, and verify that the redacted text is really gone. Redaction needs a Pro license.
+- [Merge and split documents](https://lynxlab.example/recto/docs/recipes/merge-documents.md): Merge several PDFs into one with the Rust crate or the Enterprise REST API, and extract a page range into a new PDF in the browser with the SDK. Merge and extract need a Pro license.
+- [Encrypt and decrypt PDFs (Enterprise)](https://lynxlab.example/recto/docs/recipes/encrypt-decrypt.md): Open password-protected PDFs, and write an AES-256 password-encrypted PDF with permissions, in the browser SDK and in Rust. Encrypting on save needs an Enterprise license; opening with a password is free.
+- [Convert a PDF to PDF/A (Enterprise)](https://lynxlab.example/recto/docs/recipes/pdfa-convert.md): Validate a PDF against PDF/A-1b, 2b or 3b and convert it in place with the Recto SDK or Rust, what the conversion changes, and the limits you must check - fonts, validator coverage and certification. Conversion needs an Enterprise license.
+- [Create a tagged PDF/UA document (Enterprise)](https://lynxlab.example/recto/docs/recipes/pdfua-tagged.md): Generate an accessible tagged PDF (PDF/UA-1 or UA-2) from scratch with the Rust crate - language, title, headings, paragraphs, figures with alt text - and validate any PDF against PDF/UA. Generation needs an Enterprise license.
+- [Sign a PDF with PAdES (Enterprise)](https://lynxlab.example/recto/docs/recipes/sign-pades.md): Create PAdES digital signatures B-B, B-T, B-LT and B-LTA with the Recto Rust crate or a signing-enabled WebAssembly build - key and certificate formats, RFC 3161 timestamps, long-term validation data, archive timestamps and verification. Needs an Enterprise license.
+
+## Project
+
+- [Changelog](https://lynxlab.example/recto/docs/changelog.md)
+
+## Tiếng Việt
+
+- [Bắt đầu trong 5 phút](https://lynxlab.example/recto/docs/vi/guide/getting-started.md): Cài @rectopdf/editor, thêm phần tử <pdf-editor> vào trang, mở PDF, lưu file và thêm khóa giấy phép. Dùng được với HTML thuần và mọi bundler.
+- [Web component <pdf-editor>](https://lynxlab.example/recto/docs/vi/guide/pdf-editor.md): Tài liệu đầy đủ về phần tử <pdf-editor> của Recto - thuộc tính, phương thức, sự kiện và detail của chúng, công cụ, phím tắt, giao diện, ngôn ngữ, khả năng truy cập, trạng thái lỗi và danh sách giới hạn hiện tại.
+- [Giấy phép](https://lynxlab.example/recto/docs/vi/guide/licensing.md): Giấy phép Recto cho khách hàng - gói Free, Pro và Enterprise gồm những gì, cách mua và kích hoạt khóa, khóa theo tên miền và khóa cho localhost, hạn dùng và gia hạn, bảng mã lỗi, và Elastic License 2.0 cho phép gì.
+- [Câu hỏi thường gặp](https://lynxlab.example/recto/docs/vi/faq.md): Trả lời ngắn về Recto - Recto là gì, file có bị tải lên không, dung lượng, trình duyệt hỗ trợ, giấy phép và giá, crate Rust và máy chủ REST, tiếng Việt và CJK.
+
+## Start here
+
+- [Recto documentation](https://lynxlab.example/recto/docs/index.md): Documentation for Recto, the client-side PDF SDK and the <pdf-editor> web component by LynxLabVN - install, API reference, framework guides, recipes, licensing and FAQ.
+
+## Tiếng Việt
+
+- [Tài liệu Recto](https://lynxlab.example/recto/docs/vi/index.md): Tài liệu của Recto, SDK PDF chạy ngay trong trình duyệt và web component <pdf-editor> của LynxLabVN - cài đặt, hướng dẫn, giấy phép và câu hỏi thường gặp.
