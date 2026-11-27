@@ -7,14 +7,15 @@ import {
 } from './recto';
 import { en, vi } from './theme/lib/i18n';
 
-const sidebarEn: DefaultTheme.SidebarItem[] = SECTIONS.map((s) => ({ text: s.text, items: s.pages.map((p) => ({ text: p.text, link: `/${p.path}` })) }));
+const esc = (s: string): string => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const sidebarEn: DefaultTheme.SidebarItem[] = SECTIONS.map((s) => ({ text: s.text, items: s.pages.map((p) => ({ text: esc(p.text), link: `/${p.path}` })) }));
 const viDone = new Set(VI_PAGES.map((p) => p.path.replace(/^vi\//, '')));
 const sidebarVi: DefaultTheme.SidebarItem[] = [
-  { text: 'Tiếng Việt', items: VI_PAGES.map((p) => ({ text: p.text, link: `/${p.path}` })) },
+  { text: 'Tiếng Việt', items: VI_PAGES.map((p) => ({ text: esc(p.text), link: `/${p.path}` })) },
   {
     text: 'English only',
     collapsed: true,
-    items: SECTIONS.filter((s) => s.text !== 'Project').flatMap((s) => s.pages).filter((p) => !viDone.has(p.path)).map((p) => ({ text: p.text, link: `/${p.path}` })),
+    items: SECTIONS.filter((s) => s.text !== 'Project').flatMap((s) => s.pages).filter((p) => !viDone.has(p.path)).map((p) => ({ text: esc(p.text), link: `/${p.path}` })),
   },
 ];
 

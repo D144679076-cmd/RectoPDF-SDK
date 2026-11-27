@@ -288,3 +288,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 
 .vp-doc [class*='language-'] > span.lang { color: #C2C2C9 !important; }
 .VPNavBarTitle .title { gap: 10px; }
+
+@media (max-width: 640px) {
+  .product .ptable, .product .ptable tbody, .product .ptable tr, .product .ptable th, .product .ptable td { display: block; width: 100%; }
+  .product .ptable thead { display: none; }
+  .product .ptable tr { border-bottom: 1px solid var(--rule); padding: 12px 0; }
+  .product .ptable th, .product .ptable td { border: 0; padding: 3px 14px; white-space: normal; }
+  .product .ptable td[data-label]::before { content: attr(data-label) ': '; font: 500 0.6875rem var(--mono); text-transform: uppercase; color: var(--muted); }
+}

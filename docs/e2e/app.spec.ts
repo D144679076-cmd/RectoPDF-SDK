@@ -1,0 +1,49 @@
+import { test, expect } from '@playwright/test';
+import { SAMPLE } from './helpers';
+
+test.describe('/app (Recto Free editor)', () => {
+  test('not configured: shows the notice, stays view-only, still opens a PDF', async ({ page }) => {
+    await page.goto('/app');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recto Free editor');
+    await expect(page.getByTestId('free-not-configured')).toBeVisible();
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    await page.getByTestId('file-input').setInputFiles(SAMPLE);
+    await expect(page.getByTestId('doc-pagecount')).toHaveText('17', { timeout: 60_000 });
+    await expect(page.getByTestId('app-loader')).toHaveCount(0);
+  });
+
+  test('shows a progress loader while the editor downloads', async ({ page }) => {
+    await page.route('**/editor/rectopdf_bg.wasm', async (route) => {
+      const res = await route.fetch();
+      const body = await res.body();
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.fulfill({ response: res, body });
+    });
+    await page.goto('/app');
+    await expect(page.getByTestId('app-loader')).toBeVisible();
+    await expect(page.getByTestId('app-loader').locator('progress')).toBeVisible();
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+  });
+
+  test('configured: the not-configured notice is gone and the editing tools show', async ({ page }) => {
+    await page.addInitScript(() => { (window as unknown as { __RECTO_FREE_APP__: object }).__RECTO_FREE_APP__ = { licenseKey: 'TEST-KEY', quotaUrl: '/quota' }; });
+    await page.goto('/app');
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('free-not-configured')).toHaveCount(0);
+  });
+
+  test('Vietnamese app page', async ({ page }) => {
+    await page.goto('/vi/app');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trình chỉnh sửa Recto Free');
+    await expect(page.getByTestId('free-not-configured')).toContainText('chưa được cấu hình');
+  });
+
+  test('offline banner appears when the browser goes offline', async ({ page, context }) => {
+    await page.goto('/app');
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    await context.setOffline(true);
+    await expect(page.getByTestId('offline-banner')).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByTestId('offline-banner')).toHaveCount(0);
+  });
+});

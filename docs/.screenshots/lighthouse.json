@@ -1,0 +1,41 @@
+{
+  "mobile": {
+    "performance": 91,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "LCP": "1.0 s",
+      "TBT": "380 ms",
+      "CLS": "0"
+    },
+    "failing": [
+      "total-blocking-time=0.7",
+      "max-potential-fid=0.55",
+      "interactive=0.88",
+      "unused-css-rules=0.5",
+      "unused-javascript=0.5",
+      "document-latency-insight=0.5",
+      "network-dependency-tree-insight=0",
+      "render-blocking-insight=0"
+    ]
+  },
+  "desktop": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "LCP": "0.5 s",
+      "TBT": "30 ms",
+      "CLS": "0"
+    },
+    "failing": [
+      "unused-css-rules=0",
+      "unused-javascript=0.5",
+      "document-latency-insight=0.5",
+      "forced-reflow-insight=0",
+      "network-dependency-tree-insight=0"
+    ]
+  }
+}

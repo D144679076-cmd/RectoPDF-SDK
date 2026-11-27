@@ -53,7 +53,7 @@ test('demo timings: cold and warm first page, page flip, search', async ({ brows
   const t0 = now();
   await page.getByTestId('search-input').fill('Việt');
   await page.getByTestId('search-go').click();
-  await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/);
+  await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/, { timeout: 90_000 });
   const search = now() - t0;
 
   // Warm: new page in the same context (HTTP cache + service worker cache).

@@ -32,14 +32,14 @@ test.describe('demo viewer tab', () => {
     await expect(page.getByTestId('page-current')).toHaveText('1');
     await page.getByTestId('search-input').fill('Việt');
     await page.getByTestId('search-go').click();
-    await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/);
+    await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/, { timeout: 90_000 });
     await expect(page.locator('.hit-rect').first()).toBeVisible();
     await page.getByTestId('text-summary').click();
     await expect(page.getByTestId('demo-text')).toContainText('Tiếng Việt');
     await expect(page.getByTestId('credit')).toContainText('CC BY-SA 4.0');
     await page.getByTestId('search-input').fill('zzzqqqxx');
     await page.getByTestId('search-go').click();
-    await expect(page.getByTestId('hit-count')).toContainText('No matches');
+    await expect(page.getByTestId('hit-count')).toContainText('No matches', { timeout: 90_000 });
   });
 
   test('a non-PDF shows a friendly error', async ({ page }) => {

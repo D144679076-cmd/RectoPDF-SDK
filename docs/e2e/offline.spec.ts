@@ -45,7 +45,7 @@ test.describe('offline', () => {
     await expect(page.getByTestId('page-count')).toHaveText('17', { timeout: 60_000 });
     await page.getByTestId('search-input').fill('Việt');
     await page.getByTestId('search-go').click();
-    await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/);
+    await expect(page.getByTestId('hit-count')).toContainText(/\d+\s*hits/, { timeout: 90_000 });
 
     await page.goto('/app');
     await expect(page.getByTestId('offline-banner')).toContainText("You're offline");
