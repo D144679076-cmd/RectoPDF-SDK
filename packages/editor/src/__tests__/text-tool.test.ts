@@ -9,7 +9,7 @@ const BLOCK = { id: 7, text: 'Page 1', x: 100, y: 700, width: 60, fontSize: 12, 
 const OTHER = { id: 8, text: 'Second', x: 100, y: 600, width: 60, fontSize: 12, fontName: 'F', fontKey: 'F1', frameIds: [1] };
 
 function fakeApi() {
-  const model = { text: '', caret: 0, committed: true, missing: '' };
+  const model = { text: '', caret: 0, committed: true, missing: '', style: { color: null, font: '', size: 12, bold: false, italic: false, underline: false, strike: false, align: 'left' } as Record<string, unknown> };
   const log: string[] = [];
   const call = (name: string) => (...args: unknown[]) => void log.push(`${name}${args.length ? `(${args.join(',')})` : ''}`);
   const api = {
@@ -33,7 +33,7 @@ function fakeApi() {
     }),
     textEditState: vi.fn(() => ({
       blockId: 7, blockFontName: 'F', text: model.text, caret: model.caret, caretX: model.caret * 5, selStart: null, selEnd: null,
-      selStartX: null, selEndX: null, x: 100, y: 700, fontSize: 12, width: model.text.length * 5, style: '',
+      selStartX: null, selEndX: null, x: 100, y: 700, fontSize: 12, width: model.text.length * 5, ascent: 10, descent: 3, style: model.style,
     })),
     textEditInsert: vi.fn((s: string) => {
       log.push(`insert(${s})`);
@@ -59,6 +59,14 @@ function fakeApi() {
     textEditClick: vi.fn(call('click')),
     textEditSelectAll: vi.fn(call('selectAll')),
     textEditSelectWord: vi.fn(call('selectWord')),
+    textEditToggleBold: vi.fn(call('bold')),
+    textEditToggleItalic: vi.fn(call('italic')),
+    textEditToggleUnderline: vi.fn(call('underline')),
+    textEditToggleStrike: vi.fn(call('strike')),
+    textEditSetFont: vi.fn(call('font')),
+    textEditSetSize: vi.fn(call('size')),
+    textEditApplyColor: vi.fn(call('color')),
+    textEditSetAlign: vi.fn(call('align')),
     textEditRenderBlock: vi.fn(() => ({ imageData: { width: 40, height: 20, data: new Uint8ClampedArray(40 * 20 * 4) }, widthPx: 40, heightPx: 20, x: 0, y: 0 })),
   };
   return { api: api as unknown as TextEditApi & typeof api, model, log };
@@ -89,6 +97,7 @@ function setup() {
     onCommitted: vi.fn(),
     onStatus: vi.fn((s: TextStatus) => statuses.push(s)),
     onError: vi.fn(),
+    onHistory: vi.fn(),
   };
   const tool = new TextTool(host);
   tool.setActive(true);
@@ -121,7 +130,7 @@ describe('TextTool', () => {
     s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
     expect(s.tool.editing).toBe(true);
     expect(s.log.slice(0, 4)).toEqual(['enter(0)', 'enter(0)', 'open(7)', expect.stringMatching(/^click/)]);
-    expect(s.statuses.at(-1)).toEqual({ editing: true, message: null });
+    expect(s.statuses.at(-1)).toMatchObject({ editing: true, message: null });
     expect(s.scroller.querySelector('textarea')).not.toBeNull();
     expect(s.scroller.querySelector('.pdfe-tl-caret')).not.toBeNull();
     expect(s.api.textEditRenderBlock).toHaveBeenCalled();
@@ -150,7 +159,7 @@ describe('TextTool', () => {
     expect(s.log).toEqual(['commit(7)', 'exit']);
     expect(s.host.onCommitted).toHaveBeenCalledWith(0);
     expect(s.tool.editing).toBe(false);
-    expect(s.statuses.at(-1)).toEqual({ editing: false, message: null });
+    expect(s.statuses.at(-1)).toEqual({ editing: false, message: null, style: null });
     expect(s.scroller.querySelector('textarea')).toBeNull();
   });
 
@@ -378,5 +387,141 @@ describe('TextTool', () => {
     s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
     expect(s.tool.editing).toBe(true);
     expect(s.host.onError).toHaveBeenCalled();
+  });
+
+  describe('formatting', () => {
+    const open = () => s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+
+    it('passes the active style to the panel on open and on every state change', () => {
+      open();
+      expect(s.statuses.at(-1)?.style).toMatchObject({ bold: false, align: 'left', size: 12 });
+      s.model.style = { ...s.model.style, bold: true };
+      s.press('ArrowLeft');
+      expect(s.statuses.at(-1)?.style).toMatchObject({ bold: true });
+    });
+
+    it.each([
+      [{ type: 'bold' }, 'bold'],
+      [{ type: 'italic' }, 'italic'],
+      [{ type: 'underline' }, 'underline'],
+      [{ type: 'strike' }, 'strike'],
+      [{ type: 'font', family: 'Courier' }, 'font(Courier)'],
+      [{ type: 'size', size: 18 }, 'size(18)'],
+      [{ type: 'align', align: 'right' }, 'align(right)'],
+    ] as const)('format %j calls the engine and re-rasters the preview', (cmd, call) => {
+      open();
+      s.log.length = 0;
+      s.api.textEditRenderBlock.mockClear();
+      s.tool.format(cmd);
+      expect(s.log).toEqual([call]);
+      expect(s.api.textEditRenderBlock).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(s.scroller.querySelector('textarea'));
+    });
+
+    it('applies a colour as 0..1 channels', () => {
+      open();
+      s.tool.format({ type: 'color', hex: '#ff8000' });
+      expect(s.api.textEditApplyColor).toHaveBeenCalledWith(1, 128 / 255, 0);
+    });
+
+    it('ignores invalid commands (bad size/colour/empty family) and does not mark the edit as changed', () => {
+      open();
+      s.log.length = 0;
+      for (const cmd of [{ type: 'size', size: 0 }, { type: 'size', size: NaN }, { type: 'size', size: 9999 }, { type: 'color', hex: 'red' }, { type: 'font', family: '' }] as const) s.tool.format(cmd);
+      expect(s.log).toEqual([]);
+      s.tool.done();
+      expect(s.api.textEditCommit).not.toHaveBeenCalled();
+    });
+
+    it('a pure format change (text unchanged) is committed, not discarded as a no-op', () => {
+      open();
+      s.tool.format({ type: 'bold' });
+      s.log.length = 0;
+      s.tool.done();
+      expect(s.log).toEqual(['commit(7)', 'exit']);
+      expect(s.host.onCommitted).toHaveBeenCalledWith(0);
+    });
+
+    it('does nothing without an open block', () => {
+      s.tool.format({ type: 'bold' });
+      expect(s.log).toEqual([]);
+    });
+
+    it('Ctrl+B / I / U toggle styles through the engine', () => {
+      open();
+      s.log.length = 0;
+      s.press('b', { ctrlKey: true });
+      s.press('i', { metaKey: true });
+      s.press('u', { ctrlKey: true });
+      expect(s.log).toEqual(['bold', 'italic', 'underline']);
+    });
+
+    it('reports engine errors from a format call through the host', () => {
+      open();
+      s.api.textEditToggleBold.mockImplementationOnce(() => {
+        throw new Error('boom');
+      });
+      s.tool.format({ type: 'bold' });
+      expect(s.host.onError).toHaveBeenCalled();
+    });
+  });
+
+  describe('undo / redo keys', () => {
+    it('Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y and Cmd+Z ask the host (which commits first)', () => {
+      s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+      s.press('z', { ctrlKey: true });
+      s.press('Z', { ctrlKey: true, shiftKey: true });
+      s.press('y', { ctrlKey: true });
+      s.press('z', { metaKey: true });
+      expect(s.host.onHistory.mock.calls.map((c) => c[0])).toEqual(['undo', 'redo', 'redo', 'undo']);
+    });
+  });
+
+  describe('IME composition preview', () => {
+    const compose = (data: string) => s.scroller.querySelector('textarea')!.dispatchEvent(new CompositionEvent('compositionupdate', { data }));
+    const end = (data: string) => s.scroller.querySelector('textarea')!.dispatchEvent(new CompositionEvent('compositionend', { data }));
+
+    it('shows each composition state in the engine preview and replaces it on the next update', () => {
+      s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+      s.model.caret = 0;
+      s.model.text = '';
+      s.api.textEditRenderBlock.mockClear();
+      compose('t');
+      expect(s.model.text).toBe('t');
+      compose('tiê');
+      expect(s.model.text).toBe('tiê');
+      compose('tiế');
+      expect(s.model.text).toBe('tiế');
+      expect(s.api.textEditRenderBlock).toHaveBeenCalledTimes(3);
+    });
+
+    it('compositionend leaves exactly the final text (no doubled preview)', () => {
+      s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+      s.model.caret = 0;
+      s.model.text = '';
+      compose('việ');
+      compose('việt');
+      end('việt');
+      expect(s.model.text).toBe('việt');
+    });
+
+    it('a cancelled composition removes the preview text', () => {
+      s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+      s.model.caret = 0;
+      s.model.text = '';
+      compose('abc');
+      end('');
+      expect(s.model.text).toBe('');
+    });
+
+    it('counts code points, so astral characters are removed whole', () => {
+      s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+      s.model.caret = 0;
+      s.model.text = '';
+      s.api.textEditBackspace.mockClear();
+      compose('𠮷');
+      compose('𠮷野');
+      expect(s.api.textEditBackspace).toHaveBeenCalledTimes(1);
+    });
   });
 });

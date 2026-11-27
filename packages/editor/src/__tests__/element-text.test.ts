@@ -87,12 +87,181 @@ describe('<pdf-editor> text tool', () => {
     expect(sdk.state.textCalls.filter((c) => c === 'cancel')).toHaveLength(2);
   });
 
-  it('Ctrl+Z inside the text editor does not trigger the editor undo', async () => {
-    const el = await textEditor();
-    mouse(q(el, '.pdfe-page[data-page="0"]'), 'mousedown', 20, 800 - 702);
-    sdk.state.undoStack = 1;
-    q(el, '.pdfe-tl-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, composed: true, cancelable: true }));
-    expect(sdk.state.undoStack).toBe(1);
+  describe('undo / redo with the text tool', () => {
+    const typeX = (el: ReturnType<typeof mount>) => {
+      mouse(q(el, '.pdfe-page[data-page="0"]'), 'mousedown', 20, 800 - 702);
+      const ta = q<HTMLTextAreaElement>(el, '.pdfe-tl-input');
+      ta.value = 'X';
+      ta.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'X', inputType: 'insertText' }));
+      return ta;
+    };
+    const key = (target: Element, k: string, init: KeyboardEventInit = {}) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true, ...init }));
+    const undoBtn = (el: ReturnType<typeof mount>) => q<HTMLButtonElement>(el, '[aria-label="Undo"]');
+    const redoBtn = (el: ReturnType<typeof mount>) => q<HTMLButtonElement>(el, '[aria-label="Redo"]');
+
+    it('Ctrl+Z inside the editor commits the open block, then undoes it; redo is then available', async () => {
+      const el = await textEditor();
+      const ta = typeX(el);
+      key(ta, 'z', { ctrlKey: true });
+      expect(sdk.state.textCalls).toEqual(expect.arrayContaining(['commit(1)']));
+      expect(sdk.state.undoStack).toBe(0);
+      expect(sdk.state.redoStack).toBe(1);
+      expect([undoBtn(el).disabled, redoBtn(el).disabled]).toEqual([true, false]);
+      expect(el.state.dirty).toBe(true);
+    });
+
+    it('Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; Cmd+Z undoes', async () => {
+      const el = await textEditor();
+      sdk.state.undoStack = 0;
+      sdk.state.redoStack = 3;
+      const root = q(el, '.pdfe-root');
+      key(root, 'y', { ctrlKey: true });
+      key(root, 'Z', { ctrlKey: true, shiftKey: true });
+      key(root, 'Z', { metaKey: true, shiftKey: true });
+      expect(sdk.state.redoStack).toBe(0);
+      expect(sdk.state.undoStack).toBe(3);
+      key(root, 'z', { metaKey: true });
+      expect(sdk.state.undoStack).toBe(2);
+      expect(redoBtn(el).disabled).toBe(false);
+    });
+
+    it('the toolbar buttons also commit a pending block first and keep their enabled state in sync', async () => {
+      const el = await textEditor();
+      typeX(el);
+      sdk.state.undoStack = 1; // an earlier edit exists; the pending one becomes step 2
+      el.markDirty();
+      undoBtn(el).click();
+      expect(sdk.state.undoStack).toBe(1);
+      expect(sdk.state.redoStack).toBe(1);
+      redoBtn(el).click();
+      expect(sdk.state.redoStack).toBe(0);
+      expect([undoBtn(el).disabled, redoBtn(el).disabled]).toEqual([false, true]);
+    });
+
+    it('a new commit after an undo clears redo (button disabled again)', async () => {
+      const el = await textEditor();
+      sdk.state.redoStack = 1;
+      el.undo();
+      sdk.state.redoStack = 1;
+      typeX(el);
+      q<HTMLButtonElement>(el, '[data-action="text-done"]').click();
+      sdk.state.redoStack = 0; // the engine clears it on checkpoint
+      el.markDirty();
+      expect(redoBtn(el).disabled).toBe(true);
+    });
+
+    it('undo with nothing to undo leaves the document untouched', async () => {
+      const el = await textEditor();
+      key(q(el, '.pdfe-root'), 'z', { ctrlKey: true });
+      expect(el.state.dirty).toBe(false);
+    });
+  });
+
+  describe('format panel', () => {
+    const openBlock = async () => {
+      const el = await textEditor();
+      mouse(q(el, '.pdfe-page[data-page="0"]'), 'mousedown', 20, 800 - 702);
+      return el;
+    };
+
+    it('is disabled until a block is open and lists the engine fonts', async () => {
+      const el = await textEditor();
+      expect(q<HTMLButtonElement>(el, '[data-fmt="bold"]').disabled).toBe(true);
+      await el.load(PDF, undefined, 'y.pdf');
+      const opts = [...q<HTMLSelectElement>(el, '[data-testid="fmt-font"]').options].map((o) => o.value);
+      expect(opts).toEqual(['', 'Helvetica', 'Times-Roman', 'Courier']);
+    });
+
+    it('B / I / U / S buttons call the engine and mirror the style as aria-pressed', async () => {
+      const el = await openBlock();
+      const bold = q<HTMLButtonElement>(el, '[data-fmt="bold"]');
+      expect(bold.disabled).toBe(false);
+      expect(bold.getAttribute('aria-pressed')).toBe('false');
+      sdk.state.style = { ...sdk.state.style, bold: true };
+      bold.click();
+      for (const id of ['italic', 'underline', 'strike']) q<HTMLButtonElement>(el, `[data-fmt="${id}"]`).click();
+      expect(sdk.state.formatCalls).toEqual(['bold', 'italic', 'underline', 'strike']);
+      expect(bold.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('font, size, colour and alignment controls call the engine', async () => {
+      const el = await openBlock();
+      const font = q<HTMLSelectElement>(el, '[data-testid="fmt-font"]');
+      font.value = 'Courier';
+      font.dispatchEvent(new Event('change'));
+      const size = q<HTMLInputElement>(el, '[data-testid="fmt-size"]');
+      size.value = '18';
+      size.dispatchEvent(new Event('change'));
+      const color = q<HTMLInputElement>(el, '[data-testid="fmt-color"]');
+      color.value = '#ff0000';
+      color.dispatchEvent(new Event('change'));
+      q(el, '[data-align="center"]').click();
+      expect(sdk.state.formatCalls).toEqual(['font(Courier)', 'size(18)', 'color(1,0,0)', 'align(center)']);
+    });
+
+    it('Enter in the size box applies the size without committing the block', async () => {
+      const el = await openBlock();
+      const size = q<HTMLInputElement>(el, '[data-testid="fmt-size"]');
+      size.value = '20';
+      size.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+      expect(sdk.state.formatCalls).toEqual(['size(20)']);
+      expect(sdk.state.textCalls.some((c) => c.startsWith('commit'))).toBe(false);
+    });
+
+    it('reflects mixed/unset style values in the controls', async () => {
+      sdk.state.style = { color: [1, 0, 0], font: 'Courier', size: null, bold: null, italic: true, underline: false, strike: false, align: 'right' };
+      const el = await openBlock();
+      expect(q<HTMLInputElement>(el, '[data-testid="fmt-size"]').value).toBe('');
+      expect(q<HTMLInputElement>(el, '[data-testid="fmt-color"]').value).toBe('#ff0000');
+      expect(q<HTMLSelectElement>(el, '[data-testid="fmt-font"]').value).toBe('Courier');
+      expect(q(el, '[data-fmt="bold"]').getAttribute('aria-pressed')).toBe('false');
+      expect(q(el, '[data-fmt="italic"]').getAttribute('aria-pressed')).toBe('true');
+      expect(q(el, '[data-align="right"]').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('is disabled again after the block closes', async () => {
+      const el = await openBlock();
+      q<HTMLButtonElement>(el, '[data-action="text-cancel"]').click();
+      expect(q<HTMLButtonElement>(el, '[data-fmt="bold"]').disabled).toBe(true);
+    });
+  });
+
+  describe('search: Match accents', () => {
+    const find = (el: ReturnType<typeof mount>, text: string) => {
+      const input = q<HTMLInputElement>(el, '.pdfe-search input');
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    };
+
+    it('defaults to exact accents and passes ignoreDiacritics: false', async () => {
+      const el = mount();
+      await el.load(PDF, undefined, 'x.pdf');
+      const box = q<HTMLInputElement>(el, '[data-testid="match-accents"]');
+      expect(box.checked).toBe(true);
+      find(el, 'Viet');
+      expect(sdk.state.searchArgs.at(-1)).toEqual(['Viet', { caseSensitive: false, ignoreDiacritics: false }]);
+    });
+
+    it('unchecking passes ignoreDiacritics: true and drops the old result so the next Enter re-searches', async () => {
+      const el = mount();
+      await el.load(PDF, undefined, 'x.pdf');
+      find(el, 'Viet');
+      expect(el.state.matchCount).toBe(3);
+      const box = q<HTMLInputElement>(el, '[data-testid="match-accents"]');
+      box.checked = false;
+      box.dispatchEvent(new Event('change'));
+      expect(el.state.matchAccents).toBe(false);
+      expect(el.state.matchCount).toBe(0);
+      find(el, 'Viet');
+      expect(sdk.state.searchArgs.at(-1)).toEqual(['Viet', { caseSensitive: false, ignoreDiacritics: true }]);
+    });
+
+    it('is labelled in English and Vietnamese', () => {
+      expect(mount().shadowRoot!.textContent).toContain('Match accents');
+      expect(mount({ lang: 'vi' }).shadowRoot!.textContent).toContain('Khớp dấu');
+    });
   });
 
   it('save() flushes an open edit before serialising', async () => {

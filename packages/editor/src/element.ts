@@ -4,7 +4,7 @@ import { createTranslator } from './i18n';
 import type { Strings, Translate } from './i18n';
 import { clampZoom, fitWidthScale, parseZoomAttr, stepZoom } from './geometry';
 import { SearchController } from './search';
-import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, openSession, tryActivateLicense } from './session';
+import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, openSession, renderableFonts, tryActivateLicense } from './session';
 import type { DocSession } from './session';
 import { buildShell } from './view/shell';
 import { promptPassword } from './password-flow';
@@ -22,6 +22,8 @@ import type { Thumbnails } from './view/thumbnails';
 import type { Toolbar } from './view/toolbar';
 import type { Viewport } from './view/viewport';
 import type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
+import { renderLicenseNotice } from './license-notice';
+import { shortcutFor } from './shortcuts';
 import { EditGate } from './gate';
 import type { BeforeEditHook, EditBlockedDetail } from './gate';
 import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
@@ -250,6 +252,7 @@ export class PdfEditorElement extends HTMLElement {
         onRedo: () => this.redo(),
         onFind: (q, back) => this.find(q, back),
         onQueryChange: (q) => this.onQueryChange(q),
+        onMatchAccents: (on) => this.setMatchAccents(on),
         onOpen: () => this.fileInput.click(),
         onSave: () => void this.saveAndDownload(),
       },
@@ -260,7 +263,7 @@ export class PdfEditorElement extends HTMLElement {
         onPaint: (p) => this.text.pagePainted(p),
         onScale: () => this.text.relayout(),
       },
-      text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel() },
+      text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel(), onFormat: (c) => this.text.format(c) },
       onFile,
       onPickPage: (i) => this.viewport.scrollToPage(i),
     });
@@ -274,7 +277,8 @@ export class PdfEditorElement extends HTMLElement {
       dims: (p) => this.session?.sizes[p],
       canEdit: () => this.gate?.check() ?? true,
       onCommitted: () => this.afterTextCommit(),
-      onStatus: (st) => this.panel.text.update(st.editing, st.message),
+      onStatus: (st) => this.panel.text.update(st.editing, st.message, st.style),
+      onHistory: (k) => this.step(k),
       onError: (e) => this.emitError(e, 'render'),
     });
     this.applyTool(this.store.state.tool);
@@ -446,6 +450,7 @@ export class PdfEditorElement extends HTMLElement {
     this.viewport.setDocument(session.sizes, this.queue, this.store.state.zoom);
     this.thumbs.setDocument(session.sizes, this.queue);
     this.thumbs.setActive(this.store.state.currentPage);
+    this.panel.text.format.setFonts(renderableFonts());
     this.panel.setInfo({
       pageCount: session.pageCount,
       version: session.pdfVersion,
@@ -497,25 +502,7 @@ export class PdfEditorElement extends HTMLElement {
 
   /** Show (or hide) the license banner for the last activation result. */
   private renderLicenseNotice(): void {
-    const el = this.licenseNotice;
-    if (!el) return;
-    const kind = this.licenseFailure;
-    if (kind === null) {
-      el.hidden = true;
-      el.textContent = '';
-      return;
-    }
-    const byKind: Record<string, 'licenseExpired' | 'licenseWrongDomain' | 'licenseDomainUnavailable' | 'licenseV1' | 'licenseBadSignature' | 'licenseNoReleaseKey'> = {
-      expired: 'licenseExpired',
-      wrong_domain: 'licenseWrongDomain',
-      domain_unavailable: 'licenseDomainUnavailable',
-      v1_format: 'licenseV1',
-      bad_signature: 'licenseBadSignature',
-      no_release_key: 'licenseNoReleaseKey',
-    };
-    el.textContent = `${this.t('licenseTitle')} ${this.t(byKind[kind] ?? 'licenseInvalid')}`;
-    el.dataset['kind'] = kind;
-    el.hidden = false;
+    renderLicenseNotice(this.licenseNotice, this.t, this.licenseFailure);
   }
 
   // ── Zoom ────────────────────────────────────────────────────────────────
@@ -555,7 +542,7 @@ export class PdfEditorElement extends HTMLElement {
     const session = this.session;
     if (!session || !query) return;
     try {
-      if (query !== this.search.query) this.search.start(query, (q) => session.search(q));
+      if (query !== this.search.query) this.search.start(query, (q) => session.search(q, !this.store.state.matchAccents));
       else this.search.step(backward);
     } catch (e) {
       this.search.clear();
@@ -569,6 +556,11 @@ export class PdfEditorElement extends HTMLElement {
 
   private onQueryChange(query: string): void {
     if (query === this.search.query) return;
+    this.resetSearch();
+  }
+
+  private setMatchAccents(on: boolean): void {
+    this.store.set({ matchAccents: on });
     this.resetSearch();
   }
 
@@ -603,6 +595,8 @@ export class PdfEditorElement extends HTMLElement {
   private step(kind: 'undo' | 'redo'): void {
     const s = this.session;
     if (!s) return;
+    // An open block is committed first (it becomes the newest undo step) so undo/redo never loses typing.
+    this.text.flush();
     const changed = kind === 'undo' ? s.undo() : s.redo();
     if (changed) {
       s.refresh();
@@ -617,30 +611,16 @@ export class PdfEditorElement extends HTMLElement {
   // ── Keyboard ────────────────────────────────────────────────────────────
 
   private onKey = (e: KeyboardEvent): void => {
-    if (e.altKey) return;
-    const key = e.key.toLowerCase();
+    // Note: the text tool's own textarea handles Ctrl/Cmd+Z/Y itself (and stops the event).
     const inField = e.composedPath().some((n) => (n instanceof HTMLTextAreaElement || (n instanceof HTMLInputElement && n.type !== 'file')));
-    if (!(e.ctrlKey || e.metaKey)) {
-      // Plain single-key tool shortcuts (e.g. V = Select); never while typing or with Shift.
-      if (e.shiftKey || inField || !this.session) return;
-      const tool = enabledTools(parseToolGroups(this.getAttribute('tools'))).find((t) => t.shortcut === key);
-      if (tool) {
-        e.preventDefault();
-        this.setTool(tool.id);
-      }
-      return;
-    }
-    if (key === 's') {
-      e.preventDefault();
-      void this.saveAndDownload();
-    } else if (key === 'f' && this.session) {
-      e.preventDefault();
-      this.toolbar.focusSearch();
-    } else if ((key === 'z' || key === 'y') && this.session && !inField) {
-      e.preventDefault();
-      if (key === 'y' || e.shiftKey) this.redo();
-      else this.undo();
-    }
+    const act = shortcutFor(e, inField, !!this.session, enabledTools(parseToolGroups(this.getAttribute('tools'))));
+    if (!act) return;
+    e.preventDefault();
+    if (act.kind === 'tool') this.setTool(act.tool);
+    else if (act.kind === 'save') void this.saveAndDownload();
+    else if (act.kind === 'find') this.toolbar.focusSearch();
+    else if (act.kind === 'redo') this.redo();
+    else this.undo();
   };
 
   /** Handles shortcuts when nothing in the page has focus (body) and this editor was last used. */

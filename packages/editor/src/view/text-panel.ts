@@ -1,9 +1,16 @@
 import { h } from '../dom';
+import type { EditStyle } from '@rectopdf/sdk';
 import type { Translate } from '../i18n';
+import type { FormatCmd } from '../text/format';
+import { FormatBar } from './format-bar';
 
 export interface TextPanelCallbacks {
   onDone(): void;
   onCancel(): void;
+  /** A formatting control was used. */
+  onFormat(cmd: FormatCmd): void;
+  /** Font families the engine can render (the font picker lists exactly these). */
+  fonts?: readonly string[];
 }
 
 /**
@@ -12,8 +19,9 @@ export interface TextPanelCallbacks {
  */
 export class TextPanel {
   readonly el: HTMLElement;
-  /** Container for the formatting controls (filled by the format bar). */
+  /** Container for the formatting controls. */
   readonly formatSlot: HTMLElement;
+  readonly format: FormatBar;
   private hint: HTMLElement;
   private msg: HTMLElement;
   private doneBtn: HTMLButtonElement;
@@ -21,6 +29,8 @@ export class TextPanel {
 
   constructor(private readonly t: Translate, cb: TextPanelCallbacks) {
     this.formatSlot = h('div', { class: 'pdfe-tf-format', attrs: { 'data-testid': 'text-format-slot' } });
+    this.format = new FormatBar(t, cb.fonts ?? [], cb.onFormat);
+    this.formatSlot.append(this.format.el);
     this.hint = h('p', { class: 'pdfe-hint', attrs: { 'data-testid': 'text-hint' } });
     this.msg = h('p', { class: 'pdfe-tf-msg', attrs: { role: 'status', 'aria-live': 'polite', 'data-testid': 'text-message' } });
     this.cancelBtn = h('button', {
@@ -49,7 +59,8 @@ export class TextPanel {
   }
 
   /** Reflect whether a block is open and any warning to show. */
-  update(editing: boolean, message: string | null): void {
+  update(editing: boolean, message: string | null, style: EditStyle | null = null): void {
+    this.format.setStyle(editing ? style : null);
     this.hint.textContent = this.t(editing ? 'textHintEditing' : 'textHintIdle');
     this.msg.textContent = message ?? '';
     this.msg.hidden = !message;

@@ -7,12 +7,18 @@ export interface TextInputCallbacks {
   onAction(a: TextAction): void;
   /** Text to insert at the caret: typed characters, pasted text, or a finished IME composition. */
   onInsert(text: string): void;
+  /**
+   * The IME's current (uncommitted) composition text changed; `''` when the composition ended.
+   * The tool shows it in the live preview and replaces it on the next update.
+   */
+  onCompose(text: string): void;
 }
 
 /**
  * Hidden `<textarea>` that receives keyboard and IME input for the text tool.
- * Printable characters arrive via `input`; IME text (Telex/VNI, CJK, dead keys) is
- * inserted once, from `compositionend`, so partial compositions never reach the engine.
+ * Printable characters arrive via `input`. IME text (Telex/VNI, CJK, dead keys) is
+ * reported while composing through `onCompose` (a live preview that is replaced on each
+ * update) and inserted for good once, from `compositionend`.
  */
 export class TextInput {
   readonly el: HTMLTextAreaElement;
@@ -28,6 +34,7 @@ export class TextInput {
         compositionstart: () => {
           this.composing = true;
         },
+        compositionupdate: (e) => this.cb.onCompose((e as CompositionEvent).data ?? ''),
         compositionend: (e) => this.onCompositionEnd(e as CompositionEvent),
       },
     });
@@ -64,6 +71,7 @@ export class TextInput {
   private onCompositionEnd(e: CompositionEvent): void {
     this.composing = false;
     this.el.value = '';
+    this.cb.onCompose('');
     if (e.data) this.cb.onInsert(e.data);
   }
 }

@@ -20,6 +20,8 @@ export interface EditorState {
   matchCount: number;
   /** The last search could not run (e.g. the engine's license tier lacks search). */
   searchFailed: boolean;
+  /** Search matches accents exactly (`true`, default) or ignores diacritics (`false`). */
+  matchAccents: boolean;
 }
 
 export type StateKey = keyof EditorState;
@@ -43,6 +45,7 @@ export function initialState(): EditorState {
     matchIndex: -1,
     matchCount: 0,
     searchFailed: false,
+    matchAccents: true,
   };
 }
 
@@ -76,7 +79,7 @@ export class Store {
   /** Reset to the initial state (keeps `tool` and `zoom` preferences). */
   reset(keep: Partial<EditorState> = {}): void {
     const init = initialState();
-    this.set({ ...init, tool: this.s.tool, zoom: this.s.zoom, fitWidth: this.s.fitWidth, ...keep });
+    this.set({ ...init, tool: this.s.tool, zoom: this.s.zoom, fitWidth: this.s.fitWidth, matchAccents: this.s.matchAccents, ...keep });
   }
 
   /** Subscribe; returns an unsubscribe function. */

@@ -16,17 +16,20 @@ export const sdk = (() => {
     editText: '',
     textCalls: [] as string[],
     searchError: null as string | null,
+    style: { color: null, font: '', size: 12, bold: false, italic: false, underline: false, strike: false, align: 'left' } as Record<string, unknown>,
+    formatCalls: [] as string[],
+    searchArgs: [] as Array<[string, unknown]>,
   };
   const text = (b: Uint8Array): string => new TextDecoder().decode(b.subarray(0, 8));
   class FakeDoc {
     pageSize = vi.fn((i: number) => ({ widthPt: 600 + i, heightPt: 800 }));
-    search = vi.fn((q: string) =>
-      state.searchError
+    search = vi.fn((q: string, opts?: unknown) =>
+      (state.searchArgs.push([q, opts]), state.searchError
         ? (() => {
             throw new Error(state.searchError!);
           })()
         : q === 'none' ? [] : [0, 1, 2].slice(0, state.pages).map((p) => ({ pageIndex: p, text: q, bounds: [10, 700, 60, 712] as [number, number, number, number] })),
-    );
+    ));
     free = vi.fn();
   }
   class FakeEditor {
@@ -81,7 +84,8 @@ export const sdk = (() => {
     });
     textEditState = vi.fn(() => ({
       blockId: 1, blockFontName: 'F', text: state.editText, caret: 0, caretX: 0, selStart: null, selEnd: null,
-      selStartX: null, selEndX: null, x: 10, y: 700, fontSize: 12, width: 50, style: '',
+      selStartX: null, selEndX: null, x: 10, y: 700, fontSize: 12, width: 50, ascent: 10, descent: 3,
+      style: state.style,
     }));
     textEditInsert = vi.fn((t: string) => void (state.editText += t));
     textEditBackspace = vi.fn();
@@ -93,6 +97,14 @@ export const sdk = (() => {
     textEditClick = vi.fn();
     textEditSelectAll = vi.fn();
     textEditSelectWord = vi.fn();
+    textEditToggleBold = vi.fn(() => void state.formatCalls.push('bold'));
+    textEditToggleItalic = vi.fn(() => void state.formatCalls.push('italic'));
+    textEditToggleUnderline = vi.fn(() => void state.formatCalls.push('underline'));
+    textEditToggleStrike = vi.fn(() => void state.formatCalls.push('strike'));
+    textEditSetFont = vi.fn((f: string) => void state.formatCalls.push(`font(${f})`));
+    textEditSetSize = vi.fn((s: number) => void state.formatCalls.push(`size(${s})`));
+    textEditApplyColor = vi.fn((r: number, g: number, b: number) => void state.formatCalls.push(`color(${r},${g},${b})`));
+    textEditSetAlign = vi.fn((a: string) => void state.formatCalls.push(`align(${a})`));
     textEditRenderBlock = vi.fn(() => ({ imageData: { width: 4, height: 4, data: new Uint8ClampedArray(64) }, widthPx: 4, heightPx: 4, x: 0, y: 0 }));
     verifySignatures = vi.fn(() => {
       if (state.signatures === 'throw') throw new Error('no signatures support');
@@ -122,6 +134,7 @@ export const sdkModule = {
   initPdfSdk: sdk.initPdfSdk,
   activateLicense: sdk.activateLicense,
   isPdfEncrypted: sdk.isPdfEncrypted,
+  availableFonts: vi.fn(() => ['Helvetica', 'Times-Roman', 'Courier']),
 };
 
 export const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -138,6 +151,9 @@ export function resetSdk(): void {
   sdk.state.editors = [];
   sdk.state.editText = '';
   sdk.state.textCalls = [];
+  sdk.state.formatCalls = [];
+  sdk.state.searchArgs = [];
+  sdk.state.style = { color: null, font: '', size: 12, bold: false, italic: false, underline: false, strike: false, align: 'left' };
   sdk.state.searchError = null;
   sdk.FakeEditor.open.mockClear();
   sdk.FakeEditor.openWithPassword.mockClear();

@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dropFile } from './synthetic-drop';
-import { inkPixels } from './pixels';
+import { inkPixels, redPixels, strongInkPixels } from './pixels';
 
 /**
  * Page object for the harness. Every member is a locator or a real user
@@ -42,6 +42,16 @@ export class EditorPage {
   readonly cancelButton: Locator;
   readonly textInput: Locator;
   readonly textMessage: Locator;
+  readonly undoButton: Locator;
+  readonly redoButton: Locator;
+  readonly matchAccents: Locator;
+  readonly fmtBold: Locator;
+  readonly fmtItalic: Locator;
+  readonly fmtUnderline: Locator;
+  readonly fmtStrike: Locator;
+  readonly fmtFont: Locator;
+  readonly fmtSize: Locator;
+  readonly fmtColor: Locator;
 
   constructor(readonly page: Page) {
     this.fileInput = page.locator('[data-testid="file-input"]');
@@ -75,6 +85,16 @@ export class EditorPage {
     this.cancelButton = page.locator('[data-action="text-cancel"]');
     this.textInput = page.locator('.pdfe-tl-input');
     this.textMessage = page.locator('[data-testid="text-message"]');
+    this.undoButton = page.getByRole('button', { name: 'Undo' });
+    this.redoButton = page.getByRole('button', { name: 'Redo' });
+    this.matchAccents = page.getByRole('checkbox', { name: 'Match accents' });
+    this.fmtBold = page.getByRole('button', { name: 'Bold' });
+    this.fmtItalic = page.getByRole('button', { name: 'Italic' });
+    this.fmtUnderline = page.getByRole('button', { name: 'Underline' });
+    this.fmtStrike = page.getByRole('button', { name: 'Strikethrough' });
+    this.fmtFont = page.getByLabel('Font', { exact: true });
+    this.fmtSize = page.getByLabel('Font size');
+    this.fmtColor = page.getByLabel('Text colour');
   }
 
   /** Load the harness page; `params` become attributes on <pdf-editor> (e.g. `{ src: '/fixtures/multipage.pdf' }`). */
@@ -130,6 +150,20 @@ export class EditorPage {
     return inkPixels(await page.screenshot());
   }
 
+  /** Solid-stroke (near-black) pixel count of a rendered page: grows when text gets bold or bigger. */
+  async strongInk(pageIndex: number): Promise<number> {
+    const page = this.pages.nth(pageIndex);
+    await expect(page).toHaveAttribute('data-rendered', 'true');
+    return strongInkPixels(await page.screenshot());
+  }
+
+  /** Red-pixel count of a rendered page. */
+  async redInk(pageIndex: number): Promise<number> {
+    const page = this.pages.nth(pageIndex);
+    await expect(page).toHaveAttribute('data-rendered', 'true');
+    return redPixels(await page.screenshot());
+  }
+
   /** Type a query and press Enter in the search box. */
   async find(query: string): Promise<void> {
     await this.search.fill(query);
@@ -158,6 +192,16 @@ export class EditorPage {
     await this.search.fill('');
     await expect(this.page.locator('.pdfe-hit')).toHaveCount(0);
     await this.page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  /** Align button by side (`left` / `center` / `right`). */
+  alignButton(side: 'left' | 'center' | 'right'): Locator {
+    return this.page.locator(`[data-align="${side}"]`);
+  }
+
+  /** Select all text of the open block (real keyboard). */
+  async selectAllText(): Promise<void> {
+    await this.page.keyboard.press('Control+A');
   }
 
   /** Switch to the Edit text tool with a click. */

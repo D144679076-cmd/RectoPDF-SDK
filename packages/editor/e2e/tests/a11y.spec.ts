@@ -36,6 +36,26 @@ test.describe('accessibility', () => {
     expect(await serious(page)).toEqual([]);
   });
 
+  test('no serious or critical axe violations with the format panel active (block open, then Vietnamese idle)', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await ed.useTextTool();
+    await ed.dblclickHit('Page');
+    await expect(ed.textInput).toBeFocused();
+    await ed.fmtBold.click();
+    await expect(ed.fmtBold).toHaveAttribute('aria-pressed', 'true');
+    expect(await serious(page)).toEqual([]);
+
+    await ed.goto({ lang: 'vi' });
+    await ed.openFile(fixture('multipage.pdf'));
+    await expect(ed.pageIndicator).toHaveText('Trang 1 / 3');
+    await page.locator('[data-tool="text"]').click();
+    await expect(page.getByRole('group', { name: 'Định dạng chữ' })).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+  });
+
   // T3 (.fix_plan/known-limitations-2026-11-24.md): Firefox's content process occasionally dies with
   // SIGSEGV inside axe while the password dialog is open; unrelated to the editor, SDK or engine.
   test.describe('password dialog', () => {
@@ -71,7 +91,7 @@ test.describe('keyboard', () => {
     await ed.page.locator('body').click({ position: { x: 1, y: 1 } });
 
     const select = page.getByRole('button', { name: 'Select' });
-    const order = [select, ed.textTool, ed.search, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
+    const order = [select, ed.textTool, ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
     for (const target of order) {
       await page.keyboard.press('Tab');
       await expect(target).toBeFocused();

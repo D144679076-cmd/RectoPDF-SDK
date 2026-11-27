@@ -31,7 +31,7 @@ npm install @rectopdf/editor @rectopdf/sdk
 el.load(src: string | ArrayBuffer | Uint8Array, password?: string): Promise<void>
 el.save(): Promise<Uint8Array>
 el.setTool('select'): void
-el.undo(): void; el.redo(): void
+el.undo(): void; el.redo(): void   // engine history; an open text line is applied first
 el.editor            // the @rectopdf/sdk PdfEditor, for advanced use
 el.strings = { save: 'Lưu' }   // override UI strings
 // events: ready | change | save | error | pagechange  (CustomEvent, detail below)

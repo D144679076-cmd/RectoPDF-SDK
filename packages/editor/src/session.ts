@@ -2,6 +2,7 @@ import {
   PdfEditor,
   activateLicense,
   initPdfSdk,
+  availableFonts,
   isPdfEncrypted,
 } from '@rectopdf/sdk';
 import type { PdfDocument, SearchMatch, SignatureVerification } from '@rectopdf/sdk';
@@ -106,8 +107,8 @@ export class DocSession {
   }
 
   /** Full-text search across pages. */
-  search(query: string): SearchMatch[] {
-    return this.doc.search(query, false);
+  search(query: string, ignoreDiacritics = false): SearchMatch[] {
+    return this.doc.search(query, { caseSensitive: false, ignoreDiacritics });
   }
 
   /** Verify signatures; `null` when the build has no signature support. */
@@ -195,5 +196,17 @@ export function openSession(bytes: Uint8Array, password?: string): DocSession {
       throw new PasswordIncorrectError();
     }
     throw e;
+  }
+}
+
+const FALLBACK_FONTS = ['Helvetica', 'Times-Roman', 'Courier'] as const;
+
+/** Font families the engine can render (the font picker lists exactly these); Standard-14 base families when unavailable. */
+export function renderableFonts(): string[] {
+  try {
+    const list = availableFonts();
+    return list.length ? list : [...FALLBACK_FONTS];
+  } catch {
+    return [...FALLBACK_FONTS];
   }
 }

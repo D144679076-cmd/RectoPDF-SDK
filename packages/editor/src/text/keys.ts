@@ -1,4 +1,6 @@
 import type { PdfEditor } from '@rectopdf/sdk';
+import { applyFormat } from './format';
+import type { FormatApi, FormatCmd } from './format';
 
 /** The subset of the SDK editor the text tool drives (fakeable in tests). */
 export type TextEditApi = Pick<
@@ -6,7 +8,8 @@ export type TextEditApi = Pick<
   | 'textEditEnter' | 'textEditExit' | 'textEditOpen' | 'textEditCancel' | 'textEditCommit' | 'textEditState'
   | 'textEditInsert' | 'textEditBackspace' | 'textEditDeleteForward' | 'textEditDeleteAll' | 'textEditMove'
   | 'textEditHome' | 'textEditEnd' | 'textEditClick' | 'textEditSelectAll' | 'textEditSelectWord' | 'textEditRenderBlock'
->;
+>
+& FormatApi;
 
 /** An editing command produced by the keyboard (or by IME / paste for `insert`). */
 export type TextAction =
@@ -20,6 +23,9 @@ export type TextAction =
   | { type: 'selectAll' }
   | { type: 'copy' }
   | { type: 'cut' }
+  | { type: 'format'; cmd: FormatCmd }
+  | { type: 'undo' }
+  | { type: 'redo' }
   | { type: 'commit' }
   | { type: 'cancel' };
 
@@ -43,6 +49,11 @@ export function actionForKey(e: KeyLike): TextAction | null {
       case 'a': return { type: 'selectAll' };
       case 'c': return { type: 'copy' };
       case 'x': return { type: 'cut' };
+      case 'b': return { type: 'format', cmd: { type: 'bold' } };
+      case 'i': return { type: 'format', cmd: { type: 'italic' } };
+      case 'u': return { type: 'format', cmd: { type: 'underline' } };
+      case 'z': return e.shiftKey ? { type: 'redo' } : { type: 'undo' };
+      case 'y': return { type: 'redo' };
       case 'delete': return e.shiftKey ? { type: 'deleteAll' } : { type: 'delete' };
       default: break;
     }
@@ -77,6 +88,7 @@ export function runAction(api: TextEditApi, a: TextAction): ActionEffect {
     case 'home': api.textEditHome(a.extend); return 'caret';
     case 'end': api.textEditEnd(a.extend); return 'caret';
     case 'selectAll': api.textEditSelectAll(); return 'caret';
+    case 'format': return applyFormat(api, a.cmd) ? 'text' : 'none';
     default: return 'none';
   }
 }

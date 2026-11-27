@@ -4,9 +4,10 @@ import { TextInput } from '../text/input';
 function make() {
   const onAction = vi.fn();
   const onInsert = vi.fn();
-  const input = new TextInput('Text editor', { onAction, onInsert });
+  const onCompose = vi.fn();
+  const input = new TextInput('Text editor', { onAction, onInsert, onCompose });
   document.body.append(input.el);
-  return { input, onAction, onInsert, el: input.el };
+  return { input, onAction, onInsert, onCompose, el: input.el };
 }
 const keydown = (el: HTMLElement, init: KeyboardEventInit) => {
   const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -76,6 +77,15 @@ describe('TextInput', () => {
     // Safari sends the last input after compositionend: it must not insert a second time.
     typeInto(el, 'ấ', { inputType: 'insertCompositionText' });
     expect(onInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports each composition update for the live preview, then clears it at compositionend', () => {
+    const { onCompose, el } = make();
+    el.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    for (const partial of ['v', 'vi', 'viê', 'việ', 'việt']) el.dispatchEvent(new CompositionEvent('compositionupdate', { data: partial }));
+    expect(onCompose.mock.calls.map((c) => c[0])).toEqual(['v', 'vi', 'viê', 'việ', 'việt']);
+    el.dispatchEvent(new CompositionEvent('compositionend', { data: 'việt' }));
+    expect(onCompose).toHaveBeenLastCalledWith('');
   });
 
   it('does nothing for an empty composition (cancelled)', () => {

@@ -12,6 +12,8 @@ export interface ToolbarCallbacks {
   onFind(query: string, backward: boolean): void;
   /** Search text edited (empty string clears). */
   onQueryChange(query: string): void;
+  /** "Match accents" checkbox toggled (`true` = exact accents). */
+  onMatchAccents(on: boolean): void;
   onOpen(): void;
   onSave(): void;
 }
@@ -40,6 +42,7 @@ export class Toolbar {
   private redoBtn: HTMLButtonElement;
   readonly search: HTMLInputElement;
   private count: HTMLElement;
+  private accents: HTMLInputElement;
   private saveBtn: HTMLButtonElement;
   private nameEl: HTMLElement;
   private statusEl: HTMLElement;
@@ -82,6 +85,11 @@ export class Toolbar {
       this.search,
       this.count,
     );
+    this.accents = h('input', {
+      attrs: { type: 'checkbox', checked: true, 'data-testid': 'match-accents' },
+      on: { change: () => cb.onMatchAccents(this.accents.checked) },
+    });
+    const accentsBox = h('label', { class: 'pdfe-accents', attrs: { title: t('matchAccentsTitle') } }, this.accents, h('span', { text: t('matchAccents') }));
     const openBtn = h(
       'button',
       {
@@ -110,6 +118,7 @@ export class Toolbar {
       h('div', { class: 'pdfe-undoredo' }, this.undoBtn, this.redoBtn),
       h('div', { class: 'pdfe-spacer' }),
       searchBox,
+      accentsBox,
       openBtn,
       this.saveBtn,
     );
@@ -152,6 +161,7 @@ export class Toolbar {
     this.undoBtn.disabled = !s.hasDoc || !s.canUndo;
     this.redoBtn.disabled = !s.hasDoc || !s.canRedo;
     this.saveBtn.disabled = !s.hasDoc;
+    this.accents.checked = s.matchAccents;
     for (const [id, btn] of this.toolButtons) btn.setAttribute('aria-pressed', String(id === s.tool));
     if (s.searchFailed) this.count.textContent = this.t('searchUnavailable');
     else if (!s.query) this.count.textContent = '';

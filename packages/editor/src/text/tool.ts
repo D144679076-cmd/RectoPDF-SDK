@@ -1,4 +1,4 @@
-import type { EditBlock, EditState } from '@rectopdf/sdk';
+import type { EditBlock, EditState, EditStyle } from '@rectopdf/sdk';
 import type { Translate } from '../i18n';
 import type { PageDims } from '../geometry';
 import type { Viewport } from '../view/viewport';
@@ -6,6 +6,8 @@ import { hitBlock, blockRect, paddedCss, xPtsAt } from './geo';
 import { TextInput } from './input';
 import { EditLayer } from './layer';
 import { runAction } from './keys';
+import { applyFormat } from './format';
+import type { FormatCmd } from './format';
 import type { TextAction, TextEditApi } from './keys';
 
 /** What the tool needs from the editor element. */
@@ -24,6 +26,8 @@ export interface TextHost {
   onCommitted(page: number): void;
   /** Editing state / message changed (drives the right panel). */
   onStatus(s: TextStatus): void;
+  /** Ctrl/Cmd+Z or Y pressed while a block is open: the host commits the block, then undoes/redoes. */
+  onHistory(kind: 'undo' | 'redo'): void;
   onError(e: unknown): void;
 }
 
@@ -31,6 +35,8 @@ export interface TextStatus {
   editing: boolean;
   /** Warning shown in the panel (e.g. glyphs missing from the font), or `null`. */
   message: string | null;
+  /** Active formatting of the open block (drives the format controls), `null` when idle. */
+  style: EditStyle | null;
 }
 
 interface ActiveEdit {
@@ -40,6 +46,8 @@ interface ActiveEdit {
   tile: HTMLCanvasElement | null;
   tileKey: string;
   input: TextInput;
+  /** Bumped by every formatting change (a pure format change is still an edit). */
+  formatTick: number;
 }
 
 /**
@@ -56,6 +64,9 @@ export class TextTool {
   private hoverPage = -1;
   private drag: { page: number } | null = null;
   private gating = false;
+  private message: string | null = null;
+  /** Code points of IME composition text currently inserted in the engine as a preview. */
+  private composeLen = 0;
 
   constructor(private readonly host: TextHost) {
     const { scroller } = host.viewport;
@@ -101,12 +112,14 @@ export class TextTool {
     this.layers.clear();
     this.ghosts.clear();
     this.edit = null;
+    this.composeLen = 0;
     this.entered = -1;
     this.blocks.clear();
     this.hoverPage = -1;
     this.drag = null;
     this.gating = false;
-    this.host.onStatus({ editing: false, message: null });
+    this.message = null;
+    this.host.onStatus({ editing: false, message: null, style: null });
   }
 
   /** Apply the Done button / click-outside: commit, or cancel when nothing changed. */
@@ -285,7 +298,29 @@ export class TextTool {
   }
 
   private status(message: string | null): void {
-    this.host.onStatus({ editing: this.edit !== null, message });
+    this.message = message;
+    this.publish();
+  }
+
+  /** Push editing state, warning and active style to the panel. */
+  private publish(): void {
+    const cur = this.edit;
+    this.host.onStatus({ editing: cur !== null, message: this.message, style: cur ? cur.state.style : null });
+  }
+
+  /** Apply a formatting command to the open block's selection (or typing style) and repaint. */
+  format(cmd: FormatCmd): void {
+    const api = this.api();
+    const cur = this.edit;
+    if (!api || !cur) return;
+    try {
+      if (!applyFormat(api, cmd)) return;
+      cur.formatTick++;
+      this.refresh('text');
+      cur.input.focus();
+    } catch (err) {
+      this.host.onError(err);
+    }
   }
 
   /** Open `block` of `page` for editing (re-enters the page first: the engine keeps one edit model). */
@@ -319,12 +354,13 @@ export class TextTool {
     const input = new TextInput(this.host.t('textEditorLabel'), {
       onAction: (a) => this.onAction(a),
       onInsert: (text) => this.onAction({ type: 'insert', text }),
+      onCompose: (text) => this.compose(text),
     });
     layer.inputHost.append(input.el);
     layer.setHover(null);
     layer.clearEdit();
     this.ghosts.delete(page);
-    this.edit = { page, block: target, state: api.textEditState(), tile: null, tileKey: '', input };
+    this.edit = { page, block: target, state: api.textEditState(), tile: null, tileKey: '', input, formatTick: 0 };
     this.status(null);
     this.repaint(true);
     input.focus();
@@ -337,8 +373,31 @@ export class TextTool {
     try {
       if (a.type === 'commit') return void this.done();
       if (a.type === 'cancel') return this.cancel();
+      if (a.type === 'undo' || a.type === 'redo') return this.host.onHistory(a.type);
+      if (a.type === 'format') return this.format(a.cmd);
       if (a.type === 'copy' || a.type === 'cut') return this.clipboard(a.type === 'cut');
       this.refresh(runAction(api, a));
+    } catch (err) {
+      this.host.onError(err);
+    }
+  }
+
+  /**
+   * IME live preview: the composing text is inserted into the engine model (so the normal
+   * preview overlay renders it) and swapped for the new composition text on every update.
+   * `''` removes it again (`compositionend` then inserts the final text).
+   */
+  private compose(text: string): void {
+    const api = this.api();
+    if (!api || !this.edit) return;
+    try {
+      for (let i = 0; i < this.composeLen; i++) api.textEditBackspace();
+      this.composeLen = 0;
+      if (text) {
+        api.textEditInsert(text);
+        this.composeLen = [...text].length;
+      }
+      this.refresh('text');
     } catch (err) {
       this.host.onError(err);
     }
@@ -361,6 +420,7 @@ export class TextTool {
     if (!api || !this.edit || effect === 'none') return;
     this.edit.state = api.textEditState();
     this.repaint(effect === 'text');
+    this.publish();
   }
 
   /** Re-raster the tile when needed and paint the overlay. */
@@ -372,7 +432,7 @@ export class TextTool {
     if (!cur || !api || !dims || !layer) return;
     const scale = this.host.viewport.scale;
     const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-    const key = `${cur.state.text}|${scale}|${dpr}`;
+    const key = `${cur.state.text}|${scale}|${dpr}|${cur.formatTick}`;
     if (force || key !== cur.tileKey) {
       try {
         const px = api.textEditRenderBlock(cur.block.id, scale * dpr).imageData;
@@ -403,7 +463,7 @@ export class TextTool {
     const cur = this.edit;
     if (!api || !cur) return true;
     const text = api.textEditState().text;
-    if (text === cur.block.text) {
+    if (text === cur.block.text && cur.formatTick === 0) {
       api.textEditCancel();
       this.close();
       return true;
@@ -429,6 +489,7 @@ export class TextTool {
     const cur = this.edit;
     if (!cur) return;
     this.edit = null;
+    this.composeLen = 0;
     cur.input.el.remove();
     const layer = this.layers.get(cur.page);
     if (layer) {

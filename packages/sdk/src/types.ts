@@ -105,7 +105,27 @@ export interface EditState {
   y: number;
   fontSize: number;
   width: number;
-  style: string;
+  /** Ascent of the tallest run above the baseline, in page points (0 when the engine does not report it). */
+  ascent: number;
+  /** Descent below the baseline, in page points (0 when not reported). */
+  descent: number;
+  /** Active formatting at the caret / selection (`null` fields = mixed or not set). */
+  style: EditStyle;
+}
+
+/** Formatting at the caret or over the selection, as reported by the engine. */
+export interface EditStyle {
+  /** Fill colour as `[r, g, b]` in 0..1, or `null` when unset/mixed. */
+  color: [number, number, number] | null;
+  /** Chosen family; `''` = the block's original font; `null` = mixed. */
+  font: string | null;
+  /** Visual size in points, or `null` when mixed. */
+  size: number | null;
+  bold: boolean | null;
+  italic: boolean | null;
+  underline: boolean | null;
+  strike: boolean | null;
+  align: 'left' | 'center' | 'right';
 }
 
 export interface TextEditCommitResult {

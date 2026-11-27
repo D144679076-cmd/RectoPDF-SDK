@@ -35,7 +35,7 @@ export class Panel {
   /** Text-tool controls; shown instead of the Document facts while the text tool is active. */
   readonly text: TextPanel;
 
-  constructor(private readonly t: Translate, textCb: TextPanelCallbacks = { onDone() {}, onCancel() {} }) {
+  constructor(private readonly t: Translate, textCb: TextPanelCallbacks = { onDone() {}, onCancel() {}, onFormat() {} }) {
     this.body = h('div', { class: 'pdfe-panel-body' });
     this.text = new TextPanel(t, textCb);
     this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el);

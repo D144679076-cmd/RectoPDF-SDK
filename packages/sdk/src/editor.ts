@@ -2,7 +2,7 @@ import type { EditBlockRender, RenderResult, WasmEditor } from '@rectopdf/sdk/wa
 import { getWasm } from './_wasm';
 import { PdfEditError, wrapWasmError } from './errors';
 import { PdfDocument } from './document';
-import type { EditBlock, EditState, FormField, TextEditCommitResult } from './types';
+import type { EditBlock, EditState, EditStyle, FormField, TextEditCommitResult } from './types';
 import {
   buildSignOptionsJson,
   SIGNATURES_MISSING,
@@ -458,7 +458,7 @@ export class PdfEditor {
       block_id: number; block_font_name: string; text: string; caret: number;
       caret_x: number; sel_start: number | null; sel_end: number | null;
       sel_start_x: number | null; sel_end_x: number | null;
-      x: number; y: number; font_size: number; width: number; style: string;
+      x: number; y: number; font_size: number; width: number; ascent?: number; descent?: number; style: EditStyle;
     };
     const raw = JSON.parse(this._wasm.text_edit_state()) as Raw;
     return {
@@ -466,7 +466,7 @@ export class PdfEditor {
       caret: raw.caret, caretX: raw.caret_x,
       selStart: raw.sel_start, selEnd: raw.sel_end,
       selStartX: raw.sel_start_x, selEndX: raw.sel_end_x,
-      x: raw.x, y: raw.y, fontSize: raw.font_size, width: raw.width, style: raw.style,
+      x: raw.x, y: raw.y, fontSize: raw.font_size, width: raw.width, ascent: raw.ascent ?? 0, descent: raw.descent ?? 0, style: raw.style,
     };
   }
 

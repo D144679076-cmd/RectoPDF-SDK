@@ -135,10 +135,25 @@ and the Vietnamese files. Pro key is injected by the harness; with `?free=1` sav
 53. Change zoom while a line is open: the preview re-lays out and stays on the text. Scroll away and back: still correct.
 54. Rotated pages (`rotated-pages.pdf`, pages 2-4) and the MediaBox-origin page: preview text is oriented like the page, the outline sits on
     the line, caret is at the end of the text. After Done the new text is where the old was.
-55. Vietnamese IME (Windows Unikey / macOS Telex / Linux ibus-bamboo): type `tieengs` -> `tiếng`: nothing appears while composing (known),
-    the finished syllable is inserted once (never doubled) in Chrome, Firefox and Safari. Pressing Esc/Enter during composition belongs to the IME.
-56. Keyboard: with the text tool open, Ctrl+Z does nothing to the document (undo is not wired yet); Ctrl+S saves and flushes the open line.
+55. Vietnamese IME (Windows Unikey / macOS Telex / Linux ibus-bamboo): type `tieengs` -> `tiếng`: the composing text shows in the preview while you
+    type (letters the font contains; others appear on Done) and is replaced on every key, the finished syllable is inserted once (never doubled) in
+    Chrome, Firefox and Safari. Pressing Esc/Enter during composition belongs to the IME. Repeat with VNI (`tie6ng61`) and a CJK IME.
+56. Keyboard: Ctrl+S saves and flushes the open line.
 57. Vietnamese fixtures (`tests/fixtures/vi/`): known to mis-place blocks (E2-1), only check that nothing crashes.
+
+58. Format panel: all controls are disabled and the hint says to click a line until a line is open; opening one enables them and shows its
+    font, size, colour and B/I/U/S/alignment state (pressed buttons are filled with the accent colour).
+59. Select a word, press Bold: the preview thickens at once; select all, change Font to Times-Roman and Courier: the face changes; set Size 36 and
+    press Enter (the line does not commit), pick a red colour: the preview turns red and large. Done, Save, re-open: same look.
+60. Italic, Underline, Strikethrough on part of a line (shift+arrows): only that part is decorated; moving the caret changes the pressed buttons.
+    Ctrl/Cmd+B, I, U do the same from the keyboard. Align centre/right: a wider line moves accordingly.
+61. Undo / Redo: after an edit the Undo button enables; Undo restores the old text and enables Redo; Redo re-applies; a new edit disables Redo.
+    Ctrl/Cmd+Z, Ctrl+Y and Ctrl/Cmd+Shift+Z do the same, also while a line is open (it is applied first). A formatting-only edit is its own step.
+    Check button state after every action; Undo is disabled in a fresh document and after undoing everything.
+62. Search: "Match accents" is checked by default. On the Vietnamese fixture, `Viet` finds fewer hits than with it unchecked. Toggling clears the
+    count; Enter searches again. Check the English and Vietnamese labels ("Khớp dấu"), keyboard focus order (search, checkbox, Open) and the tooltip.
+63. Tab through the panel in the order font, size, colour, B, I, U, S, left, centre, right, Cancel, Done; each focus ring is visible. Screen reader
+    announces "Bold, toggle button, pressed". Try the Vietnamese UI (`lang="vi"`) too.
 
 ## Report
 
