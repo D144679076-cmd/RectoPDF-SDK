@@ -162,6 +162,9 @@ export const SRC_EXCLUDE = [
   'node_modules/**',
   '_snippets/**',
   'public/**',
+  'test-results/**',
+  'playwright-report/**',
+  'e2e/**',
   // Internal reports: they contain competitor comparisons that are not verified for publication (R20).
   'status-report-*.md',
   'competitive-feature-report-*.md',

@@ -51,6 +51,12 @@ async function streamed(url: string, rawFallback: number, onProgress: (l: number
   return new Response(body, { headers: { 'Content-Type': 'application/wasm' }, status: 200 });
 }
 
+/** Ask the service worker (if any) to keep these files for offline use. */
+function keepOffline(urls: string[]): void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  void navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'cache', urls })).catch(() => undefined);
+}
+
 // ---- viewer engine (singleton) --------------------------------------------------------------
 let state: LoadState = { phase: 'idle', loaded: 0, total: VIEWER_RAW_BYTES };
 const listeners = new Set<(s: LoadState) => void>();
@@ -72,6 +78,7 @@ export function loadEngine(): Promise<ViewerModule> {
         setState({ loaded, total, phase: done ? 'compile' : 'download' }));
       await mod.default({ module_or_path: wasm });
       setState({ phase: 'ready' });
+      keepOffline([`${DEMO_BASE}rectopdf_viewer.js`, `${DEMO_BASE}rectopdf_viewer_bg.wasm`, SAMPLE_URL]);
       return mod;
     })();
     loading.catch(() => { loading = null; setState({ phase: 'error' }); });
@@ -102,6 +109,7 @@ export function loadEditorBundle(base = EDITOR_BASE): Promise<void> {
       ]);
       await wasm.arrayBuffer(); // drain so the response is stored
       setEditor({ phase: 'ready' });
+      keepOffline([`${base}pdf-editor.js`, `${base}rectopdf.js`, `${base}rectopdf_bg.wasm`]);
     })();
     editorLoading.catch(() => { editorLoading = null; setEditor({ phase: 'error' }); });
   }

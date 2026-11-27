@@ -8,14 +8,14 @@
         <p class="muted">{{ t.demo.privacy }}</p>
       </div>
       <div class="demo-main">
-        <div class="drop" :class="{ over: dragging }" data-testid="dropzone" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop">
+        <div class="drop" :class="{ over: dragging }" data-testid="demo-dropzone" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop">
           <p class="drop-title">{{ t.demo.drop }}</p>
           <p class="muted drop-or">{{ t.demo.or }}</p>
           <div class="drop-actions">
             <button type="button" class="btn btn-ink" data-testid="pick-btn" @click="fileInput?.click()" @pointerenter="warm" @focus="warm" @touchstart.passive="warm">{{ t.demo.pick }}</button>
             <button type="button" class="btn btn-outline" data-testid="sample-btn" :disabled="busy" @click="loadSample" @pointerenter="warm" @focus="warm" @touchstart.passive="warm">{{ t.demo.sample }}</button>
           </div>
-          <input ref="fileInput" class="file-input" type="file" accept="application/pdf,.pdf" :aria-label="t.demo.pick" tabindex="-1" data-testid="file-input" @change="onPick" />
+          <input ref="fileInput" class="file-input" type="file" accept="application/pdf,.pdf" :aria-label="t.demo.pick" tabindex="-1" data-testid="demo-file-input" @change="onPick" />
         </div>
 
         <div class="tablist mono demo-tabs" role="tablist" :aria-label="t.demo.label" @keydown="onKey">

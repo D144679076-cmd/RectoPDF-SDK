@@ -92,6 +92,19 @@ async function networkFirst(req) {
   }
 }
 
+// The page asks us to keep the heavy files it just used (the first load may have happened before this worker took control).
+self.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'cache' || !Array.isArray(d.urls)) return;
+  e.waitUntil(
+    caches.open(HEAVY).then((c) =>
+      Promise.all(d.urls.filter((u) => /^\\/(demo|editor)\\//.test(new URL(u, self.location.origin).pathname)).map(async (u) => {
+        if (!(await c.match(u))) await c.add(new Request(u)).catch(() => undefined);
+      })),
+    ),
+  );
+});
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || req.headers.has('range')) return;
