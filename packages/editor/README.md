@@ -24,6 +24,7 @@ npm install @rectopdf/editor @rectopdf/sdk
 | `zoom` | Initial zoom: a number (`1` = 100%) or `fit-width` |
 | `license-key` | Ed25519 license key (may be domain-locked). A rejected key shows a banner and emits `error` with `code: "license"` and `detail.licenseKind`; see the licensing guide |
 | `wasm-url` | URL of `rectopdf_bg.wasm` if self-hosted |
+| `render-worker` | `off` renders pages on the main thread. By default pages render in a Web Worker (own engine instance) and fall back to the main thread when workers are unavailable; encrypted documents always render on the main thread |
 
 ## API
 

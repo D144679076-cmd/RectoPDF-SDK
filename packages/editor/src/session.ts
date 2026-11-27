@@ -4,6 +4,7 @@ import {
   initPdfSdk,
   availableFonts,
   isPdfEncrypted,
+  PdfRenderWorker,
 } from '@rectopdf/sdk';
 import type { PdfDocument, SearchMatch, SignatureVerification } from '@rectopdf/sdk';
 import { dimsFromGeometry } from './geometry';
@@ -68,10 +69,16 @@ export function readPdfVersion(bytes: Uint8Array): string {
   return m ? m[1]! : '?';
 }
 
+/** `putImageData` needs a real `ImageData`; the worker returns a plain `{ width, height, data }`. */
+function toImageData(px: Pixels): Pixels {
+  return typeof ImageData === 'undefined' || px instanceof ImageData ? px : new ImageData(px.data as Uint8ClampedArray<ArrayBuffer>, px.width, px.height);
+}
+
 /** An open document: SDK editor + a committed-state document for read access. */
 export class DocSession {
   readonly sizes: PageDims[];
   private doc: PdfDocument;
+  private worker: PdfRenderWorker | null = null;
 
   constructor(
     readonly editor: PdfEditor,
@@ -104,6 +111,46 @@ export class DocSession {
   render(pageIndex: number, scale: number): Pixels {
     const { imageData } = this.editor.renderPage(pageIndex, scale);
     return imageData;
+  }
+
+  /**
+   * Start mirroring this document into a render worker so `renderAsync` does not block the
+   * main thread. No-op (and the session keeps rendering on the main thread) for encrypted
+   * documents, when workers are unavailable, or when the worker fails to start.
+   * `factory` is a test hook.
+   */
+  enableWorker(factory?: () => PdfRenderWorker | null): void {
+    if (this.worker || this.encrypted) return;
+    const w = factory ? factory() : PdfRenderWorker.spawn();
+    if (!w) return;
+    this.worker = w;
+    w.open(this.bytes).catch(() => this.dropWorker(w));
+  }
+
+  /** Whether renders currently go to a healthy worker. */
+  get workerActive(): boolean {
+    return !!this.worker && !this.worker.broken;
+  }
+
+  private dropWorker(w: PdfRenderWorker): void {
+    if (this.worker === w) this.worker = null;
+    w.dispose();
+  }
+
+  /**
+   * Render a page without blocking the main thread when a worker is active; falls back to the
+   * synchronous main-thread render if there is no worker or it fails. Reflects committed edits.
+   */
+  renderAsync(pageIndex: number, scale: number): Promise<Pixels> {
+    const w = this.worker;
+    if (!w || w.broken) return Promise.resolve(this.render(pageIndex, scale));
+    return w.render(pageIndex, scale).promise.then(toImageData).catch((e: unknown) => {
+      if (w.broken || this.worker !== w) {
+        this.dropWorker(w);
+        return this.render(pageIndex, scale);
+      }
+      throw e;
+    });
   }
 
   /** Full-text search across pages. */
@@ -145,9 +192,25 @@ export class DocSession {
   refresh(): void {
     this.doc.free();
     this.doc = this.editor.committedDocument();
+    this.syncWorker();
+  }
+
+  /** Mirror the committed state into the render worker (cheap no-op without one). */
+  private syncWorker(): void {
+    const w = this.worker;
+    if (!w) return;
+    try {
+      const snap = this.editor.committedSnapshot();
+      // Engine without `committed_snapshot`: the mirror would go stale, so stop using the worker.
+      if (!snap) return this.dropWorker(w);
+      w.update(snap).catch(() => this.dropWorker(w));
+    } catch {
+      this.dropWorker(w);
+    }
   }
 
   free(): void {
+    if (this.worker) this.dropWorker(this.worker);
     try {
       this.doc.free();
     } catch {

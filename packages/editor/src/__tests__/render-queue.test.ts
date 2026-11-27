@@ -102,4 +102,45 @@ describe('RenderQueue', () => {
     await q.enqueue(2, 1, 'IMMEDIATE');
     expect(q.cached).toBe(2);
   });
+
+  it('awaits an async render function (render worker) one job at a time', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const q = new RenderQueue(async (p) => {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((r) => setTimeout(r, 2));
+      active--;
+      return px(p + 1, 1);
+    });
+    const out = await Promise.all([q.enqueue(0, 1, 'IMMEDIATE'), q.enqueue(1, 1, 'IMMEDIATE'), q.enqueue(2, 1, 'PREFETCH')]);
+    expect(out.map((o) => o.width)).toEqual([1, 2, 3]);
+    expect(maxActive).toBe(1);
+  });
+
+  it('never caches or delivers an async render that finished after clear()', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const q = new RenderQueue(async () => {
+      await gate;
+      return px();
+    });
+    const p = q.enqueue(0, 1, 'IMMEDIATE');
+    const caught = p.catch((e: unknown) => e);
+    await new Promise((r) => setTimeout(r, 5)); // job is now running
+    q.clear(); // e.g. an edit was committed
+    release();
+    expect(await caught).toBeInstanceOf(StaleRenderError);
+    expect(q.cached).toBe(0);
+  });
+
+  it('rejects an async render error without breaking later jobs', async () => {
+    let n = 0;
+    const q = new RenderQueue(async () => {
+      if (n++ === 0) throw new Error('boom');
+      return px();
+    });
+    await expect(q.enqueue(0, 1, 'IMMEDIATE')).rejects.toThrow('boom');
+    await expect(q.enqueue(1, 1, 'IMMEDIATE')).resolves.toBeDefined();
+  });
 });

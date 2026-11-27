@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.search);
 const el = document.getElementById('editor') as HTMLElement;
 // `?free=1` runs unlicensed (Free tier) to test licence-gated features.
 if (!params.has('free') && !params.has('license-key')) el.setAttribute('license-key', __PDFE_LICENSE_KEY__);
-for (const name of ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'wasm-url']) {
+for (const name of ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'wasm-url', 'render-worker']) {
   const v = params.get(name);
   if (v !== null) el.setAttribute(name, v);
 }

@@ -51,6 +51,7 @@ export const sdk = (() => {
       const w = Math.max(1, Math.round(10 * scale));
       return { imageData: { width: w, height: w, data: new Uint8ClampedArray(w * w * 4) } };
     });
+    committedSnapshot = vi.fn((): Uint8Array | null => new Uint8Array([9, 9]));
     save = vi.fn(() => state.saved);
     canUndo = () => state.undoStack > 0;
     canRedo = () => state.redoStack > 0;
@@ -135,6 +136,8 @@ export const sdkModule = {
   activateLicense: sdk.activateLicense,
   isPdfEncrypted: sdk.isPdfEncrypted,
   availableFonts: vi.fn(() => ['Helvetica', 'Times-Roman', 'Courier']),
+  // No render worker in the fake SDK: the session renders on the main thread.
+  PdfRenderWorker: { spawn: vi.fn(() => null) },
 };
 
 export const enc = (s: string): Uint8Array => new TextEncoder().encode(s);

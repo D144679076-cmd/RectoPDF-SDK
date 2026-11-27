@@ -48,7 +48,9 @@ const yieldToEventLoop = (): Promise<void> => new Promise((r) => setTimeout(r, 0
  * Priority render queue with an LRU pixel cache (port of web-editor's
  * `useRenderQueue`, adapted to vanilla TS). Jobs for the same page+scale are
  * de-duplicated and may be promoted to a higher priority. Rendering happens
- * one job at a time with a macrotask yield in between so scrolling stays smooth.
+ * one job at a time with a macrotask yield in between so scrolling stays smooth; the
+ * render function may be async (render worker), in which case at most one job is in
+ * flight and queued (not yet started) jobs can still be re-prioritised or pruned.
  */
 export class RenderQueue {
   private cache = new Map<string, CacheEntry>();
@@ -62,7 +64,7 @@ export class RenderQueue {
   private readonly maxBytes: number;
 
   constructor(
-    private readonly renderFn: (page: number, scale: number) => Pixels,
+    private readonly renderFn: (page: number, scale: number) => Pixels | Promise<Pixels>,
     opts: RenderQueueOptions = {},
   ) {
     this.maxEntries = opts.maxEntries ?? 48;
@@ -179,7 +181,13 @@ export class RenderQueue {
           continue;
         }
         try {
-          const pixels = this.renderFn(job.page, job.scale);
+          const out = this.renderFn(job.page, job.scale);
+          const pixels = out instanceof Promise ? await out : out;
+          if (job.epoch !== this.epoch) {
+            // The document changed while an async render was running: never cache or deliver it.
+            this.failJob(job);
+            continue;
+          }
           this.jobs.delete(job.key);
           this.insert(job.key, pixels);
           for (const w of job.waiters) w.resolve(pixels);

@@ -476,7 +476,13 @@ export class PdfEditorElement extends HTMLElement {
 
   private attachSession(session: DocSession, initial: boolean): void {
     if (initial || !this.queue) {
-      this.queue = new RenderQueue((p, scale) => session.render(p, scale));
+      if (this.getAttribute('render-worker') !== 'off') session.enableWorker();
+      this.queue = new RenderQueue((p, scale) => {
+        const out = session.renderAsync(p, scale);
+        // Exposed for diagnostics and e2e tests: whether renders currently run in the worker.
+        this.root.dataset['renderWorker'] = session.workerActive ? 'on' : 'off';
+        return out;
+      });
     }
     this.setStage({ kind: 'none' });
     if (initial) this.applyInitialZoom(false);

@@ -7,16 +7,28 @@ import { resolve } from 'path';
  * workspace sources). Only the wasm-bindgen glue stays external and is loaded from the same
  * folder as `./rectopdf.js`; the page passes `wasm-url` for the `.wasm` binary.
  *
- *   npm run build:webapp   ->  dist-webapp/pdf-editor.js
+ *   npm run build:webapp   ->  dist-webapp/pdf-editor.js (+ assets/render-worker-*.js)
  */
 const root = resolve(__dirname, '..', '..');
 
 export default defineConfig({
+  // Relative base: the worker chunk URL is resolved against pdf-editor.js, not the site root.
+  base: './',
   resolve: {
     alias: [
       { find: /^@rectopdf\/sdk$/, replacement: resolve(root, 'packages/sdk/src/index.ts') },
       { find: /^@rectopdf\/ui-core$/, replacement: resolve(root, 'packages/pdf-ui-core/src/index.ts') },
     ],
+  },
+  // The SDK's render worker is emitted as its own chunk (assets/render-worker-*.js, ~3 kB); like the
+  // main bundle it loads the wasm-bindgen glue from the folder above `assets/`. If the chunk or glue
+  // is missing the editor silently falls back to rendering on the main thread.
+  worker: {
+    format: 'es',
+    rollupOptions: {
+      external: ['@rectopdf/sdk/wasm'],
+      output: { paths: { '@rectopdf/sdk/wasm': '../rectopdf.js' } },
+    },
   },
   build: {
     outDir: 'dist-webapp',
