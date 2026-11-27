@@ -232,6 +232,13 @@ test.describe('text editing: rotated pages and Vietnamese fixtures', () => {
   }
 
   test('Vietnamese (Chromium) fixture: edit a word on page 1, save, reopen, search finds the new word', async ({ page }) => {
+    // Real engine work on a 17-page document, measured alone on Chromium (T2):
+    // open 3 s, search 2 s, commit 4.4 s, save + reopen 3.5 s, three more searches
+    // ~2 s each, ~21 s in total, and over 30 s when other workers compete for CPU.
+    // The waits are already event-driven (Playwright polls at 100-1000 ms), so there
+    // is no cheaper wait strategy and each assertion stays; give the test the slow
+    // multiplier (3 x the 60 s default) instead of risking a flaky timeout.
+    test.slow();
     const ed = new EditorPage(page);
     await ed.goto();
     await ed.openFile(viFixture('tieng-viet.pdf'));
