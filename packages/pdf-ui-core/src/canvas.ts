@@ -1,5 +1,5 @@
-import type { PageLayout } from './types';
-import { getDpr } from './dpi';
+import type { PageLayout } from './types.js';
+import { getDpr } from './dpi.js';
 
 export interface WasmDocLike {
   page_size(pageIndex: number): Float64Array;

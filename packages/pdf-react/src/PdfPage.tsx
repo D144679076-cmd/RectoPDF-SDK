@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { usePdfRenderer } from './hooks/usePdfRenderer';
+import { usePdfRenderer } from './hooks/usePdfRenderer.js';
 
 interface PdfPageProps {
   doc: import('@rectopdf/sdk/wasm').WasmDocument;

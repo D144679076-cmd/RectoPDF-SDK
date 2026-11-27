@@ -1,7 +1,7 @@
-export type { PdfViewport, CssRect, CssPoint, PageLayout, FitMode } from './types';
-export { ptToCss, pdfRectToCss, cssToPt, makeViewport } from './coords';
-export { getDpr, logicalToPhysical, physicalToLogical } from './dpi';
-export { renderToCanvas } from './canvas';
-export type { WasmDocLike, WasmRendererLike } from './canvas';
-export { computeScale, pageCssSize } from './layout';
-export { initWasm } from './init';
+export type { PdfViewport, CssRect, CssPoint, PageLayout, FitMode } from './types.js';
+export { ptToCss, pdfRectToCss, cssToPt, makeViewport } from './coords.js';
+export { getDpr, logicalToPhysical, physicalToLogical } from './dpi.js';
+export { renderToCanvas } from './canvas.js';
+export type { WasmDocLike, WasmRendererLike } from './canvas.js';
+export { computeScale, pageCssSize } from './layout.js';
+export { initWasm } from './init.js';

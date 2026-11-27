@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSearch } from './hooks/useSearch';
+import { useSearch } from './hooks/useSearch.js';
 
 interface PdfSearchPanelProps {
   doc: import('@rectopdf/sdk/wasm').WasmDocument;

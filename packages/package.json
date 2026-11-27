@@ -8,5 +8,8 @@
     "pdf-react",
     "pdf-vue",
     "viewer"
-  ]
+  ],
+  "scripts": {
+    "smoke:esm": "node ../scripts/check-esm.mjs"
+  }
 }

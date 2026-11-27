@@ -1,5 +1,5 @@
 import React from 'react';
-import { PdfPage } from './PdfPage';
+import { PdfPage } from './PdfPage.js';
 
 interface PdfThumbnailsProps {
   doc: import('@rectopdf/sdk/wasm').WasmDocument;

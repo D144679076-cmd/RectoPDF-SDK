@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { PdfPage } from './PdfPage';
-import { PdfThumbnails } from './PdfThumbnails';
-import { PdfSearchPanel } from './PdfSearchPanel';
-import { Toolbar } from './Toolbar';
+import { PdfPage } from './PdfPage.js';
+import { PdfThumbnails } from './PdfThumbnails.js';
+import { PdfSearchPanel } from './PdfSearchPanel.js';
+import { Toolbar } from './Toolbar.js';
 
 interface PdfViewerProps {
   doc: import('@rectopdf/sdk/wasm').WasmDocument;

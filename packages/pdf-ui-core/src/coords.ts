@@ -1,4 +1,4 @@
-import type { PdfViewport, CssPoint, CssRect } from './types';
+import type { PdfViewport, CssPoint, CssRect } from './types.js';
 
 /** PDF user-space point → CSS pixel. PDF origin is bottom-left; CSS is top-left. */
 export function ptToCss(ptX: number, ptY: number, vp: PdfViewport): CssPoint {

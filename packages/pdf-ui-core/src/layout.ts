@@ -1,4 +1,4 @@
-import type { FitMode, PageLayout } from './types';
+import type { FitMode, PageLayout } from './types.js';
 
 /**
  * Compute scale factor to fit or fill a container.
