@@ -50,7 +50,7 @@ jobs:
         run: cargo fmt --check
 
       - name: cargo clippy
-        run: cargo clippy --no-default-features --features "${{ matrix.features }}" -- -D warnings
+        run: cargo clippy --all-targets --no-default-features --features "${{ matrix.features }}" -- -D warnings
 
       - name: cargo test
         run: cargo test --no-default-features --features "${{ matrix.features }}"
@@ -80,8 +80,41 @@ jobs:
           workspaces: pdf-editor-rust-core
           key: all-features
 
-      - name: cargo clippy --all-features
-        run: cargo clippy --all-features -- -D warnings
+      - name: cargo clippy --all-targets --all-features
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+  # ── MSRV: `rust-version` in pdf-editor-rust-core/Cargo.toml (check only) ───
+  # Keep the toolchain version below in sync with `rust-version`.
+  rust-msrv:
+    name: Rust MSRV (1.88)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: no features
+            features: ""
+          - name: full
+            features: "render,ua,forms,signatures,search,crypto,trust-roots"
+    defaults:
+      run:
+        working-directory: pdf-editor-rust-core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain (MSRV)
+        uses: dtolnay/rust-toolchain@1.88
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdf-editor-rust-core
+          key: msrv-${{ matrix.name }}
+
+      - name: cargo check
+        run: cargo check --no-default-features --features "${{ matrix.features }}"
 
   # ── SDK Node.js integration tests ─────────────────────────────────────────
   sdk-integration:

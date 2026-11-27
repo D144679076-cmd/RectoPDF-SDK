@@ -70,7 +70,7 @@ File: `.doc/<scope>-<YYYY-MM-DD>.md` (e.g. `parser-xref-2026-05-23.md`)
 
 ```bash
 cargo fmt --check
-cargo clippy -- -D warnings
+cargo clippy --all-targets -- -D warnings
 cargo test
 cargo build --target wasm32-unknown-unknown
 ```

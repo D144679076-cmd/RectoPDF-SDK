@@ -12,7 +12,7 @@ The Recto engine is a Rust crate named `rectopdf`. It runs natively on Linux, ma
 rectopdf = { version = "0.3", features = ["render", "writer", "crypto"] }
 ```
 
-The minimum supported Rust version is 1.87. The crate has no default features, so you pay only for what you enable.
+The minimum supported Rust version is 1.88 (the `signatures` feature needs it: `rsa 0.10` pulls `sha2 0.11.2`, which requires rustc 1.88; without `signatures` the crate still builds on 1.87). The crate has no default features, so you pay only for what you enable.
 
 ## Cargo features
 
