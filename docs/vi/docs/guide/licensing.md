@@ -84,7 +84,7 @@ fn main() -> Result<(), rectopdf::PdfError> {
 
 Mỗi trang hoặc tiến trình chỉ kích hoạt được một khóa. Kích hoạt khóa thứ hai sẽ lỗi `already_activated`. Phần tử `<pdf-editor>` tự làm việc này từ thuộc tính `license-key` khi mở tài liệu đầu tiên, và hiện banner nếu khóa bị từ chối.
 
-Crate Rust cần feature `crypto` để dùng module `license`; xem [Rust crate](/guide/rust) (tiếng Anh). Máy chủ REST đọc khóa từ biến môi trường `RECTOPDF_LICENSE` (tên biến sẽ đổi theo tên sản phẩm mới) hoặc từ header `Authorization: Bearer` hay `X-API-Key` của mỗi request, và yêu cầu khóa Enterprise.
+Crate Rust cần feature `crypto` để dùng module `license`; xem [Rust crate](/docs/guide/rust) (tiếng Anh). Máy chủ REST đọc khóa từ biến môi trường `RECTOPDF_LICENSE` (tên biến sẽ đổi theo tên sản phẩm mới) hoặc từ header `Authorization: Bearer` hay `X-API-Key` của mỗi request, và yêu cầu khóa Enterprise.
 
 ## Khóa theo tên miền
 

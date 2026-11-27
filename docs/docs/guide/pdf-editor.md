@@ -69,7 +69,7 @@ const sdkEditor = el.editor;           // the @rectopdf/sdk PdfEditor, or null b
 | `goToPage(page)` | Scrolls to a page. Pages are numbered from 1 and clamped to the document. |
 | `setZoom(scale)`, `zoomIn()`, `zoomOut()`, `fitWidth()` | Zoom controls. `setZoom` clamps to 0.1 to 6; the zoom buttons step through 25, 50, 75, 100, 125, 150, 200, 300 and 400 %. |
 | `markDirty()` | Marks the document as having unsaved changes. |
-| `state` | A read-only snapshot: `loading`, `hasDoc`, `fileName`, `pageCount`, `currentPage` (0-based), `zoom`, `fitWidth`, `tool`, `dirty`, `canUndo`, `canRedo`, `savedAt`, `query`, `matchIndex`, `matchCount`, `searchFailed`. |
+| `state` | A read-only snapshot: `loading`, `hasDoc`, `fileName`, `pageCount`, `currentPage` (0-based), `zoom`, `fitWidth`, `tool`, `dirty`, `canUndo`, `canRedo`, `savedAt`, `query`, `matchIndex`, `matchCount`, `searchFailed`, `matchAccents`. |
 | `strings` | Get or set a partial map of UI strings. Missing keys fall back to the selected language, then to English. |
 | `editor` | The underlying [`PdfEditor`](../api/editor) from `@rectopdf/sdk`, or `null` when no document is open. Use it for operations the UI does not expose yet. The element owns it: do not call `free()` on it, because the element frees it when the document is replaced or the element is removed. |
 
@@ -125,6 +125,8 @@ el.addEventListener('error', (e: Event) => {
 `beforeEdit` is a property (not an attribute) that lets the host decide whether the user may edit the open document, for example to enforce a quota on the server. The package contains no quota logic: it only calls your hook.
 
 ```ts
+const el = document.querySelector('pdf-editor')!;
+const showMyBanner = (reason: string) => console.warn('edit blocked', reason);
 el.beforeEdit = async ({ docHash, fileName }) => {
   // docHash: lowercase hex SHA-256 of the file bytes (crypto.subtle); fileName may be undefined
   const res = await fetch('/quota/claim', { method: 'POST', body: JSON.stringify({ docHash }) });
@@ -156,9 +158,27 @@ The toolbar also has **Open**, **Undo**, **Redo**, a search box and **Save PDF**
 
 `registerTool(def)` adds a toolbar button for a tool you implement yourself; it only adds the button and its group, not behaviour.
 
+### Text format panel
+
+With the **Edit text** tool and a line open, the right panel shows the format controls (all of them are applied by the engine; nothing is faked in the browser):
+
+| Control | Notes |
+|---|---|
+| Font | The families the engine can render (`availableFonts()`: Helvetica, Arial, Times New Roman, Times-Roman, Courier New, Courier, DejaVu Sans), or **Original font** |
+| Size | Points, 1 to 400. Enter or leaving the field applies it |
+| Colour | Colour picker |
+| Bold, Italic, Underline, Strikethrough | Toggle buttons (`aria-pressed`); apply to the selection, or to the typing style when nothing is selected |
+| Align left / centre / right | Per line |
+
+A formatting change alone (no text change) counts as an edit and is saved. Every applied line, with or without formatting, is one undo step.
+
+### Undo and redo
+
+Undo and Redo (toolbar or keyboard) step through the committed edits recorded by the engine. If a text line is open, it is applied first (so your typing is never lost and becomes the newest step), then the step is undone. There is no per-keystroke undo inside an open line yet: press Esc to discard it instead.
+
 ### Search
 
-Type in the toolbar search box and press Enter for the next match or Shift+Enter for the previous one. Search is plain text, case-insensitive, over all pages, available on every tier. It does not support regular expressions in the editor UI, does not normalise Unicode (a query typed as precomposed characters will not match text stored as combining marks) and is not diacritic-insensitive (`Viet` does not find `Việt`).
+Type in the toolbar search box and press Enter for the next match or Shift+Enter for the previous one. Search is plain text, case-insensitive, over all pages, available on every tier. It does not support regular expressions in the editor UI. The **Match accents** checkbox next to the search box is on by default (accents must match exactly: `Viet` does not find `Việt`); turn it off to ignore diacritics (`Viet` also finds `Việt`). Changing it clears the current result; press Enter to search again. It passes `ignoreDiacritics` to `doc.search()` and is reflected in `state.matchAccents`.
 
 ## Keyboard
 
@@ -167,8 +187,8 @@ Type in the toolbar search box and press Enter for the next match or Shift+Enter
 | Ctrl/Cmd+S | Save (downloads the file and emits `save`) |
 | Ctrl/Cmd+F | Focus the search box |
 | Enter / Shift+Enter in the search box | Next / previous match |
-| Ctrl/Cmd+Z | Undo (ignored while typing in a text field) |
-| Ctrl+Y or Ctrl/Cmd+Shift+Z | Redo (ignored while typing in a text field) |
+| Ctrl/Cmd+Z | Undo (ignored while typing in the search box; inside an open text line it applies the line first, see below) |
+| Ctrl+Y or Ctrl/Cmd+Shift+Z | Redo (same rule) |
 
 While the **Edit text** tool has a line open:
 
@@ -178,12 +198,14 @@ While the **Edit text** tool has a line open:
 | Esc | Discard the edit |
 | Left, Right, Home, End | Move the caret; add Shift to select |
 | Ctrl/Cmd+A | Select all text in the line |
+| Ctrl/Cmd+B, Ctrl/Cmd+I, Ctrl/Cmd+U | Bold, italic, underline on the selection (or the next typed text) |
+| Ctrl/Cmd+Z, Ctrl+Y, Ctrl/Cmd+Shift+Z | Apply the open line, then undo / redo the document |
 | Ctrl/Cmd+C, Ctrl/Cmd+X | Copy, cut |
 | Backspace, Delete | Delete backward, delete forward |
 | Ctrl/Cmd+Shift+Delete | Delete the whole line |
 | Mouse | Click to place the caret, drag to select, double-click to select a word |
 
-IME composition (for example Vietnamese Telex or VNI input) is supported: the finished text is inserted when composition ends. The line is not previewed while you compose.
+IME composition (for example Vietnamese Telex or VNI input) is supported and previewed: while you compose, the composing text is shown in the live preview and replaced on every update; the final text is inserted once when the composition ends. Glyphs that the line's font does not contain cannot be drawn in the live preview (the previous text stays visible until you apply the edit); they are embedded from a bundled font when you apply the edit.
 
 ::: info The toolbar tooltip says "Select (V)"
 There is no V shortcut yet. Click the tool or call `setTool('select')`.
@@ -243,7 +265,7 @@ Known gap: the page view is drawn on canvas without a selectable text layer, so 
 
 `<pdf-editor>` is an early product. This is what it does not do yet, so you can decide before you build on it.
 
-- **Editing is limited to text.** The only editing tool is in-place text editing of an existing line. There are no font, size, colour, alignment, bold or italic controls in the UI yet. The Undo and Redo buttons are in the toolbar, but in the current build they do not update after a text edit, so they stay disabled even though the engine records the step (`el.editor?.canUndo()` returns `true` after a commit). To discard a text edit, press Esc before applying it.
+- **Editing is limited to text.** The only editing tool is in-place text editing of an existing line, with the format panel described above. Bold and italic of the original font are drawn synthetically (an outline stroke and a slant), so bold looks heavy at small sizes, and after saving and re-opening the file the Bold button does not show the state again (the look is kept). There is no undo inside an open line (Esc discards it). The live preview cannot draw glyphs the line's font lacks (for example Vietnamese letters in a WinAnsi Helvetica line): the committed result does contain them.
 - **No annotation tools.** Highlight, underline, notes, ink, shapes and stamps are not in the UI. They exist in the [SDK](../api/editor) and you can call them through `el.editor`.
 - **No form filling UI, no redaction UI, no signing UI, no page operations UI.** Adding, deleting, moving and rotating pages, merging and splitting are available in code only (or, for merging, in Rust). The editor can show a summary of existing signatures only when the engine build includes signature support; the published browser build does not, and then the panel says "Signature check unavailable".
 - **Text editing edge cases.** Only characters that exist in the line's font can be typed; others are reported ("These characters are not in the font") and not inserted. A line whose font is not embedded in the PDF is edited with a bundled substitute font, and non-embedded CJK fonts fall back to a substitute that may not contain every glyph. One edit session works on one line at a time; there are no multi-line or paragraph operations.

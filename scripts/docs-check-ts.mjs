@@ -21,7 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs');
 const WORK = join(DOCS, '.docs-check');
 const TSC = join(ROOT, 'packages/editor/node_modules/typescript/bin/tsc');
-const EXCLUDE_DIRS = new Set(['node_modules', '.vitepress', '.docs-check']);
+const EXCLUDE_DIRS = new Set(['node_modules', '.vitepress', '.docs-check', 'test-results', 'playwright-report', '.screenshots']);
 const EXCLUDE_FILES = [/^status-report-/, /^competitive-feature-report-/, /^README\.md$/];
 const LANGS = new Set(['ts', 'typescript', 'tsx', 'js', 'javascript', 'jsx', 'mjs', 'vue']);
 

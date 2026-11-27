@@ -23,7 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const [root, work] = process.argv.slice(2);
 const docs = path.join(root, 'docs');
-const skipDirs = new Set(['node_modules', '.vitepress', '.docs-check']);
+const skipDirs = new Set(['node_modules', '.vitepress', '.docs-check', 'test-results', 'playwright-report', '.screenshots']);
 const skipFiles = [/^status-report-/, /^competitive-feature-report-/, /^README\.md$/];
 const files = [];
 (function walk(d) {

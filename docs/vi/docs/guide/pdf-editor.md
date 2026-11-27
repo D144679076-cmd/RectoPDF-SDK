@@ -129,6 +129,8 @@ el.addEventListener('error', (e: Event) => {
 `beforeEdit` là một thuộc tính JavaScript (không phải attribute) để trang chủ quyết định người dùng có được sửa tài liệu đang mở hay không, ví dụ để áp giới hạn số file trên máy chủ. Gói npm không chứa logic hạn mức: nó chỉ gọi hook của bạn.
 
 ```ts
+const el = document.querySelector('pdf-editor')!;
+const showMyBanner = (reason: string) => console.warn('edit blocked', reason);
 el.beforeEdit = async ({ docHash, fileName }) => {
   // docHash: SHA-256 dạng hex thường của nội dung file (crypto.subtle); fileName có thể undefined
   const res = await fetch('/quota/claim', { method: 'POST', body: JSON.stringify({ docHash }) });
@@ -246,7 +248,7 @@ Khoảng trống đã biết: khung xem trang được vẽ trên canvas và ch�
 `<pdf-editor>` là sản phẩm còn sớm. Đây là những gì nó chưa làm được, để bạn quyết định trước khi xây dựng dựa trên nó.
 
 - **Chỉnh sửa chỉ giới hạn ở chữ.** Công cụ chỉnh sửa duy nhất là sửa chữ tại chỗ của một dòng có sẵn. Chưa có điều khiển phông chữ, cỡ chữ, màu, căn lề, đậm hay nghiêng trên giao diện. Nút Hoàn tác và Làm lại có trên thanh công cụ, nhưng ở bản hiện tại chúng không cập nhật sau khi sửa chữ, nên vẫn bị vô hiệu dù engine đã ghi lại bước đó (`el.editor?.canUndo()` trả về `true` sau khi xác nhận). Để bỏ một chỉnh sửa chữ, nhấn Esc trước khi áp dụng.
-- **Chưa có công cụ chú thích.** Tô sáng, gạch chân, ghi chú, vẽ tay, hình và con dấu chưa có trên giao diện. Chúng có trong [SDK](/api/editor) và bạn gọi được qua `el.editor`.
+- **Chưa có công cụ chú thích.** Tô sáng, gạch chân, ghi chú, vẽ tay, hình và con dấu chưa có trên giao diện. Chúng có trong [SDK](/docs/api/editor) và bạn gọi được qua `el.editor`.
 - **Chưa có giao diện điền biểu mẫu, che nội dung, ký số hay thao tác trang.** Thêm, xóa, di chuyển, xoay trang, gộp và tách chỉ dùng được bằng mã (riêng việc gộp là bằng Rust). Trình chỉnh sửa chỉ hiện được tóm tắt chữ ký hiện có khi bản dựng engine có hỗ trợ chữ ký; bản trình duyệt phát hành hiện không có, và khi đó bảng ghi "Signature check unavailable".
 - **Các trường hợp biên khi sửa chữ.** Chỉ gõ được ký tự có trong phông chữ của dòng đó; ký tự khác được báo ("These characters are not in the font") và không chèn. Dòng có phông chữ không nhúng trong PDF được sửa bằng phông thay thế đi kèm, và phông CJK không nhúng sẽ chuyển sang phông thay thế có thể không có đủ glyph. Mỗi lần chỉ sửa một dòng; chưa có thao tác nhiều dòng hay cả đoạn.
 - **JavaScript trong PDF ở mức cơ bản.** Engine có môi trường chạy JavaScript cho hành động của biểu mẫu, nhưng chưa có các hàm định dạng `AF*` của Acrobat (`AFNumber_Format`, `AFDate_FormatEx` và tương tự), nên trường số và ngày trong biểu mẫu thực tế không được định dạng. Giao diện trình chỉnh sửa không chạy script biểu mẫu.

@@ -1,26 +1,46 @@
 /**
- * Single source of truth for product names, URLs and page order.
+ * Single source of truth for product names, URLs, config values and page order.
  *
- * Used by `config.ts` (VitePress), `scripts/docs-llms.mjs` (llms.txt) and the
- * the markdown token replacement. `scripts/docs-llms.mjs` transpiles this file with esbuild, so keep
- * it free of imports.
- *
- * Fill the placeholders before publishing:
- *   - SITE_URL   : set the SITE_URL environment variable at build time, or edit the default.
- *   - REPO_URL   : set to the public repository URL, or leave null to omit repo links.
+ * Used by `config.ts` (VitePress), the theme, `scripts/docs-llms.mjs` and the markdown token
+ * replacement. `scripts/docs-llms.mjs` transpiles this file with esbuild, so keep it free of imports.
  */
 
-export const SITE_URL: string = (process.env.SITE_URL ?? 'https://lynxlab.example').replace(/\/$/, '');
-export const DOCS_BASE = '/recto/docs/';
-export const HUB_URL = `${SITE_URL}/recto`;
-export const PRICING_URL = `${SITE_URL}/recto#pricing`;
-export const DOCS_URL = `${SITE_URL}${DOCS_BASE}`;
+/** Production origin. The one place to change it. */
+export const SITE_URL = 'https://recto.lynx-lab.org';
+export const COMPANY_URL = 'https://lynx-lab.org';
+export const HUB_URL = SITE_URL;
+export const PRICING_URL = `${SITE_URL}/pricing`;
+export const DOCS_URL = `${SITE_URL}/docs/`;
+/** Kept for config.ts: the site is served from the domain root. */
+export const DOCS_BASE = '/';
 /** Public repository URL (placeholder). `null` hides every repo link. */
-export const REPO_URL: string | null = null; // e.g. 'https://github.com/<owner>/rectopdf'
+export const REPO_URL: string | null = null;
 
 export const PUBLISHER = 'LynxLabVN';
 export const PRODUCT = 'Recto';
 export const LICENSE_NAME = 'Elastic License 2.0';
+/** Bump when the content changes; shown in the footer and used as lastmod fallback. */
+export const LAST_UPDATED = '2026-11-28';
+
+// ---- Config the maintainer fills in -------------------------------------------------------------
+/** Payment link for "Buy Pro". Empty = Buy Pro opens a mailto to CONTACT_EMAIL. */
+export const PAYMENT_URL = '';
+/** PLACEHOLDER: replace with the real sales inbox. Used by Buy Pro and Contact sales. */
+export const CONTACT_EMAIL = 'contact@lynx-lab.org';
+/** Recto Free app (/app): a Pro key domain-locked to recto.lynx-lab.org, minted with `keygen`. Empty = view-only, "not configured". */
+export const FREE_APP_LICENSE_KEY = '';
+/** Origin of the quota Worker. Same-origin by default; the Worker is routed on recto.lynx-lab.org/quota/*. The app calls QUOTA_URL + '/quota/claim'. Empty = not configured. */
+export const QUOTA_URL = '/quota';
+/** Edited files per day per visitor (display only; the Worker enforces its own limit). */
+export const FREE_DAILY_LIMIT = 3;
+/** Where the lazily loaded demo/app assets live (see public/demo/README.md). */
+export const DEMO_BASE = '/demo/';
+export const EDITOR_BASE = '/editor/';
+
+/** Measured 2026-11-27 on the published builds (docs/docs/guide/wasm-bundle-size.md). */
+export const SIZES = { viewerBrotliMB: '3.2', sdkBrotliMB: '4.2', viewerBytes: 3205027, sdkBytes: 4156628, measured: '2026-11-27' } as const;
+/** `cargo test --all-targets` in pdf-editor-rust-core on 2026-11-28 (tests passed). */
+export const RUST_TESTS = '1,400+';
 
 /** Package names, identical to the `name` fields of the packages and the crate. */
 export const PKG = {
@@ -35,108 +55,113 @@ export const PKG = {
 
 export const PRICING = {
   free: { name: 'Free', price: '$0' },
-  pro: { name: 'Pro', price: '$150 per year' },
+  pro: { name: 'Pro', price: '$150 per developer per year' },
   enterprise: { name: 'Enterprise', price: 'contact us' },
 } as const;
 
-/** Replace `%%TOKEN%%` placeholders in markdown source (pages, llms.txt, .md copies). */
-export function replaceTokens(s: string): string {
+/** Replace `%%TOKEN%%` placeholders in markdown source. `absolute=false` gives site-relative links for rendered pages. */
+export function replaceTokens(s: string, absolute = true): string {
+  const site = absolute ? SITE_URL : '';
   return s
     .replaceAll('%%SITE_URL%%', SITE_URL)
-    .replaceAll('%%HUB_URL%%', HUB_URL)
-    .replaceAll('%%PRICING_URL%%', PRICING_URL)
+    .replaceAll('%%HUB_URL%%', absolute ? HUB_URL : '/')
+    .replaceAll('%%PRICING_URL%%', `${site}/pricing`)
     .replaceAll('%%DOCS_URL%%', DOCS_URL)
     .replaceAll('%%REPO_URL%%', REPO_URL ?? '');
 }
 
 export interface PageEntry {
-  /** Path relative to the docs root, without `.md`. */
+  /** Path relative to the docs source root, without `.md`. */
   path: string;
-  /** Sidebar text. */
   text: string;
 }
 export interface Section {
   text: string;
-  /** Sidebar group key: the first URL segment, or '' for top-level pages. */
   pages: PageEntry[];
 }
 
-/** English navigation, in reading order. Drives the sidebar and `llms.txt`. */
+/** English documentation navigation, in reading order. Drives the sidebar and `llms.txt`. */
 export const SECTIONS: Section[] = [
   {
-    text: 'Start here',
+    text: 'Start',
     pages: [
-      { path: 'guide/getting-started', text: 'Getting started in 5 minutes' },
-      { path: 'guide/installation', text: 'Installation and bundlers' },
-      { path: 'guide/pdf-editor', text: '<pdf-editor> guide' },
-      { path: 'guide/licensing', text: 'Licensing' },
-      { path: 'faq', text: 'FAQ' },
+      { path: 'docs/guide/getting-started', text: 'Getting started in 5 minutes' },
+      { path: 'docs/guide/installation', text: 'Installation and bundlers' },
+      { path: 'docs/guide/pdf-editor', text: '<pdf-editor> guide' },
+      { path: 'docs/guide/licensing', text: 'Licensing' },
+      { path: 'docs/faq', text: 'FAQ' },
     ],
   },
   {
     text: 'Frameworks',
     pages: [
-      { path: 'frameworks/react', text: 'React' },
-      { path: 'frameworks/vue', text: 'Vue 3' },
-      { path: 'frameworks/nextjs', text: 'Next.js' },
-      { path: 'frameworks/vite', text: 'Vite' },
-      { path: 'frameworks/webpack', text: 'webpack' },
+      { path: 'docs/frameworks/react', text: 'React' },
+      { path: 'docs/frameworks/vue', text: 'Vue 3' },
+      { path: 'docs/frameworks/nextjs', text: 'Next.js' },
+      { path: 'docs/frameworks/vite', text: 'Vite' },
+      { path: 'docs/frameworks/webpack', text: 'webpack' },
     ],
   },
   {
-    text: 'Low-level SDK',
+    text: 'Guides',
     pages: [
-      { path: 'guide/concepts', text: 'Core concepts' },
-      { path: 'guide/memory', text: 'Memory management (free)' },
-      { path: 'api/document', text: 'PdfDocument' },
-      { path: 'api/editor', text: 'PdfEditor' },
-      { path: 'api/renderer', text: 'PdfRenderer and PdfWriter' },
-      { path: 'api/license', text: 'License functions' },
-      { path: 'api/errors', text: 'Errors' },
-      { path: 'api/types', text: 'Types' },
-      { path: 'guide/wasm-bundle-size', text: 'WASM bundle size' },
-    ],
-  },
-  {
-    text: 'Viewer, Rust and server',
-    pages: [
-      { path: 'guide/viewer', text: 'Viewer package' },
-      { path: 'guide/rust', text: 'Rust crate' },
+      { path: 'docs/guide/concepts', text: 'Core concepts' },
+      { path: 'docs/guide/memory', text: 'Memory management (free)' },
+      { path: 'docs/api/document', text: 'PdfDocument' },
+      { path: 'docs/api/editor', text: 'PdfEditor' },
+      { path: 'docs/api/renderer', text: 'PdfRenderer and PdfWriter' },
+      { path: 'docs/api/license', text: 'License functions' },
+      { path: 'docs/api/errors', text: 'Errors' },
+      { path: 'docs/api/types', text: 'Types' },
+      { path: 'docs/guide/wasm-bundle-size', text: 'WASM bundle size' },
+      { path: 'docs/guide/viewer', text: 'Viewer package' },
+      { path: 'docs/guide/rust', text: 'Rust crate' },
     ],
   },
   {
     text: 'Recipes',
     pages: [
-      { path: 'recipes/open-and-render', text: 'Open and render' },
-      { path: 'recipes/search-and-highlight', text: 'Search and highlight' },
-      { path: 'recipes/export-text', text: 'Export text' },
-      { path: 'recipes/edit-text', text: 'Edit text in place' },
-      { path: 'recipes/fill-a-form', text: 'Fill a form' },
-      { path: 'recipes/add-annotations', text: 'Add annotations' },
-      { path: 'recipes/watermark', text: 'Watermark' },
-      { path: 'recipes/redact-content', text: 'Redact content' },
-      { path: 'recipes/merge-documents', text: 'Merge and split' },
-      { path: 'recipes/encrypt-decrypt', text: 'Encrypt and decrypt (Enterprise)' },
-      { path: 'recipes/pdfa-convert', text: 'Convert to PDF/A (Enterprise)' },
-      { path: 'recipes/pdfua-tagged', text: 'Tagged PDF/UA (Enterprise)' },
-      { path: 'recipes/sign-pades', text: 'PAdES signatures (Enterprise)' },
+      { path: 'docs/recipes/open-and-render', text: 'Open and render' },
+      { path: 'docs/recipes/search-and-highlight', text: 'Search and highlight' },
+      { path: 'docs/recipes/export-text', text: 'Export text' },
+      { path: 'docs/recipes/edit-text', text: 'Edit text in place' },
+      { path: 'docs/recipes/fill-a-form', text: 'Fill a form' },
+      { path: 'docs/recipes/add-annotations', text: 'Add annotations' },
+      { path: 'docs/recipes/watermark', text: 'Watermark' },
+      { path: 'docs/recipes/redact-content', text: 'Redact content' },
+      { path: 'docs/recipes/merge-documents', text: 'Merge and split' },
+      { path: 'docs/recipes/encrypt-decrypt', text: 'Encrypt and decrypt (Enterprise)' },
+      { path: 'docs/recipes/pdfa-convert', text: 'Convert to PDF/A (Enterprise)' },
+      { path: 'docs/recipes/pdfua-tagged', text: 'Tagged PDF/UA (Enterprise)' },
+      { path: 'docs/recipes/sign-pades', text: 'PAdES signatures (Enterprise)' },
     ],
   },
-  { text: 'Project', pages: [{ path: 'changelog', text: 'Changelog' }] },
+  { text: 'Project', pages: [{ path: 'docs/changelog', text: 'Changelog' }] },
 ];
 
-/** Vietnamese pages that exist; everything else falls back to the English page. */
+/** Vietnamese docs pages that exist; everything else falls back to the English page. */
 export const VI_PAGES: PageEntry[] = [
-  { path: 'vi/guide/getting-started', text: 'Bắt đầu trong 5 phút' },
-  { path: 'vi/guide/pdf-editor', text: 'Hướng dẫn <pdf-editor>' },
-  { path: 'vi/guide/licensing', text: 'Giấy phép' },
-  { path: 'vi/faq', text: 'Câu hỏi thường gặp' },
+  { path: 'vi/docs/guide/getting-started', text: 'Bắt đầu trong 5 phút' },
+  { path: 'vi/docs/guide/pdf-editor', text: 'Hướng dẫn <pdf-editor>' },
+  { path: 'vi/docs/guide/licensing', text: 'Giấy phép' },
+  { path: 'vi/docs/faq', text: 'Câu hỏi thường gặp' },
+];
+
+/** Product pages (not part of the docs sidebar). Used by llms.txt and the sitemap checks. */
+export const PRODUCT_PAGES: PageEntry[] = [
+  { path: 'index', text: 'Recto' },
+  { path: 'pricing', text: 'Pricing' },
+  { path: 'faq', text: 'FAQ' },
+  { path: 'app', text: 'Free editor' },
+  { path: 'compare/pdfjs', text: 'Recto vs PDF.js' },
 ];
 
 /** Markdown sources that must not be published. */
 export const SRC_EXCLUDE = [
   'README.md',
   'node_modules/**',
+  '_snippets/**',
+  'public/**',
   // Internal reports: they contain competitor comparisons that are not verified for publication (R20).
   'status-report-*.md',
   'competitive-feature-report-*.md',

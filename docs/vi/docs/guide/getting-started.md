@@ -43,7 +43,7 @@ Import package một lần (việc này đăng ký thẻ `<pdf-editor>`), rồi 
 <pdf-editor src="/sample.pdf" lang="vi" style="height: 100vh"></pdf-editor>
 ```
 
-Với bundler như Vite, đặt dòng `import '@rectopdf/editor';` trong file khởi động của ứng dụng. Không cần plugin WebAssembly: file `.wasm` của engine được tham chiếu bằng `new URL('rectopdf_bg.wasm', import.meta.url)`, và Vite, webpack 5, Next.js đều xử lý nó như một asset. Chi tiết và cách tự host file `.wasm` xem [Installation and bundlers](/guide/installation) (tiếng Anh).
+Với bundler như Vite, đặt dòng `import '@rectopdf/editor';` trong file khởi động của ứng dụng. Không cần plugin WebAssembly: file `.wasm` của engine được tham chiếu bằng `new URL('rectopdf_bg.wasm', import.meta.url)`, và Vite, webpack 5, Next.js đều xử lý nó như một asset. Chi tiết và cách tự host file `.wasm` xem [Installation and bundlers](/docs/guide/installation) (tiếng Anh).
 
 ## 3. Mở một file PDF
 
@@ -122,10 +122,10 @@ Danh sách đầy đủ sự kiện, thuộc tính và phương thức nằm tro
 
 ## Hiện tại trình chỉnh sửa làm được gì và chưa làm được gì
 
-Hiện nay `<pdf-editor>` là trình xem PDF có tìm kiếm, thu phóng, ảnh thu nhỏ, sửa chữ tại chỗ và lưu file. Định dạng chữ, công cụ chú thích, ký số và thao tác trang chưa có trên giao diện. Hãy đọc [Giới hạn hiện tại](./pdf-editor#gioi-han-hien-tai) trước khi lên kế hoạch dựa vào một tính năng. [SDK](/api/editor) cấp thấp có nhiều thao tác hơn (chú thích, biểu mẫu, che nội dung, quản lý trang) mà bạn có thể gọi từ mã của mình.
+Hiện nay `<pdf-editor>` là trình xem PDF có tìm kiếm, thu phóng, ảnh thu nhỏ, sửa chữ tại chỗ và lưu file. Định dạng chữ, công cụ chú thích, ký số và thao tác trang chưa có trên giao diện. Hãy đọc [Giới hạn hiện tại](./pdf-editor#gioi-han-hien-tai) trước khi lên kế hoạch dựa vào một tính năng. [SDK](/docs/api/editor) cấp thấp có nhiều thao tác hơn (chú thích, biểu mẫu, che nội dung, quản lý trang) mà bạn có thể gọi từ mã của mình.
 
 ## Bước tiếp theo
 
 - [Hướng dẫn `<pdf-editor>`](./pdf-editor): thuộc tính, sự kiện, giao diện, phím tắt, khả năng truy cập.
 - [Giấy phép](./licensing) và [Hỏi đáp](../faq).
-- Tiếng Anh: [React](/frameworks/react), [Vue](/frameworks/vue), [Next.js](/frameworks/nextjs), [SDK cấp thấp](/api/document).
+- Tiếng Anh: [React](/docs/frameworks/react), [Vue](/docs/frameworks/vue), [Next.js](/docs/frameworks/nextjs), [SDK cấp thấp](/docs/api/document).
