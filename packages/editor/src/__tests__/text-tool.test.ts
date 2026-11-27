@@ -85,6 +85,7 @@ function setup() {
     t: createTranslator('en'),
     api: vi.fn(() => f.api as TextEditApi | null),
     dims: vi.fn(() => dimsFromGeometry([0, 0, 612, 792], 0)),
+    canEdit: vi.fn(() => true),
     onCommitted: vi.fn(),
     onStatus: vi.fn((s: TextStatus) => statuses.push(s)),
     onError: vi.fn(),

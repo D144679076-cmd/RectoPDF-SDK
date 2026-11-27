@@ -84,6 +84,7 @@ Every event is a `CustomEvent` that bubbles and is composed, so you can listen o
 | `save` | `{ bytes: Uint8Array }` | After `save()`, the Save PDF button or Ctrl/Cmd+S. |
 | `error` | `{ error: unknown, code: string, message: string, licenseKind?: string }` | Something failed. See the table below. |
 | `pagechange` | `{ page: number, pageCount: number }` | The page nearest the top of the viewport changes. `page` is 1-based. |
+| `edit-blocked` | `{ reason: 'denied' \| 'error', docHash: string, fileName?: string, error?: unknown }` | The `beforeEdit` hook refused (or failed) and the edit was blocked. See below. |
 
 ### Error codes
 
@@ -118,6 +119,27 @@ el.addEventListener('error', (e: Event) => {
 - **Error:** a card with "Could not open this PDF" and the reason, plus an **Open** button.
 - **Password:** a modal dialog asks for the password and keeps asking until it is right or the user cancels.
 - **License banner:** when `license-key` is rejected, a red alert banner reads "License problem:" followed by a plain explanation for that reason. The editor keeps working on the Free tier (saved files carry the watermark).
+
+## Gating edits from the host (`beforeEdit`)
+
+`beforeEdit` is a property (not an attribute) that lets the host decide whether the user may edit the open document, for example to enforce a quota on the server. The package contains no quota logic: it only calls your hook.
+
+```ts
+el.beforeEdit = async ({ docHash, fileName }) => {
+  // docHash: lowercase hex SHA-256 of the file bytes (crypto.subtle); fileName may be undefined
+  const res = await fetch('/quota/claim', { method: 'POST', body: JSON.stringify({ docHash }) });
+  return (await res.json()).allowed === true;
+};
+el.addEventListener('edit-blocked', (e) => {
+  const { reason, docHash, fileName, error } = (e as CustomEvent).detail; // reason: 'denied' | 'error'
+  showMyBanner(reason);
+});
+```
+
+- The hook is awaited the first time the user tries to edit a document (opening a text block), before anything is changed. Viewing, searching and zooming never call it.
+- `true` is cached for that opened document, so the hook is not called again until another document is opened. Opening the same file again calls it again with the same `docHash`; de-duplicating is the host's job.
+- `false` keeps the document read-only and emits `edit-blocked` with `reason: "denied"` (each further attempt emits it again, without calling the hook). A thrown error or rejected promise does the same with `reason: "error"` (fail closed), and the next attempt retries the hook.
+- The editor draws no banner for this. Show your own message next to the element when `edit-blocked` fires (the license banner is the only built-in one). If `crypto.subtle` is unavailable (non-secure context) the edit is blocked with `reason: "error"`.
 
 ## Tools
 

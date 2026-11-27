@@ -88,6 +88,7 @@ Mọi sự kiện đều là `CustomEvent` có bubbles và composed, nên bạn 
 | `save` | `{ bytes: Uint8Array }` | Sau `save()`, nút Lưu PDF hoặc Ctrl/Cmd+S. |
 | `error` | `{ error: unknown, code: string, message: string, licenseKind?: string }` | Có sự cố. Xem bảng bên dưới. |
 | `pagechange` | `{ page: number, pageCount: number }` | Trang gần đầu vùng nhìn thay đổi. `page` đánh số từ 1. |
+| `edit-blocked` | `{ reason: 'denied' \| 'error', docHash: string, fileName?: string, error?: unknown }` | Hook `beforeEdit` từ chối (hoặc lỗi) và việc sửa bị chặn. Xem bên dưới. |
 
 ### Mã lỗi
 
@@ -122,6 +123,27 @@ el.addEventListener('error', (e: Event) => {
 - **Lỗi:** một thẻ ghi "Không thể mở PDF này" kèm lý do và nút **Mở**.
 - **Mật khẩu:** hộp thoại modal hỏi mật khẩu và hỏi lại cho đến khi đúng hoặc người dùng hủy.
 - **Banner giấy phép:** khi `license-key` bị từ chối, một banner cảnh báo màu đỏ ghi "Vấn đề giấy phép:" kèm lời giải thích dễ hiểu cho từng lý do. Trình chỉnh sửa vẫn chạy ở gói Free (file lưu ra có dấu mờ).
+
+## Chặn sửa từ trang chủ (`beforeEdit`)
+
+`beforeEdit` là một thuộc tính JavaScript (không phải attribute) để trang chủ quyết định người dùng có được sửa tài liệu đang mở hay không, ví dụ để áp giới hạn số file trên máy chủ. Gói npm không chứa logic hạn mức: nó chỉ gọi hook của bạn.
+
+```ts
+el.beforeEdit = async ({ docHash, fileName }) => {
+  // docHash: SHA-256 dạng hex thường của nội dung file (crypto.subtle); fileName có thể undefined
+  const res = await fetch('/quota/claim', { method: 'POST', body: JSON.stringify({ docHash }) });
+  return (await res.json()).allowed === true;
+};
+el.addEventListener('edit-blocked', (e) => {
+  const { reason, docHash, fileName, error } = (e as CustomEvent).detail; // reason: 'denied' | 'error'
+  showMyBanner(reason);
+});
+```
+
+- Hook được chờ (await) lần đầu người dùng thử sửa một tài liệu (mở một khối chữ), trước khi có gì bị thay đổi. Xem, tìm kiếm, thu phóng không bao giờ gọi hook.
+- Kết quả `true` được nhớ cho tài liệu đang mở, nên hook không được gọi lại cho đến khi mở tài liệu khác. Mở lại cùng một file sẽ gọi lại với cùng `docHash`; việc không tính trùng là việc của trang chủ.
+- `false` giữ tài liệu ở chế độ chỉ xem và phát `edit-blocked` với `reason: "denied"` (mỗi lần thử sau đó phát lại mà không gọi hook). Hook ném lỗi hoặc promise bị từ chối cũng vậy với `reason: "error"` (từ chối khi lỗi), và lần thử sau sẽ gọi lại hook.
+- Trình chỉnh sửa không tự vẽ banner cho trường hợp này. Hãy hiển thị thông báo của bạn cạnh phần tử khi `edit-blocked` phát ra (banner giấy phép là banner có sẵn duy nhất). Nếu `crypto.subtle` không có (ngữ cảnh không bảo mật) thì việc sửa bị chặn với `reason: "error"`.
 
 ## Công cụ
 

@@ -7,6 +7,7 @@ export type { ToolDef } from './tools';
 export { registerIcon } from './icons';
 export { createTranslator, SUPPORTED_LANGS } from './i18n';
 export type { StringKey, Strings, Translate } from './i18n';
+export type { BeforeEditContext, BeforeEditHook, EditBlockedDetail } from './gate';
 export type { EditorState } from './state';
 
 defineEditor();

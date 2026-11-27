@@ -15,6 +15,11 @@ export interface TextHost {
   /** The SDK editor (null when no document is open). */
   api(): TextEditApi | null;
   dims(page: number): PageDims | undefined;
+  /**
+   * Called before a block is opened for editing: `true` = go ahead, `false` = refused,
+   * promise = host decision pending (the block opens when it resolves `true`).
+   */
+  canEdit(): boolean | Promise<boolean>;
   /** The engine flushed a committed edit: re-render pages and mark the document dirty. */
   onCommitted(page: number): void;
   /** Editing state / message changed (drives the right panel). */
@@ -50,6 +55,7 @@ export class TextTool {
   private edit: ActiveEdit | null = null;
   private hoverPage = -1;
   private drag: { page: number } | null = null;
+  private gating = false;
 
   constructor(private readonly host: TextHost) {
     const { scroller } = host.viewport;
@@ -99,6 +105,7 @@ export class TextTool {
     this.blocks.clear();
     this.hoverPage = -1;
     this.drag = null;
+    this.gating = false;
     this.host.onStatus({ editing: false, message: null });
   }
 
@@ -194,7 +201,8 @@ export class TextTool {
     const inField = (e.target as Element).closest('.pdfe-tl-input');
     if (inField) return;
     // Keep keyboard focus in the hidden input while editing.
-    if (this.edit) e.preventDefault();
+    if (this.edit || this.gating) e.preventDefault();
+    if (this.gating) return;
     try {
       const dims = hit ? this.host.dims(hit.page) : undefined;
       const scale = this.host.viewport.scale;
@@ -221,6 +229,9 @@ export class TextTool {
         if (this.edit) {
           this.api()?.textEditClick(xPtsAt(b, dims, hit.x, hit.y, scale), false);
           this.refresh('caret');
+          e.preventDefault();
+        } else if (this.gating) {
+          // Host decision pending: keep the browser from moving focus; the block opens (and takes focus) on approval.
           e.preventDefault();
         }
       }
@@ -279,6 +290,22 @@ export class TextTool {
 
   /** Open `block` of `page` for editing (re-enters the page first: the engine keeps one edit model). */
   private open(page: number, block: EditBlock): void {
+    if (this.gating) return;
+    const ok = this.host.canEdit();
+    if (ok === true) return this.openNow(page, block);
+    if (ok === false) return;
+    this.gating = true;
+    void ok
+      .then((allowed) => {
+        this.gating = false;
+        if (allowed && this.on && !this.edit && this.api()) this.openNow(page, block);
+      })
+      .catch(() => {
+        this.gating = false;
+      });
+  }
+
+  private openNow(page: number, block: EditBlock): void {
     const api = this.api();
     const layer = this.layer(page);
     if (!api || !layer) return;

@@ -17,6 +17,17 @@ for (const name of ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'was
   if (v !== null) el.setAttribute(name, v);
 }
 
+// `?gate=allow|deny|throw` wires the host `beforeEdit` hook (a host-side quota check stand-in).
+// Every call is logged as `before-edit: <docHash> <fileName>`.
+const gate = params.get('gate');
+if (gate !== null) {
+  (el as unknown as { beforeEdit: unknown }).beforeEdit = (ctx: { docHash: string; fileName?: string }) => {
+    note('before-edit', `${ctx.docHash} ${ctx.fileName ?? ''}`);
+    if (gate === 'throw') throw new Error('quota unreachable');
+    return gate === 'allow';
+  };
+}
+
 const log = document.getElementById('event-log') as HTMLElement;
 function note(type: string, detail: string): void {
   const li = document.createElement('li');
@@ -29,3 +40,4 @@ el.addEventListener('pagechange', (e) => note('pagechange', String((e as CustomE
 el.addEventListener('change', (e) => note('change', JSON.stringify((e as CustomEvent).detail)));
 el.addEventListener('save', (e) => note('save', `${(e as CustomEvent).detail.bytes.length} bytes`));
 el.addEventListener('error', (e) => note('error', (e as CustomEvent).detail.code));
+el.addEventListener('edit-blocked', (e) => note('edit-blocked', (e as CustomEvent).detail.reason));

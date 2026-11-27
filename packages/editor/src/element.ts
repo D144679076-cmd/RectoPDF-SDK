@@ -22,13 +22,16 @@ import type { Thumbnails } from './view/thumbnails';
 import type { Toolbar } from './view/toolbar';
 import type { Viewport } from './view/viewport';
 import type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
+import { EditGate } from './gate';
+import type { BeforeEditHook, EditBlockedDetail } from './gate';
 import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
 
 /**
  * `<pdf-editor>` — PDF viewer/editor Web Component.
  *
  * Attributes: `src`, `tools`, `lang`, `theme`, `zoom`, `license-key`, `wasm-url`.
- * Events (CustomEvent): `ready`, `change`, `save`, `error`, `pagechange`.
+ * Property: `beforeEdit` (host hook awaited before the first edit of each opened document).
+ * Events (CustomEvent): `ready`, `change`, `save`, `error`, `pagechange`, `edit-blocked`.
  */
 export class PdfEditorElement extends HTMLElement {
   static observedAttributes = ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'wasm-url'];
@@ -44,6 +47,7 @@ export class PdfEditorElement extends HTMLElement {
   private loadId = 0;
   private stage: Stage = { kind: 'empty' };
   private dialog: PasswordPrompt | null = null;
+  private gate: EditGate | null = null;
   private licenseApplied: string | null = null;
   private licenseFailure: string | null = null;
   private unsub: (() => void) | null = null;
@@ -87,6 +91,13 @@ export class PdfEditorElement extends HTMLElement {
     this.overrides = { ...value };
     this.refreshLanguage();
   }
+
+  /**
+   * Host hook awaited once per opened document, before the first edit (opening a text block).
+   * Resolve `true` to allow, `false` (or throw) to keep the document read-only; the editor then
+   * emits `edit-blocked`. Set to `null` to disable. The editor contains no quota logic itself.
+   */
+  beforeEdit: BeforeEditHook | null = null;
 
   /** Snapshot of the UI state (read-only). */
   get state(): Readonly<EditorState> {
@@ -261,6 +272,7 @@ export class PdfEditorElement extends HTMLElement {
       t: this.t,
       api: () => this.session?.editor ?? null,
       dims: (p) => this.session?.sizes[p],
+      canEdit: () => this.gate?.check() ?? true,
       onCommitted: () => this.afterTextCommit(),
       onStatus: (st) => this.panel.text.update(st.editing, st.message),
       onError: (e) => this.emitError(e, 'render'),
@@ -405,6 +417,7 @@ export class PdfEditorElement extends HTMLElement {
     this.queue?.clear();
     this.session?.free();
     this.session = session;
+    this.gate = new EditGate(session.bytes, () => this.store.state.fileName, () => this.beforeEdit, (d) => this.emitBlocked(d));
     this.search.clear();
     this.store.set({
       hasDoc: true,
@@ -448,6 +461,7 @@ export class PdfEditorElement extends HTMLElement {
     this.queue?.clear();
     this.session?.free();
     this.session = null;
+    this.gate = null;
     this.queue = null;
     this.viewport.setDocument(null, null, this.store.state.zoom);
     this.thumbs.setDocument(null, null);
@@ -464,9 +478,14 @@ export class PdfEditorElement extends HTMLElement {
     this.queue?.clear();
     this.session?.free();
     this.session = null;
+    this.gate = null;
     this.queue = null;
     this.dialog?.dispose();
     this.dialog = null;
+  }
+
+  private emitBlocked(detail: EditBlockedDetail): void {
+    this.dispatchEvent(new CustomEvent<EditBlockedDetail>('edit-blocked', { detail, bubbles: true, composed: true }));
   }
 
   private emitError(error: unknown, code: PdfEditorErrorCode, licenseKind?: string): void {
