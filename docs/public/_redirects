@@ -1,0 +1,7 @@
+# Old docs paths (before the product site restructure) -> /docs/...
+/guide/*       /docs/guide/:splat       301
+/api/*         /docs/api/:splat         301
+/frameworks/*  /docs/frameworks/:splat  301
+/recipes/*     /docs/recipes/:splat     301
+/changelog     /docs/changelog          301
+/vi/guide/*    /vi/docs/guide/:splat    301
