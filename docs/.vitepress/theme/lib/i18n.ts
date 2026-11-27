@@ -12,7 +12,7 @@ export interface Strings {
     tabViewer: string; tabEditor: string; loadingEngine: string; loadingEditor: string; ready: string; prev: string; next: string; page: string; of: string;
     search: string; go: string; hits: string; onPage: string; noHits: string; text: string; textEmpty: string; canvas: string;
     errNotPdf: string; errEncrypted: string; errEngine: string; errGeneric: string; editorHint: string; editorFail: string; rendering: string;
-    compiling: string; opening: string; searching: string; extracting: string; retry: string; fetching: string; saving: string;
+    compiling: string; opening: string; searching: string; extracting: string; retry: string; fetching: string; saving: string; cancel: string;
   };
   pricing: { h: string; lead: string; free: string; pro: string; ent: string; perYear: string; entPrice: string; freeList: string[]; proList: string[]; entList: string[]; freeCta: string; proCta: string; entCta: string; note: string; mailSubjectPro: string; mailSubjectEnt: string };
   limits: { h: string; items: string[]; foot: string };
@@ -68,7 +68,7 @@ export const en: Strings = {
     errGeneric: "Couldn't open that file. It may be damaged or not a supported PDF.",
     editorHint: 'The real <pdf-editor> in Free mode: view, search, thumbnails, open and save.',
     editorFail: "Couldn't load the editor. Check your connection and try again.",
-    compiling: 'Compiling the engine…', opening: 'Opening the file…', searching: 'Searching… {n} pages', extracting: 'Extracting text…', retry: 'Try again', fetching: 'Fetching the sample…', saving: 'Saving…',
+    compiling: 'Compiling the engine…', opening: 'Opening the file…', searching: 'Searching… {n} pages', extracting: 'Extracting text…', retry: 'Try again', fetching: 'Fetching the sample…', saving: 'Saving…', cancel: 'Cancel',
   },
   pricing: {
     h: 'Pricing', lead: 'Three tiers. A key unlocks features offline; nothing phones home.',
@@ -177,7 +177,7 @@ export const vi: Strings = {
     errGeneric: 'Không mở được tệp này. Tệp có thể bị hỏng hoặc không phải PDF được hỗ trợ.',
     editorHint: '<pdf-editor> thật ở chế độ Free: xem, tìm kiếm, ảnh thu nhỏ, mở và lưu.',
     editorFail: 'Không tải được trình chỉnh sửa. Kiểm tra kết nối và thử lại.',
-    compiling: 'Đang biên dịch engine…', opening: 'Đang mở tệp…', searching: 'Đang tìm… {n} trang', extracting: 'Đang trích xuất văn bản…', retry: 'Thử lại', fetching: 'Đang tải tệp mẫu…', saving: 'Đang lưu…',
+    compiling: 'Đang biên dịch engine…', opening: 'Đang mở tệp…', searching: 'Đang tìm… {n} trang', extracting: 'Đang trích xuất văn bản…', retry: 'Thử lại', fetching: 'Đang tải tệp mẫu…', saving: 'Đang lưu…', cancel: 'Hủy',
   },
   pricing: {
     h: 'Bảng giá', lead: 'Ba gói. Khóa bản quyền mở tính năng ngoại tuyến; không có gì gửi về server.',

@@ -1,20 +1,5 @@
 import { DEMO_BASE, EDITOR_BASE, SIZES } from '../../recto';
 
-/** Minimal typings for the read-only viewer build (@rectopdf/viewer, rectopdf_viewer.js). */
-export interface RenderResult { width: number; height: number; rgba_bytes(): Uint8Array; free(): void }
-export interface WasmDoc {
-  page_count(): number;
-  page_size(page: number): ArrayLike<number>;
-  extract_text(page: number): string;
-  search_text(query: string, caseSensitive: boolean): string;
-  free(): void;
-}
-export interface ViewerModule {
-  default: (opts: { module_or_path: Response | string }) => Promise<unknown>;
-  WasmDocument: { parse(bytes: Uint8Array): WasmDoc };
-  WasmRenderer: { render_page(doc: WasmDoc, page: number, scale: number): RenderResult };
-  is_pdf_encrypted?: (bytes: Uint8Array) => boolean;
-}
 export interface SearchHit { page_index: number; text: string; bounds: [number, number, number, number] }
 
 export interface LoadState { phase: 'idle' | 'download' | 'compile' | 'ready' | 'error'; loaded: number; total: number }
@@ -57,34 +42,76 @@ function keepOffline(urls: string[]): void {
   void navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'cache', urls })).catch(() => undefined);
 }
 
-// ---- viewer engine (singleton) --------------------------------------------------------------
+// ---- viewer engine: a Web Worker hosting @rectopdf/viewer ----------------------------------------
 let state: LoadState = { phase: 'idle', loaded: 0, total: VIEWER_RAW_BYTES };
 const listeners = new Set<(s: LoadState) => void>();
 const setState = (p: Partial<LoadState>): void => { state = { ...state, ...p }; listeners.forEach((f) => f(state)); };
-let loading: Promise<ViewerModule> | null = null;
-
 export function onEngineState(f: (s: LoadState) => void): () => void {
   listeners.add(f); f(state);
   return () => listeners.delete(f);
 }
 
-/** Lazily loads the viewer glue and WASM (streamed, with progress, compiled while downloading). Idempotent. */
-export function loadEngine(): Promise<ViewerModule> {
+export interface OpenResult { encrypted?: boolean; pages?: number; sizes?: [number, number][] }
+export interface Rendered { w: number; h: number; px: Uint8ClampedArray; ms: number }
+
+/** Promise-based client for viewer-worker.js. All heavy calls run off the main thread. */
+export class EngineClient {
+  private w: Worker;
+  private next = 1;
+  private pending = new Map<number, { ok: (v: any) => void; err: (e: Error) => void }>();
+  constructor() {
+    this.w = new Worker(`${DEMO_BASE}viewer-worker.js`, { type: 'module' });
+    this.w.onmessage = (e: MessageEvent) => {
+      const m = e.data;
+      if (m.type === 'progress') { setState({ loaded: m.loaded, total: m.total, phase: m.phase }); return; }
+      const p = this.pending.get(m.id);
+      if (!p) return;
+      this.pending.delete(m.id);
+      if (m.ok) p.ok(m); else p.err(new Error(m.error));
+    };
+    this.w.onerror = () => { for (const p of this.pending.values()) p.err(new Error('worker crashed')); this.pending.clear(); };
+  }
+  private call<T>(type: string, args: object = {}, opts: { low?: boolean; transfer?: Transferable[] } = {}): Promise<T> {
+    const id = this.next++;
+    return new Promise<T>((ok, err) => {
+      this.pending.set(id, { ok, err });
+      this.w.postMessage({ id, type, low: opts.low, ...args }, opts.transfer ?? []);
+    });
+  }
+  init(): Promise<unknown> { return this.call('init'); }
+  open(bytes: Uint8Array): Promise<OpenResult> { const copy = bytes.slice(); return this.call('open', { bytes: copy }, { transfer: [copy.buffer] }); }
+  async render(page: number, scale: number, low = false): Promise<Rendered> {
+    const r = await this.call<{ w: number; h: number; buf: ArrayBuffer; ms: number }>('render', { page, scale }, { low });
+    return { w: r.w, h: r.h, px: new Uint8ClampedArray(r.buf), ms: r.ms };
+  }
+  async text(page: number): Promise<string> { return (await this.call<{ text: string }>('text', { page })).text; }
+  async search(query: string): Promise<SearchHit[]> { return JSON.parse((await this.call<{ json: string }>('search', { query })).json) as SearchHit[]; }
+  /** Forget queued page renders (user moved on); their promises reject with 'dropped'. */
+  dropRenders(): void { this.w.postMessage({ type: 'dropRenders' }); }
+  terminate(): void { this.w.terminate(); for (const p of this.pending.values()) p.err(new Error('cancelled')); this.pending.clear(); }
+}
+
+let loading: Promise<EngineClient> | null = null;
+let current: EngineClient | null = null;
+/** Lazily starts the worker, which streams and compiles the WASM (progress via onEngineState). Idempotent. */
+export function loadEngine(): Promise<EngineClient> {
   if (!loading) {
     setState({ phase: 'download', loaded: 0 });
-    loading = (async () => {
-      const mod = (await import(/* @vite-ignore */ `${DEMO_BASE}rectopdf_viewer.js`)) as ViewerModule;
-      const wasm = await streamed(`${DEMO_BASE}rectopdf_viewer_bg.wasm`, VIEWER_RAW_BYTES, (loaded, total, done) =>
-        setState({ loaded, total, phase: done ? 'compile' : 'download' }));
-      await mod.default({ module_or_path: wasm });
+    const c = new EngineClient();
+    current = c;
+    const t0 = performance.now();
+    loading = c.init().then(() => {
+      performance.measure('recto:engine-init', { start: t0 });
       setState({ phase: 'ready' });
-      keepOffline([`${DEMO_BASE}rectopdf_viewer.js`, `${DEMO_BASE}rectopdf_viewer_bg.wasm`, SAMPLE_URL]);
-      return mod;
-    })();
-    loading.catch(() => { loading = null; setState({ phase: 'error' }); });
+      keepOffline([`${DEMO_BASE}viewer-worker.js`, `${DEMO_BASE}rectopdf_viewer.js`, `${DEMO_BASE}rectopdf_viewer_bg.wasm`, SAMPLE_URL]);
+      return c;
+    });
+    loading.catch(() => { loading = null; current = null; c.terminate(); setState({ phase: 'error' }); });
   }
   return loading;
 }
+/** Cancel a long operation by throwing the worker away; the next loadEngine() starts a fresh one. */
+export function resetEngine(): void { current?.terminate(); current = null; loading = null; setState({ phase: 'idle', loaded: 0 }); }
 /** Start loading early (hover, focus, touchstart, section scrolled into view). Never throws. */
 export function preloadEngine(): void { void loadEngine().catch(() => undefined); }
 
