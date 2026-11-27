@@ -45,6 +45,19 @@ export interface PageSize {
   heightPt: number;
 }
 
+/** Options for {@link PdfDocument.search}. */
+export interface SearchOptions {
+  /** Match case exactly. Default `false` (case-insensitive). */
+  caseSensitive?: boolean;
+  /**
+   * Ignore diacritics: `Viet` matches `Việt`, `duong` matches `đường`
+   * (`đ`/`Đ` fold to `d`/`D`; `ø ł ð ı æ œ ß` also fold to plain letters).
+   * Default `false` (exact). Matching is always insensitive to Unicode
+   * normalisation form (NFC vs NFD) regardless of this flag.
+   */
+  ignoreDiacritics?: boolean;
+}
+
 export interface SearchMatch {
   pageIndex: number;
   text: string;

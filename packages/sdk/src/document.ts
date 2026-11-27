@@ -1,7 +1,7 @@
 import type { WasmDocument } from '@rectopdf/sdk/wasm';
 import { getWasm } from './_wasm';
 import { PdfParseError, PdfSearchError, wrapWasmError } from './errors';
-import type { Annotation, OutlineItem, PageGeometry, PageSize, PdfMetadata, SearchMatch, TextSpan } from './types';
+import type { Annotation, OutlineItem, PageGeometry, PageSize, PdfMetadata, SearchMatch, SearchOptions, TextSpan } from './types';
 
 export class PdfDocument {
   /** Do not call directly — use `PdfDocument.open()` or `PdfDocument.openWithPassword()`. */
@@ -83,12 +83,19 @@ export class PdfDocument {
   /**
    * Search all pages for a query string. Returns matches with page index, surrounding text, and bounds.
    * Bounds are PDF user-space coordinates [x1, y1, x2, y2] (origin bottom-left).
+   *
+   * The second argument is either a `caseSensitive` boolean (legacy form) or a
+   * {@link SearchOptions} object, e.g. `{ caseSensitive: false, ignoreDiacritics: true }`.
+   * `match.text` is always the original page text (with accents).
    */
-  search(query: string, caseSensitive = false): SearchMatch[] {
+  search(query: string, options: boolean | SearchOptions = false): SearchMatch[] {
+    const opts: SearchOptions = typeof options === 'boolean' ? { caseSensitive: options } : options;
+    const caseSensitive = opts.caseSensitive ?? false;
+    const ignoreDiacritics = opts.ignoreDiacritics ?? false;
     type RawMatch = { page_index: number; text: string; bounds: [number, number, number, number] };
     let raw: RawMatch[];
     try {
-      raw = JSON.parse(this._wasm.search_text(query, caseSensitive)) as RawMatch[];
+      raw = JSON.parse(this._wasm.search_text_opts(query, caseSensitive, ignoreDiacritics)) as RawMatch[];
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       throw new PdfSearchError(`search failed: ${msg}`, e);

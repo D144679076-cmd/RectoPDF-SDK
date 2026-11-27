@@ -16,7 +16,7 @@ export type { RemoteOpenOptions } from './remote';
 
 export type {
   PdfMetadata, OutlineItem, TextSpan, Annotation, PageSize, PageGeometry,
-  SearchMatch, FormField, EditBlock, EditState, TextEditCommitResult, LicenseInfo,
+  SearchMatch, SearchOptions, FormField, EditBlock, EditState, TextEditCommitResult, LicenseInfo,
 } from './types';
 export type { RenderOptions, PageImageData } from './renderer';
 export type { TextBoxOptions, StrokeOptions, EditBlockImageData, PageImageData as EditorPageImageData } from './editor';
