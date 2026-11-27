@@ -1,0 +1,20 @@
+{
+  "name": "recto-quota-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker enforcing the Recto Free web app limit (3 edited files per day per visitor). Not published.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.8.0",
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.4.0",
+    "vitest": "~3.0.0",
+    "wrangler": "^3.100.0"
+  },
+  "license": "Elastic-2.0"
+}
