@@ -39,8 +39,8 @@ export const EDITOR_BASE = '/editor/';
 
 /** Measured 2026-11-27 on the published builds (docs/docs/guide/wasm-bundle-size.md). */
 export const SIZES = { viewerBrotliMB: '3.2', sdkBrotliMB: '4.2', viewerBytes: 3205027, sdkBytes: 4156628, measured: '2026-11-27' } as const;
-/** `cargo test --all-targets` in pdf-editor-rust-core on 2026-11-28 (tests passed). */
-export const RUST_TESTS = '1,400+';
+/** Measured 2026-11-28: `cargo test --no-fail-fast --features "render writer forms crypto search signatures trust-roots ua"` on engine commit 4691ce9 (clean checkout): 1,363 passed, 1 failed (snapshots_match_mupdf_reference needs the external MuPDF reference). Default features alone run 628. */
+export const RUST_TESTS = '1,360+';
 
 /** Package names, identical to the `name` fields of the packages and the crate. */
 export const PKG = {

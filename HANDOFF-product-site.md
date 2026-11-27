@@ -31,7 +31,7 @@ node ../scripts/docs-lighthouse.mjs     # needs the server above
 - Rebuild `docs/public/editor/*` (pdf-editor.js, rectopdf.js, rectopdf_bg.wasm) from a clean worktree of current HEAD with `build:webapp`; the committed files are the BrandingPage copy built at `a106210` (before search `ignoreDiacritics`, before W6's format panel). Update `docs/public/demo/README.md` with the new commits.
 - `docs/public/demo/rectopdf_viewer*` came from the working-tree `packages/viewer/pkg` (0.3.0); refresh when the viewer is rebuilt.
 - docs `docs/docs/faq.md` says browser signing needs a custom build; docs/guide/wasm-bundle-size.md says the SDK builds include signing since 2026-11-27. The home page follows the engine (signing = Enterprise). Reconcile the FAQ text.
-- Home facts: "Rust tests 1,400+" (see report for the basis), sizes 3.2 MB / 4.2 MB brotli (4,156,628 B for the full SDK after the Unicode-search change, not 4.1).
+- Home facts: "Rust tests 1,360+": measured 1,363 passed, 1 failed (mupdf snapshot reference tool missing) with the full feature set on a clean checkout of engine 4691ce9; default features run only 628; the spec said 1,400+, which was not reproducible, sizes 3.2 MB / 4.2 MB brotli (4,156,628 B for the full SDK after the Unicode-search change, not 4.1).
 - Limits box (`theme/lib/i18n.ts` `limits.items`, en + vi): update when W6 lands sign button, page tools or annotation/redaction UI.
 
 ## Known gaps

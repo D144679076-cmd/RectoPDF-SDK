@@ -6,7 +6,7 @@ test('home renders the hero H1 with JavaScript disabled', async ({ browser }) =>
   const page = await ctx.newPage();
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit PDFs in the browser. The file never leaves the device.');
-  await expect(page.locator('dl.facts-grid')).toContainText('1,400+');
+  await expect(page.locator('dl.facts-grid')).toContainText('1,360+');
   await ctx.close();
 });
 
