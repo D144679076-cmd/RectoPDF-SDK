@@ -88,8 +88,8 @@ R1 (wasi sysroot in npm publish) ✅ fixed `35a9f19`.
 ### G2 follow-ups (search, 2026-11-25)
 | # | Limitation | Severity | Plan |
 |---|------------|----------|------|
-| G2-1 | Search does not normalise Unicode: a query in NFC will not match NFD text (and vice versa) | Low-Medium | Out of scope; needs `unicode-normalization` + offset mapping, post-launch if requested |
-| G2-2 | No diacritic-insensitive search (`Viet` does not match `Việt`) | Low-Medium | Out of scope; same dependency as G2-1 |
+| G2-1 | Search does not normalise Unicode: a query in NFC will not match NFD text (and vice versa) | Low-Medium | ✅ Resolved 2026-11-27 (W5b): search folds both sides to NFC through a cluster offset map (`text/fold.rs`), behind the `search` feature (`unicode-normalization`). See `pdf-editor-rust-core/.doc/search-normalization-2026-11-27.md` |
+| G2-2 | No diacritic-insensitive search (`Viet` does not match `Việt`) | Low-Medium | ✅ Resolved 2026-11-27 (W5b): opt-in `ignore_diacritics` (engine `SearchOptions`, WASM `search_text_opts`, SDK `search(q, { ignoreDiacritics })`); default stays exact. Editor toggle still to be added in `packages/editor` |
 | G2-3 | Words merged from genuinely overlapping spans (rare interleaved columns) can still give wide sub-word rectangles | Low | Revisit with G3 |
 
 ### G3 follow-ups (shared glyph advances, 2026-11-25)
@@ -143,3 +143,22 @@ Evidence (Firefox 1572 build from Playwright, WSL2, 7 GB; 25-60 repeats per vari
 | JS6 | Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
 | JS7 | No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
 | JS8 | `@rectopdf/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
+
+
+## Free web app + daily quota (G8, 2026-11-27)
+
+Status: **code and local tests done; NOT deployed (Phase 2).** Commits: `603a051` (`beforeEdit` hook + `edit-blocked`), `e24aa1a` (`apps/quota-worker`), `a106210` (`build:webapp`); page in BrandingPage branch `feat/recto-landing` (`/recto/app`, `docs/recto-free-app.md`).
+
+| # | Item | Status |
+|---|---|---|
+| G8-1 | The quota check runs in the page (`beforeEdit`), so a user who edits the page JS can skip it; the real protections are the domain-locked key and the server-side per-visitor count. Do not market it as tamper-proof. | Accepted limitation |
+| G8-2 | KV is eventually consistent: daily count and per-minute rate limit are approximate under concurrent requests. A Durable Object would make them exact. | Accepted |
+| G8-3 | The hook gates opening a text block (before any mutation); the only edit tool today is text. New edit tools must call the same gate. | Open for future tools |
+| G8-4 | Visitors behind a shared IP (office/CGNAT) share one quota. | Accepted |
+| G8-5 | Page e2e needs a git-ignored `LICENSE_TEST` wasm (`e2e/.cache/`) and a sibling product checkout; skipped otherwise. | Documented |
+
+Phase 2 (maintainer, in order):
+1. `cd apps/quota-worker && npx wrangler login` (yourself), `npx wrangler kv namespace create QUOTA_KV`, put the id in `wrangler.toml`.
+2. Set `ALLOWED_ORIGINS` (site origin) in `wrangler.toml`; `openssl rand -hex 32 | npx wrangler secret put QUOTA_SALT`; add a route on the site's domain; `npx wrangler deploy`; check `/quota/health`.
+3. Mint a Pro key domain-locked to the site's domain with `keygen` (`docs/guide/licensing.md`); set `FREE_APP_LICENSE_KEY` and `QUOTA_URL` in BrandingPage `src/data/recto.ts`.
+4. Rebuild and deploy the site. Mention the hashed-IP/hash-of-file processing in the privacy policy.
