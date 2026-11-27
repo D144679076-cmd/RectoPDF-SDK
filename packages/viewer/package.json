@@ -11,7 +11,12 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "pkg/rectopdf_viewer*",
+    "pkg/rectopdf_viewer.js",
+    "pkg/rectopdf_viewer.d.ts",
+    "pkg/rectopdf_viewer_bg.wasm",
+    "pkg/rectopdf_viewer_bg.wasm.d.ts",
+    "!pkg/LICENSE",
+    "!pkg/README.md",
     "LICENSE",
     "README.md"
   ],
