@@ -5,15 +5,14 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # Phase 2: attach the Worker to the site's domain, e.g. a route like "<your-domain>/quota/*".
-# routes = [{ pattern = "example.com/quota/*", zone_name = "example.com" }]
+routes = [{ pattern = "recto.lynx-lab.org/quota/*", zone_name = "lynx-lab.org" }]
 
 [[kv_namespaces]]
 binding = "QUOTA_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"          # `wrangler kv namespace create QUOTA_KV`
-preview_id = "REPLACE_WITH_PREVIEW_KV_ID"    # optional, for `wrangler dev --remote`
+id = "548fa1a139c24379b601ad31d8e40236"
 
 [vars]
 # Comma-separated exact origins allowed to call the API (scheme + host, no path).
-ALLOWED_ORIGINS = "https://example.com"
+ALLOWED_ORIGINS = "https://recto.lynx-lab.org"
 
 # Secret (never put it here): `wrangler secret put QUOTA_SALT`
