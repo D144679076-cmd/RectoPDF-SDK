@@ -24,6 +24,14 @@ export const sdk = (() => {
     style: { color: null, font: '', size: 12, bold: false, italic: false, underline: false, strike: false, align: 'left' } as Record<string, unknown>,
     formatCalls: [] as string[],
     searchArgs: [] as Array<[string, unknown]>,
+    annots: [] as Array<Record<string, unknown>>,
+    nextAnnot: 100,
+    formFields: [] as Array<Record<string, unknown>>,
+    formCalls: [] as Array<[number, string]>,
+    redactCalls: [] as unknown[][],
+    markupError: null as string | null,
+    encrypted: false,
+    spans: [{ text: 'Hello', x: 10, y: 700, width: 50, height: 12, fontSize: 12, fontName: 'F' }, { text: 'World', x: 70, y: 700, width: 50, height: 12, fontSize: 12, fontName: 'F' }] as unknown[],
   };
   const text = (b: Uint8Array): string => new TextDecoder().decode(b.subarray(0, 8));
   class FakeDoc {
@@ -36,6 +44,7 @@ export const sdk = (() => {
           })()
         : q === 'none' ? [] : [0, 1, 2].slice(0, state.pages).map((p) => ({ pageIndex: p, text: q, bounds: [10, 700, 60, 712] as [number, number, number, number] })),
     ));
+    extractTextSpans = vi.fn(() => state.spans);
     free = vi.fn();
   }
   class FakeEditor {
@@ -135,6 +144,38 @@ export const sdk = (() => {
     textEditApplyColor = vi.fn((r: number, g: number, b: number) => void state.formatCalls.push(`color(${r},${g},${b})`));
     textEditSetAlign = vi.fn((a: string) => void state.formatCalls.push(`align(${a})`));
     textEditRenderBlock = vi.fn(() => ({ imageData: { width: 4, height: 4, data: new Uint8ClampedArray(64) }, widthPx: 4, heightPx: 4, x: 0, y: 0 }));
+    addMarkup = vi.fn((page: number, kind: string, coords: number[], opts: { color?: number[]; opacity?: number; width?: number; contents?: string } = {}) => {
+      if (state.markupError) throw new Error(state.markupError);
+      const id = state.nextAnnot++;
+      const sub = ({ highlight: 'Highlight', underline: 'Underline', strikeout: 'StrikeOut', square: 'Square', circle: 'Circle', ink: 'Ink', note: 'Text' } as Record<string, string>)[kind]!;
+      const rect = kind === 'note' ? [coords[0]!, coords[1]! - 20, coords[0]! + 20, coords[1]!] : kind === 'square' || kind === 'circle' ? coords : [Math.min(...coords.filter((_, i) => i % 2 === 0)), Math.min(...coords.filter((_, i) => i % 2 === 1)), Math.max(...coords.filter((_, i) => i % 2 === 0)), Math.max(...coords.filter((_, i) => i % 2 === 1))];
+      state.annots.push({ id, page, subtype: sub, rect, color: opts.color ?? [1, 1, 0], opacity: opts.opacity ?? 1, contents: opts.contents ?? '', width: opts.width ?? 2 });
+      state.undoStack++;
+      return id;
+    });
+    listMarkup = vi.fn((page: number) => state.annots.filter((a) => a['page'] === page));
+    updateMarkup = vi.fn((id: number, patch: Record<string, unknown>) => {
+      const a = state.annots.find((x) => x['id'] === id)!;
+      if (patch['color']) a['color'] = patch['color'];
+      if (patch['opacity'] !== undefined) a['opacity'] = patch['opacity'];
+      if (patch['contents'] !== undefined) a['contents'] = patch['contents'];
+      const t = patch['translate'] as number[] | undefined;
+      if (t) a['rect'] = (a['rect'] as number[]).map((v, i) => v + (i % 2 ? t[1]! : t[0]!));
+      if (patch['rect']) a['rect'] = patch['rect'];
+      state.undoStack++;
+    });
+    deleteMarkup = vi.fn((_page: number, id: number) => {
+      state.annots = state.annots.filter((a) => a['id'] !== id);
+      state.undoStack++;
+    });
+    listFormFields = vi.fn(() => state.formFields);
+    setFormValue = vi.fn((id: number, v: string) => {
+      if (state.markupError) throw new Error(state.markupError);
+      state.formCalls.push([id, v]);
+      state.undoStack++;
+    });
+    addRedact = vi.fn((...a: unknown[]) => void state.redactCalls.push(a));
+    applyRedactions = vi.fn();
     verifySignatures = vi.fn(() => {
       if (state.signatures === 'throw') throw new Error('no signatures support');
       return state.signatures;
@@ -192,6 +233,13 @@ export function resetSdk(): void {
   sdk.state.searchArgs = [];
   sdk.state.style = { color: null, font: '', size: 12, bold: false, italic: false, underline: false, strike: false, align: 'left' };
   sdk.state.searchError = null;
+  sdk.state.annots = [];
+  sdk.state.nextAnnot = 100;
+  sdk.state.formFields = [];
+  sdk.state.formCalls = [];
+  sdk.state.redactCalls = [];
+  sdk.state.markupError = null;
+  sdk.state.encrypted = false;
   sdk.FakeEditor.open.mockClear();
   sdk.FakeEditor.openWithPassword.mockClear();
 }

@@ -2,7 +2,10 @@ import type { EditBlockRender, RenderResult, WasmEditor } from '@rectopdf/sdk/wa
 import { getWasm } from './_wasm';
 import { PdfEditError, wrapWasmError } from './errors';
 import { PdfDocument } from './document';
-import type { EditBlock, EditState, EditStyle, FormField, TextEditCommitResult } from './types';
+import type {
+  EditBlock, EditState, EditStyle, FormField, FormFieldInfo, MarkupAnnotation, MarkupKind, MarkupOptions,
+  MarkupPatch, TextEditCommitResult,
+} from './types';
 import {
   buildSignOptionsJson,
   SIGNATURES_MISSING,
@@ -38,6 +41,16 @@ export interface EditBlockImageData {
   x: number;
   /** Top-left y in full-page device pixels at the requested scale. */
   y: number;
+}
+
+/** Engine methods added for the editor UI (typed locally so older generated bindings still compile). */
+interface UiWasm {
+  annot_add(page: number, kind: string, coords: Float64Array, r: number, g: number, b: number, opacity: number, width: number, contents: string): number;
+  annot_list(page: number): string;
+  annot_update(id: number, color: Float64Array, opacity: number, contents: string | undefined, translate: Float64Array, rect: Float64Array): void;
+  annot_delete(page: number, id: number): void;
+  form_list(): string;
+  form_set(id: number, value: string): void;
 }
 
 export class PdfEditor {
@@ -213,6 +226,88 @@ export class PdfEditor {
   /** Flatten annotations on every page. */
   flattenAllAnnotations(): void {
     this._wasm.flatten_all_annotations();
+  }
+
+  // ── Markup annotations (editor UI) ───────────────────────────────────────
+
+  private get ui(): UiWasm {
+    return this._wasm as unknown as UiWasm;
+  }
+
+  /**
+   * Add an annotation as one undo step and return its id. `coords`: quad points (8 per quad) for
+   * highlight/underline/strikeout, `[x1,y1,x2,y2]` for square/circle, x,y pairs for ink, `[x,y]`
+   * (top-left of the icon) for a note. The annotation carries an appearance stream, so
+   * `renderPage` draws it. Requires a Pro licence.
+   */
+  addMarkup(pageIndex: number, kind: MarkupKind, coords: number[], opts: MarkupOptions = {}): number {
+    const [r, g, b] = opts.color ?? (kind === 'highlight' ? [1, 0.92, 0.2] : [0.9, 0.1, 0.1]);
+    try {
+      return this.ui.annot_add(pageIndex, kind, new Float64Array(coords), r, g, b, opts.opacity ?? 1, opts.width ?? 2, opts.contents ?? '');
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /** Annotations of a page, including edits not yet saved. */
+  listMarkup(pageIndex: number): MarkupAnnotation[] {
+    try {
+      return JSON.parse(this.ui.annot_list(pageIndex)) as MarkupAnnotation[];
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /** Change colour, opacity, text, position or size of an annotation (one undo step). */
+  updateMarkup(id: number, patch: MarkupPatch): void {
+    try {
+      this.ui.annot_update(
+        id,
+        new Float64Array(patch.color ?? []),
+        patch.opacity ?? -1,
+        patch.contents,
+        new Float64Array(patch.translate ?? []),
+        new Float64Array(patch.rect ?? []),
+      );
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /** Delete an annotation (one undo step). */
+  deleteMarkup(pageIndex: number, id: number): void {
+    try {
+      this.ui.annot_delete(pageIndex, id);
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /** Form fields with their current values (pending edits included), page and radio buttons. */
+  listFormFields(): FormFieldInfo[] {
+    type Raw = {
+      id: number; name: string; full_name: string; field_type: string; value: string; checked: boolean;
+      readonly: boolean; required: boolean; multiline: boolean; max_len: number | null; page: number;
+      rect: [number, number, number, number]; options: string[]; kids: FormFieldInfo['kids'];
+    };
+    try {
+      return (JSON.parse(this.ui.form_list()) as Raw[]).map((f) => ({
+        id: f.id, name: f.name, fullName: f.full_name, fieldType: f.field_type, value: f.value, checked: f.checked,
+        readonly: f.readonly, required: f.required, rect: f.rect, options: f.options,
+        multiline: f.multiline, maxLen: f.max_len, page: f.page, kids: f.kids,
+      }));
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
+  }
+
+  /** Set a field by id as one undo step (text value, `true`/`false`, option, or radio state / `Off`). */
+  setFormValue(fieldId: number, value: string): void {
+    try {
+      this.ui.form_set(fieldId, value);
+    } catch (e) {
+      wrapWasmError(e, PdfEditError);
+    }
   }
 
   // ── Drawing ───────────────────────────────────────────────────────────────

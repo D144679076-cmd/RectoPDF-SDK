@@ -38,6 +38,9 @@ export class Panel {
   readonly text: TextPanel;
   /** Digital-signature form; shown while the Sign tool is active. */
   readonly sign: SignPanel;
+  /** Mount point of lazily loaded tool panels (annotations, forms, redaction). */
+  readonly features: HTMLElement;
+  private featurePanels = new Map<string, HTMLElement>();
 
   constructor(
     private readonly t: Translate,
@@ -47,7 +50,9 @@ export class Panel {
     this.body = h('div', { class: 'pdfe-panel-body' });
     this.text = new TextPanel(t, textCb);
     this.sign = new SignPanel(t, signCb);
-    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el, this.sign.el);
+    this.features = h('div', { class: 'pdfe-features' });
+    this.features.hidden = true;
+    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el, this.sign.el, this.features);
     this.setInfo(null);
   }
 
@@ -56,11 +61,21 @@ export class Panel {
     this.showMode(on ? 'text' : 'doc');
   }
 
-  /** Show the Document facts, the text-tool panel or the signing panel. */
-  showMode(mode: 'doc' | 'text' | 'sign'): void {
-    this.body.hidden = mode !== 'doc';
+  /** Show the Document facts, the text-tool panel, the signing panel or a lazy tool's panel (by tool id). */
+  showMode(mode: string): void {
+    const feature = this.featurePanels.has(mode);
+    this.body.hidden = mode === 'text' || mode === 'sign' || feature;
     this.text.el.hidden = mode !== 'text';
     this.sign.el.hidden = mode !== 'sign';
+    this.features.hidden = !feature;
+    for (const [id, el] of this.featurePanels) el.hidden = id !== mode;
+  }
+
+  /** Register the panel of a lazily loaded tool. */
+  mountFeature(id: string, el: HTMLElement): void {
+    el.hidden = true;
+    this.featurePanels.set(id, el);
+    this.features.append(el);
   }
 
   setInfo(info: DocInfo | null): void {

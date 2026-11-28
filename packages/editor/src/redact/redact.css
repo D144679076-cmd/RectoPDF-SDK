@@ -1,0 +1,11 @@
+.pdfe-btn-danger { border: none; background: #B91C1C; color: #fff; }
+.pdfe-btn-danger:hover:not(:disabled) { background: #991B1B; }
+.pdfe-redact-history { display: flex; gap: 6px; }
+.pdfe-redact-history .pdfe-btn { flex: 1; padding: 0 6px; }
+.pdfe-redact-item { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--_border-soft); }
+.pdfe-redact-item-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pdfe-redact-item .pdfe-btn { height: 28px; padding: 0 8px; }
+.pdfe-redact-mark { position: absolute; background: rgba(185, 28, 28, 0.28); border: 2px dashed #B91C1C; pointer-events: none; }
+.pdfe-redact-dialog { max-width: 440px; }
+.pdfe-redact-ack { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.pdfe-scroll[data-redact-on]:not([data-redact-on=""]) .pdfe-page { cursor: crosshair; }

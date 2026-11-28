@@ -158,6 +158,9 @@ Thanh công cụ được dựng từ một danh sách đăng ký. `tools` chọ
 |---|---|---|
 | `select` | `view` | Con trỏ mặc định. Cuộn, tìm kiếm, thu phóng và chuyển trang qua ảnh thu nhỏ. |
 | `text` | `text` | **Sửa chữ.** Bấm vào một dòng chữ trên trang, gõ, rồi nhấn Enter hoặc **Xong** để áp dụng (Esc hoặc **Hủy** để bỏ). |
+| `annotate` | `annotate` | **Chú thích** (`A`). Tô sáng, gạch chân, gạch ngang, ghi chú, vẽ tay, hình chữ nhật và elip (Pro). Xem [Chú thích](#chu-thich). |
+| `forms` | `forms` | **Biểu mẫu.** Điền các trường AcroForm ngay trên trang (Pro). Xem [Biểu mẫu](#bieu-mau). |
+| `redact` | `redact` | **Che giấu.** Đánh dấu vùng và xóa vĩnh viễn nội dung (Pro). Xem [Che giấu nội dung](#che-giau-noi-dung). |
 | `sign` | `sign` | **Ký.** Ký số tài liệu bằng khóa và chứng thư của bạn (Enterprise). Xem [Ký số](#ky-so). |
 
 `tools="view"` cho trình xem chỉ đọc: xem trang, ảnh thu nhỏ, tìm kiếm, thu phóng và lưu, nhưng không có công cụ Sửa chữ. Bỏ thuộc tính này để hiện mọi công cụ đã đăng ký.
@@ -179,11 +182,37 @@ Chọn trang bằng cách bấm ảnh thu nhỏ; Ctrl/Cmd+bấm để thêm/bớ
 
 Chưa có chèn trang từ PDF khác: engine gộp được cả file thành tài liệu mới nhưng chưa chèn trang vào tài liệu đang mở kèm hoàn tác.
 
+### Chú thích
+
+Công cụ **Chú thích** cần giấy phép Pro (gói Free thấy lời mời nâng cấp). Chọn công cụ con trong bảng bên phải (mỗi nút có `aria-pressed`):
+
+- **Tô sáng, Gạch chân, Gạch ngang:** bấm vào một từ hoặc kéo qua đoạn chữ trên trang. Không dùng chuột: tìm đoạn chữ (Ctrl+F, Enter) rồi bấm **Đánh dấu kết quả tìm kiếm hiện tại**. Đoạn chữ được đánh dấu lưu làm bình luận của chú thích.
+- **Ghi chú:** bấm vào chỗ đặt ghi chú (hoặc **Thêm vào giữa trang**), gõ nội dung trong bảng rồi bấm **Thêm ghi chú** (Ctrl+Enter). Nội dung ghi chú, kể cả tiếng Việt, được giữ qua lưu và mở lại.
+- **Vẽ** (tay), **Hình chữ nhật** và **Hình elip:** nhấn và kéo trên trang. Hình chữ nhật và elip cũng đặt được vào giữa trang bằng một nút.
+
+Màu (sáu ô màu hoặc màu tùy chọn) và độ mờ áp dụng cho chú thích mới; khi đang chọn một chú thích thì đổi chính nó. Với **Chọn**, bấm vào chú thích (hoặc mục của nó trong danh sách **Bình luận**), kéo để di chuyển, kéo điểm nắm để đổi kích thước hình chữ nhật/elip, dùng phím mũi tên (Shift: 10 pt) để dịch chuyển, sửa bình luận, nhấn Delete hoặc **Xóa chú thích** để xóa. **Bình luận** liệt kê mọi chú thích của tài liệu theo trang. Mọi thao tác đều hoàn tác được.
+
+Chú thích có luồng hiển thị riêng nên được vẽ trong khung xem, ảnh thu nhỏ và các trình đọc PDF khác. Tô sáng dùng chế độ trộn nhân nên chữ bên dưới vẫn đọc được. Chỉ hình chữ nhật và elip đổi kích thước được; nét vẽ, ghi chú và đánh dấu chữ chỉ di chuyển được.
+
+### Biểu mẫu
+
+Công cụ **Biểu mẫu** cần giấy phép Pro. Nó vẽ các ô nhập HTML thật lên trang cho mọi trường AcroForm: văn bản (một và nhiều dòng), ô chọn, nhóm nút chọn và danh sách thả xuống; trường chữ ký hiện là khung nét đứt mở công cụ Ký. Nhấn Tab để đi qua các trường (từng trang, từ trên xuống, từ trái sang phải). Bảng liệt kê trường theo thứ tự đó và có thể tô nổi chúng. Giá trị được ghi vào PDF khi rời trường, lưu bằng **Lưu PDF** và hoàn tác được. Trường chỉ đọc bị vô hiệu.
+
+Trình chỉnh sửa chưa chạy JavaScript của biểu mẫu (script định dạng, kiểm tra, tính toán bị bỏ qua); giá trị không phải Latin hiện được trong ô nhập nhưng hình dạng engine vẽ cho trình đọc khác dùng phông Helvetica. Biểu mẫu chỉ có XFA chưa được hỗ trợ.
+
+### Che giấu nội dung
+
+Công cụ **Che giấu** cần giấy phép Pro và gồm hai bước. Trước hết **đánh dấu** nội dung cần xóa: ở chế độ **Chọn chữ** bấm một từ hoặc kéo qua đoạn chữ (hoặc **Đánh dấu kết quả tìm kiếm hiện tại**); ở chế độ **Vẽ vùng** kéo một hình chữ nhật (hoặc **Đánh dấu một vùng ở giữa trang**). Các vùng hiện là ô đỏ và nằm trong danh sách ở bảng; có thể bỏ từng vùng, hoàn tác/làm lại (Ctrl+Z / nút trong bảng) vì lúc này PDF chưa bị đụng tới.
+
+Sau đó bấm **Áp dụng che giấu…**. Hộp thoại xác nhận giải thích rằng chữ, hình ảnh và nét vẽ dưới mọi vùng sẽ bị **xóa vĩnh viễn** và thay bằng ô đen, và yêu cầu đánh dấu "Tôi hiểu đây là thay đổi vĩnh viễn" thì nút mới dùng được (tiêu điểm bắt đầu ở Hủy; Esc để hủy). Engine viết lại các trang bị ảnh hưởng (nội dung bị xóa khỏi tệp chứ không chỉ che), chú thích nằm dưới vùng cũng bị xóa, rồi tài liệu tải lại. **Sau khi áp dụng, Hoàn tác không khôi phục được nội dung đã xóa** và lịch sử hoàn tác bắt đầu lại. Tìm kiếm không còn thấy chữ đã che.
+
+Giới hạn: nếu một dòng chữ chỉ bị phủ một phần, toàn bộ đoạn chữ chứa nó bị xóa (thà xóa thừa còn hơn để sót); thuộc tính tài liệu, dấu trang và tệp đính kèm không thay đổi; tệp có mật khẩu không che giấu được trong trình chỉnh sửa (hãy lưu bản không mật khẩu trước).
+
 ### Ký số
 
 Công cụ **Ký** cần giấy phép Enterprise (kiểm tra theo gói do engine báo; gói Pro hoặc Free thấy lời mời nâng cấp thay vì biểu mẫu). Chọn khóa riêng PKCS#8 DER và chứng thư X.509 DER bằng ô chọn file, nhập lý do và địa điểm nếu muốn, rồi vẽ một khung trên trang (chữ ký hiển thị) hoặc chọn **Ẩn**. **Ký tài liệu** ký trạng thái hiện tại (kể cả chỉnh sửa chưa lưu), thay tài liệu đang mở bằng file đã ký (lịch sử hoàn tác bắt đầu lại), và bảng Tài liệu hiện kết quả xác minh ("1 valid signature"). Nhấn **Lưu PDF** để tải về; sự kiện `signed` cũng mang các byte đó.
 
-Khóa và chứng thư không rời thiết bị: chỉ đọc từ file khi bạn nhấn Ký, đưa cho engine ngay trong trình duyệt, ghi đè bằng số 0 trong bộ nhớ rồi xoá khỏi ô chọn file (cả khi ký lỗi). Không ghi log, không tải lên. Chữ ký hiển thị có khung hiển thị ("Digitally signed", lý do, địa điểm) trong file; bộ vẽ trang của trình chỉnh sửa chưa vẽ chú thích nên khung này hiện ở trình đọc PDF khác chứ chưa hiện trong khung xem của trình chỉnh sửa. Chưa hỗ trợ PKCS#12 (`.p12`); hãy đổi sang khóa PKCS#8 DER và chứng thư DER (ví dụ bằng `openssl`). Chỉ khóa RSA, chữ ký PAdES B-B ngoại tuyến: dấu thời gian (B-T trở lên) cần `signPdfWithTransport` của SDK.
+Khóa và chứng thư không rời thiết bị: chỉ đọc từ file khi bạn nhấn Ký, đưa cho engine ngay trong trình duyệt, ghi đè bằng số 0 trong bộ nhớ rồi xoá khỏi ô chọn file (cả khi ký lỗi). Không ghi log, không tải lên. Chữ ký hiển thị có khung hiển thị ("Digitally signed", lý do, địa điểm) trong file; khung này cũng được vẽ trong khung xem trang của trình chỉnh sửa. Chưa hỗ trợ PKCS#12 (`.p12`); hãy đổi sang khóa PKCS#8 DER và chứng thư DER (ví dụ bằng `openssl`). Chỉ khóa RSA, chữ ký PAdES B-B ngoại tuyến: dấu thời gian (B-T trở lên) cần `signPdfWithTransport` của SDK.
 
 ### Tìm kiếm
 
@@ -274,10 +303,10 @@ Khoảng trống đã biết: khung xem trang được vẽ trên canvas và ch�
 `<pdf-editor>` là sản phẩm còn sớm. Đây là những gì nó chưa làm được, để bạn quyết định trước khi xây dựng dựa trên nó.
 
 - **Chỉnh sửa chỉ giới hạn ở chữ.** Công cụ chỉnh sửa duy nhất là sửa chữ tại chỗ của một dòng có sẵn. Chưa có điều khiển phông chữ, cỡ chữ, màu, căn lề, đậm hay nghiêng trên giao diện. Nút Hoàn tác và Làm lại có trên thanh công cụ, nhưng ở bản hiện tại chúng không cập nhật sau khi sửa chữ, nên vẫn bị vô hiệu dù engine đã ghi lại bước đó (`el.editor?.canUndo()` trả về `true` sau khi xác nhận). Để bỏ một chỉnh sửa chữ, nhấn Esc trước khi áp dụng.
-- **Chưa có công cụ chú thích.** Tô sáng, gạch chân, ghi chú, vẽ tay, hình và con dấu chưa có trên giao diện. Chúng có trong [SDK](/docs/api/editor) và bạn gọi được qua `el.editor`.
-- **Chưa có giao diện điền biểu mẫu, che nội dung.** Gộp, tách, thêm trang trắng và chèn trang từ PDF khác chỉ dùng được bằng mã (riêng việc gộp là bằng Rust). Xoay, xoá, đổi thứ tự và trích trang có ở thanh bên ảnh thu nhỏ (Pro), công cụ Ký có ở gói Enterprise (xem trên). Ký chỉ nhận khóa PKCS#8 DER và chứng thư DER (không có PKCS#12) và tạo chữ ký PAdES B-B ngoại tuyến. Bảng Tài liệu chỉ ghi "Signature check unavailable" khi bản engine đang tải không hỗ trợ chữ ký, ví dụ bản viewer.
+- **Công cụ chú thích ở mức cơ bản.** Có tô sáng, gạch chân, gạch ngang, ghi chú, vẽ tay, hình chữ nhật và elip; chưa có con dấu, hộp chữ tự do, liên kết và tệp đính kèm (có trong [SDK](/docs/api/editor), gọi qua `el.editor`). Chỉ ghi chú, hình khối và đánh dấu theo kết quả tìm kiếm làm được không cần chuột; vẽ tay cần con trỏ.
+- **Biểu mẫu và che giấu còn sơ khai.** Trường biểu mẫu được điền mà không chạy JavaScript của biểu mẫu, và che giấu xóa cả đoạn chữ. Gộp, tách, thêm trang trắng và chèn trang từ PDF khác chỉ dùng được bằng mã (riêng việc gộp là bằng Rust). Xoay, xoá, đổi thứ tự và trích trang có ở thanh bên ảnh thu nhỏ (Pro), công cụ Ký có ở gói Enterprise (xem trên). Ký chỉ nhận khóa PKCS#8 DER và chứng thư DER (không có PKCS#12) và tạo chữ ký PAdES B-B ngoại tuyến. Bảng Tài liệu chỉ ghi "Signature check unavailable" khi bản engine đang tải không hỗ trợ chữ ký, ví dụ bản viewer.
 - **Các trường hợp biên khi sửa chữ.** Chỉ gõ được ký tự có trong phông chữ của dòng đó; ký tự khác được báo ("These characters are not in the font") và không chèn. Dòng có phông chữ không nhúng trong PDF được sửa bằng phông thay thế đi kèm, và phông CJK không nhúng sẽ chuyển sang phông thay thế có thể không có đủ glyph. Mỗi lần chỉ sửa một dòng; chưa có thao tác nhiều dòng hay cả đoạn.
-- **JavaScript trong PDF ở mức cơ bản.** Engine có môi trường chạy JavaScript cho hành động của biểu mẫu, nhưng chưa có các hàm định dạng `AF*` của Acrobat (`AFNumber_Format`, `AFDate_FormatEx` và tương tự), nên trường số và ngày trong biểu mẫu thực tế không được định dạng. Giao diện trình chỉnh sửa không chạy script biểu mẫu.
+- **JavaScript trong PDF chưa nối vào giao diện.** Engine có môi trường chạy JavaScript cho hành động của biểu mẫu, nhưng giao diện trình chỉnh sửa không chạy script biểu mẫu, nên không có định dạng, kiểm tra hay tính toán khi điền biểu mẫu.
 - **Chưa có lớp chữ chọn được** trong khung xem trang (xem Khả năng truy cập).
 - **Tìm kiếm** chỉ là văn bản thuần (xem [Tìm kiếm](#tim-kiem)).
 - **An toàn khi chưa lưu** do bạn lo: component không cảnh báo trước khi trang đóng. Hãy lắng nghe `change` và dùng `beforeunload` nếu cần.

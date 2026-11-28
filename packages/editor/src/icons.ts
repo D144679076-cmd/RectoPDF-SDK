@@ -18,6 +18,9 @@ const PATHS = {
   arrowUp: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   arrowDown: '<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',
   extract: '<path d="M6 3h8l4 4v6"/><path d="M14 3v4h4"/><path d="M6 3v18h6"/><path d="M14 18h7"/><path d="M18 15l3 3-3 3"/>',
+  annotate: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  forms: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/>',
+  redact: '<rect x="3" y="9" width="18" height="6" fill="currentColor"/><path d="M6 5h12M6 19h12"/>',
   sign: '<path d="M4 20h16"/><path d="M5 16c3 0 3-8 6-8s0 8 3 8 2-4 5-4"/>',
 } as const;
 

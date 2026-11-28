@@ -1,0 +1,9 @@
+.pdfe-fm-toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.pdfe-fm-layer { position: absolute; inset: 0; pointer-events: none; }
+.pdfe-fm { position: absolute; pointer-events: auto; margin: 0; padding: 0 3px; font-family: Helvetica, Arial, sans-serif; color: #111; border: 1px solid transparent; background: transparent; border-radius: 2px; }
+.pdfe-fm-layer[data-highlight] .pdfe-fm { background: rgba(120, 160, 255, 0.22); border-color: rgba(47, 79, 214, 0.5); }
+.pdfe-fm:focus-visible { outline: 2px solid var(--_accent); outline-offset: 1px; background: rgba(255, 255, 255, 0.9); }
+.pdfe-fm[disabled] { cursor: not-allowed; opacity: 0.7; }
+textarea.pdfe-fm { resize: none; padding-top: 2px; }
+.pdfe-fm-check { padding: 0; accent-color: var(--_accent); }
+.pdfe-fm-sig { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; line-height: 1.2; border: 1px dashed var(--_accent); background: rgba(47, 79, 214, 0.08); color: var(--_accent); cursor: pointer; overflow: hidden; }

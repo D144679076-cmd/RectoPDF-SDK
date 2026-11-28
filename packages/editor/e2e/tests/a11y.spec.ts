@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { EditorPage } from '../helpers/editor';
+import { ToolsPage } from '../helpers/annot';
 import { fixture } from '../helpers/fixtures';
 
 async function serious(page: import('@playwright/test').Page) {
@@ -53,6 +54,63 @@ test.describe('accessibility', () => {
     await expect(ed.pageIndicator).toHaveText('Trang 1 / 3');
     await page.locator('[data-tool="text"]').click();
     await expect(page.getByRole('group', { name: 'Định dạng chữ' })).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('no serious or critical axe violations in the Annotate panel, with a note selected, and in Vietnamese', async ({ page }) => {
+    const ed = new ToolsPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await ed.useTool(ed.annotTool, 'annot-panel');
+    expect(await serious(page)).toEqual([]);
+    await ed.annotSubTool('note');
+    await page.getByTestId('annot-centre').click();
+    await page.getByTestId('annot-note-text').fill('a note');
+    expect(await serious(page)).toEqual([]);
+    await page.getByTestId('annot-note-add').click();
+    await expect(page.getByTestId('annot-selected')).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+
+    await ed.goto({ lang: 'vi' });
+    await ed.openFile(fixture('multipage.pdf'));
+    await expect(ed.pageIndicator).toHaveText('Trang 1 / 3');
+    await ed.useTool(ed.annotTool, 'annot-panel');
+    await expect(page.getByRole('group', { name: 'Công cụ chú thích' })).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('no serious or critical axe violations in the Redact panel and its confirmation dialog', async ({ page }) => {
+    const ed = new ToolsPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await ed.useTool(ed.redactTool, 'redact-panel');
+    expect(await serious(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Draw area' }).click();
+    await page.getByTestId('redact-centre').click();
+    await expect(page.getByTestId('redact-item')).toHaveCount(1);
+    expect(await serious(page)).toEqual([]);
+    await page.getByTestId('redact-apply').click();
+    await expect(page.getByTestId('redact-dialog')).toBeVisible();
+    await expect(page.getByTestId('redact-cancel')).toBeFocused();
+    // Focus stays trapped in the dialog: Tab cycles among its controls only.
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('redact-ack')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByTestId('redact-cancel')).toBeFocused();
+    expect(await serious(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('redact-dialog')).toBeHidden();
+  });
+
+  test('no serious or critical axe violations in the Forms panel with widgets on the page', async ({ page }) => {
+    const ed = new ToolsPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('form.pdf'));
+    await ed.expectOpen(1);
+    await ed.useTool(ed.formsTool, 'forms-panel');
+    await expect(page.getByTestId('form-widget')).toHaveCount(2);
     expect(await serious(page)).toEqual([]);
   });
 

@@ -7,7 +7,7 @@ import { resolve } from 'path';
  * workspace sources). Only the wasm-bindgen glue stays external and is loaded from the same
  * folder as `./rectopdf.js`; the page passes `wasm-url` for the `.wasm` binary.
  *
- *   npm run build:webapp   ->  dist-webapp/pdf-editor.js (+ assets/render-worker-*.js)
+ *   npm run build:webapp   ->  dist-webapp/pdf-editor.js (+ assets/*.js: render worker and lazily loaded tool modules)
  */
 const root = resolve(__dirname, '..', '..');
 
@@ -38,7 +38,9 @@ export default defineConfig({
     lib: { entry: resolve(__dirname, 'src/index.ts'), formats: ['es'], fileName: () => 'pdf-editor.js' },
     rollupOptions: {
       external: ['@rectopdf/sdk/wasm'],
-      output: { paths: { '@rectopdf/sdk/wasm': './rectopdf.js' } },
+      // The tool modules (annotations, forms, redaction) are separate chunks next to the render worker,
+      // so hosts copy one folder: `assets/`. They are fetched the first time a tool is used.
+      output: { paths: { '@rectopdf/sdk/wasm': './rectopdf.js' }, chunkFileNames: 'assets/[name]-[hash].js' },
     },
   },
 });

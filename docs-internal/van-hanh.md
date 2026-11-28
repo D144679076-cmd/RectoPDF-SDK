@@ -231,10 +231,10 @@ Luôn dựng từ **worktree sạch** (không lẫn WIP của ai), bản **relea
 
 1. Worktree: `git worktree add --detach ~/.cache/recto-rel HEAD`, rồi `git -C pdf-editor-rust-core worktree add --detach ~/.cache/recto-rel/pdf-editor-rust-core <commit engine>`.
 2. Trong `~/.cache/recto-rel/pdf-editor-rust-core`, với `CARGO_TARGET_DIR=~/.cache/recto-rel-target`: `make wasm-viewer` và `make wasm-sdk-no-js`, sau đó `node scripts/check-license-artifact.mjs pkg/rectopdf_bg.wasm --release` (phải pass: không có khóa test, có khóa release).
-3. Editor tự chứa: `cd ~/.cache/recto-rel/packages/editor`, link `node_modules` từ checkout chính, rồi `npm run build:webapp` → `dist-webapp/pdf-editor.js` + `dist-webapp/assets/render-worker-*.js`.
+3. Editor tự chứa: `cd ~/.cache/recto-rel/packages/editor`, link `node_modules` từ checkout chính, rồi `npm run build:webapp` → `dist-webapp/pdf-editor.js` + `dist-webapp/assets/*.js` (render worker và các module công cụ tải lười: chú thích, biểu mẫu, che giấu).
 4. Chép, không sửa nội dung:
    - `packages/viewer/pkg/rectopdf_viewer.js`, `rectopdf_viewer_bg.wasm` → `docs/public/demo/`
-   - `pdf-editor-rust-core/pkg/rectopdf.js`, `rectopdf_bg.wasm` và `dist-webapp/pdf-editor.js` → `docs/public/editor/`; `dist-webapp/assets/render-worker-*.js` → `docs/public/editor/assets/` (xóa chunk cũ; chunk phải nằm ở `assets/` cạnh `pdf-editor.js`).
+   - `pdf-editor-rust-core/pkg/rectopdf.js`, `rectopdf_bg.wasm` và `dist-webapp/pdf-editor.js` → `docs/public/editor/`; toàn bộ `dist-webapp/assets/*.js` → `docs/public/editor/assets/` (xóa chunk cũ; chunk phải nằm ở `assets/` cạnh `pdf-editor.js`; thiếu chunk công cụ thì Annotate/Forms/Redact không mở được).
 5. Cập nhật commit nguồn và số đo (raw/brotli) trong `docs/public/demo/README.md`; nếu dung lượng đổi, cập nhật `docs/docs/guide/wasm-bundle-size.md` (R20, chỉ số đo thật).
 6. Chạy e2e của site (lệnh ở `HANDOFF-product-site.md`, mục "Build and test"), rồi commit.
 

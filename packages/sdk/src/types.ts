@@ -32,6 +32,55 @@ export interface Annotation {
   contents?: string;
 }
 
+/** Kinds of annotation the editor can create. */
+export type MarkupKind = 'highlight' | 'underline' | 'strikeout' | 'square' | 'circle' | 'ink' | 'note';
+
+/** An annotation as listed by `PdfEditor.listMarkup` (pending edits included). */
+export interface MarkupAnnotation {
+  /** Object number; stable until the annotation is deleted. */
+  id: number;
+  /** PDF subtype: `Highlight`, `Underline`, `StrikeOut`, `Square`, `Circle`, `Ink`, `Text`, … */
+  subtype: string;
+  rect: [number, number, number, number];
+  color: [number, number, number];
+  opacity: number;
+  contents: string;
+  /** Stroke width of ink and shapes. */
+  width: number;
+}
+
+/** Options of `PdfEditor.addMarkup`. */
+export interface MarkupOptions {
+  color?: [number, number, number];
+  /** 0..1 (default 1). */
+  opacity?: number;
+  /** Stroke width for ink, square and circle. */
+  width?: number;
+  /** Text of a note. */
+  contents?: string;
+}
+
+/** Changes accepted by `PdfEditor.updateMarkup`; omitted properties stay as they are. */
+export interface MarkupPatch {
+  color?: [number, number, number];
+  opacity?: number;
+  contents?: string;
+  /** Move by `[dx, dy]` in PDF points. */
+  translate?: [number, number];
+  /** New bounds (square and circle only). */
+  rect?: [number, number, number, number];
+}
+
+/** A form field as listed by `PdfEditor.listFormFields` (pending edits included). */
+export interface FormFieldInfo extends FormField {
+  multiline: boolean;
+  maxLen: number | null;
+  /** 0-based page of the widget. */
+  page: number;
+  /** Radio groups: one entry per button; `state` is the value to pass to `setFormValue`. */
+  kids: Array<{ id: number; rect: [number, number, number, number]; state: string }>;
+}
+
 /** MediaBox (PDF user space) and `/Rotate` of a page. */
 export interface PageGeometry {
   /** `[x1, y1, x2, y2]` MediaBox in user space. */

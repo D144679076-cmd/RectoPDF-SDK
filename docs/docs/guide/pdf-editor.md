@@ -154,6 +154,9 @@ The toolbar is built from a registry. `tools` selects groups or individual tool 
 |---|---|---|
 | `select` | `view` | Default pointer. Scroll, search, zoom and navigate thumbnails. |
 | `text` | `text` | **Edit text.** Click a line of text on the page, type, then press Enter or **Done** to apply (Esc or **Cancel** to discard). |
+| `annotate` | `annotate` | **Annotate** (`A`). Highlight, underline, strike out, notes, freehand drawing, rectangles and ellipses (Pro). See [Annotations](#annotations). |
+| `forms` | `forms` | **Forms.** Fill in AcroForm fields on the page (Pro). See [Forms](#forms). |
+| `redact` | `redact` | **Redact.** Mark areas and permanently remove their content (Pro). See [Redaction](#redaction). |
 | `sign` | `sign` | **Sign.** Digitally sign the document with your own key and certificate (Enterprise). See [Signing](#signing). |
 
 `tools="view"` gives a read-only viewer: the page view, thumbnails, search, zoom and save, without the Edit text tool. Omit the attribute to show every registered tool.
@@ -195,11 +198,37 @@ Select pages by clicking a thumbnail; Ctrl/Cmd+click toggles a page and Shift+cl
 
 Inserting pages from another PDF is not available yet: the engine can merge whole files into a new document but cannot insert pages into an open one with undo.
 
+### Annotations
+
+The **Annotate** tool needs a Pro licence (Free sees an upsell). Pick a sub-tool in the panel (each button exposes `aria-pressed`):
+
+- **Highlight, Underline, Strike out:** click a word or drag across text on the page. Without a pointer, search for the text (Ctrl+F, Enter) and press **Mark current search match**. The marked text is stored as the annotation's comment.
+- **Note:** click where the note goes (or press **Add at centre of page**), type the text in the panel and press **Add note** (Ctrl+Enter). Notes keep their text, Vietnamese included, through save and reopen.
+- **Draw** (freehand), **Rectangle** and **Ellipse:** press and drag on the page. Rectangles and ellipses can also be placed at the centre of the page with a button.
+
+Colour (six swatches or any colour) and opacity apply to new annotations; with an annotation selected they change it. With **Select**, click an annotation (or its entry in the **Comments** list) to select it, drag to move it, drag a handle to resize a rectangle or ellipse, use the arrow keys (Shift for 10 pt) to move it, edit its comment, and press Delete or **Delete annotation** to remove it. **Comments** lists every annotation of the document by page. All of this is undoable.
+
+Annotations carry an appearance stream, so they are drawn by the editor's page renderer, show in thumbnails and in other PDF readers. Highlights use a multiply blend, so the text under them stays readable. Only rectangles and ellipses can be resized; ink, notes and text markup can only be moved.
+
+### Forms
+
+The **Forms** tool needs a Pro licence. It draws real HTML inputs over the page for every AcroForm field: text (single and multi-line), check boxes, radio groups and drop-down / list boxes; signature fields appear as a dashed placeholder that opens the Sign tool. Press Tab to move through the fields (page by page, top to bottom, left to right). The panel lists the fields in that order and can highlight them. Values are written to the PDF when you leave a field, are saved with **Save PDF**, and are undoable. Read-only fields are disabled.
+
+The editor does not run the form's JavaScript yet (formatting, validation and calculation scripts are ignored), and non-Latin text values are shown in the input but the appearance drawn by the engine for other readers uses a Helvetica font. Pre-filled values of XFA-only forms are not supported.
+
+### Redaction
+
+The **Redact** tool needs a Pro licence and works in two steps. First **mark** what to remove: in **Select text** mode click a word or drag across text (or use **Mark current search match**); in **Draw area** mode drag a rectangle (or press **Mark an area at centre of page**). Marks are shown as red boxes and listed in the panel; you can remove marks, and undo/redo them (Ctrl+Z / the panel buttons) because nothing has touched the PDF yet.
+
+Then press **Apply redactions…**. A confirmation dialog explains that the text, images and drawings under every mark are **permanently deleted** and replaced by black boxes, and asks you to tick "I understand this is permanent" before the button works (focus starts on Cancel; Esc cancels). The engine rewrites the affected pages (the content is removed from the file, not just covered), annotations under a mark are deleted too, and the document reloads. **After applying, Undo cannot restore the removed content** and the undo history starts over. Search no longer finds the redacted text.
+
+Limits: if a line of text is only partly covered, the whole text run it belongs to is removed (over-redaction rather than leaving text behind); document properties, bookmarks and attachments are not changed; password-protected files cannot be redacted in the editor (save an unprotected copy first).
+
 ### Signing
 
 The **Sign** tool needs an Enterprise licence (checked against what the engine reports; Pro or Free tiers see an upsell instead of the form). Choose a PKCS#8 DER private key and a DER X.509 certificate with the file pickers, optionally enter a reason and location, and either draw a rectangle on a page (visible signature) or pick **Invisible**. **Sign document** signs the current state, including unsaved edits, replaces the open document with the signed file (undo history starts over), and the Document panel then shows the verification result ("1 valid signature"). Press **Save PDF** to download it; the `signed` event also carries the bytes.
 
-Your key and certificate never leave the device: they are read from the files only when you press Sign, passed to the engine in the browser, zeroed in memory afterwards and removed from the file pickers (also when signing fails). Nothing is logged or uploaded. A visible signature carries an appearance box ("Digitally signed", reason, location) in the file; the editor's page renderer does not draw annotations yet, so the box shows in other PDF readers but not in the editor view. PKCS#12 (`.p12`) files are not supported yet; convert them to a PKCS#8 DER key and a DER certificate (for example with `openssl`). Only RSA keys, offline PAdES B-B signing: timestamps (B-T and above) need the SDK's `signPdfWithTransport`.
+Your key and certificate never leave the device: they are read from the files only when you press Sign, passed to the engine in the browser, zeroed in memory afterwards and removed from the file pickers (also when signing fails). Nothing is logged or uploaded. A visible signature carries an appearance box ("Digitally signed", reason, location) in the file, which the editor's page view draws. PKCS#12 (`.p12`) files are not supported yet; convert them to a PKCS#8 DER key and a DER certificate (for example with `openssl`). Only RSA keys, offline PAdES B-B signing: timestamps (B-T and above) need the SDK's `signPdfWithTransport`.
 
 ### Search
 
@@ -283,7 +312,8 @@ What is implemented today, so you can judge it against your own requirements:
 - The page tools are a labelled `role="toolbar"`; thumbnails expose `aria-pressed` for selection, can be reordered from the keyboard, and results are announced through a polite live region. The delete confirmation is a modal `role="alertdialog"` that starts on Cancel, traps Tab, closes on Esc and returns focus to the button that opened it.
 - The password dialog is a modal `role="dialog"` with a labelled field and an inline `role="alert"` error. Errors and the license banner use `role="alert"`.
 - The blinking text caret stops when the user prefers reduced motion.
-- The package's own end-to-end tests run an automated accessibility scan (axe-core) in Chromium, Firefox and WebKit for the idle and text-editing states.
+- The Annotate, Redact and Forms panels use labelled groups with `aria-pressed` buttons, a polite live region for status, and keyboard alternatives to pointer drawing (add a note or shape at the centre of the page, mark the current search match). The redaction confirmation is a modal `role="alertdialog"` with a trapped Tab order that starts on Cancel. Form fields are real inputs with labels, and annotation boxes on the page are focusable and move with the arrow keys.
+- The package's own end-to-end tests run an automated accessibility scan (axe-core) in Chromium, Firefox and WebKit for the idle, text-editing, annotation, redaction and form states.
 
 Known gap: the page view is drawn on canvas without a selectable text layer, so a screen reader reads "Page N" and not the page text. If your users depend on reading the PDF with assistive technology, provide the extracted text or a tagged-PDF workflow alongside the editor.
 
@@ -292,10 +322,10 @@ Known gap: the page view is drawn on canvas without a selectable text layer, so 
 `<pdf-editor>` is an early product. This is what it does not do yet, so you can decide before you build on it.
 
 - **Editing is limited to text.** The only editing tool is in-place text editing of an existing line, with the format panel described above. Bold and italic of the original font are drawn synthetically (an outline stroke and a slant), so bold looks heavy at small sizes, and after saving and re-opening the file the Bold button does not show the state again (the look is kept). There is no undo inside an open line (Esc discards it). The live preview cannot draw glyphs the line's font lacks (for example Vietnamese letters in a WinAnsi Helvetica line): the committed result does contain them.
-- **No annotation tools.** Highlight, underline, notes, ink, shapes and stamps are not in the UI. They exist in the [SDK](../api/editor) and you can call them through `el.editor`.
-- **No form filling UI, no redaction UI.** Merging, splitting, adding blank pages and inserting pages from another PDF are available in code only (or, for merging, in Rust). Rotate, delete, reorder and extract are in the thumbnail sidebar (Pro) and the Sign tool is available on Enterprise (see above). Signing takes a PKCS#8 DER key and a DER certificate only (no PKCS#12) and produces offline PAdES B-B signatures. The Document panel says "Signature check unavailable" only when the loaded engine build lacks signature support, such as the viewer build.
+- **Annotation tools are basic.** Highlight, underline, strike out, notes, ink, rectangles and ellipses are in the UI; stamps, free-text boxes, links and file attachments are not (they exist in the [SDK](../api/editor), reachable through `el.editor`). Annotations cannot be created by keyboard alone except notes, shapes and search-match markup; freehand drawing needs a pointer.
+- **Forms and redaction are early.** Form fields are filled without running the form's JavaScript, and redaction removes whole text runs. Merging, splitting, adding blank pages and inserting pages from another PDF are available in code only (or, for merging, in Rust). Rotate, delete, reorder and extract are in the thumbnail sidebar (Pro) and the Sign tool is available on Enterprise (see above). Signing takes a PKCS#8 DER key and a DER certificate only (no PKCS#12) and produces offline PAdES B-B signatures. The Document panel says "Signature check unavailable" only when the loaded engine build lacks signature support, such as the viewer build.
 - **Text editing edge cases.** Only characters that exist in the line's font can be typed; others are reported ("These characters are not in the font") and not inserted. A line whose font is not embedded in the PDF is edited with a bundled substitute font, and non-embedded CJK fonts fall back to a substitute that may not contain every glyph. One edit session works on one line at a time; there are no multi-line or paragraph operations.
-- **PDF JavaScript is basic.** The engine has a JavaScript runtime for form actions, but it does not implement the Acrobat `AF*` formatting functions (`AFNumber_Format`, `AFDate_FormatEx` and similar), so number and date fields in real-world forms are not formatted. The editor UI does not run form scripts.
+- **PDF JavaScript is not wired into the UI.** The engine has a JavaScript runtime for form actions, but the editor UI does not run form scripts, so formatting, validation and calculation do not happen while you fill a form.
 - **No selectable text layer** in the page view (see Accessibility).
 - **Search** is plain text only (see [Search](#search)).
 - **Unsaved-change safety** is up to you: the component does not warn before the page unloads. Listen to `change` and use `beforeunload` if you need it.

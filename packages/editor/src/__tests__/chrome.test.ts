@@ -40,8 +40,8 @@ describe('dom + icons', () => {
 });
 
 describe('tool registry', () => {
-  it('ships the select and text tools', () => {
-    expect(registeredTools().map((x) => x.id)).toEqual(['select', 'text', 'sign']);
+  it('ships the built-in tools', () => {
+    expect(registeredTools().map((x) => x.id).slice(0, 6)).toEqual(['select', 'text', 'annotate', 'forms', 'redact', 'sign']);
   });
   it('parses the tools attribute', () => {
     expect(parseToolGroups(null)).toBeNull();
@@ -49,7 +49,7 @@ describe('tool registry', () => {
     expect([...parseToolGroups('View, text ,')!]).toEqual(['view', 'text']);
   });
   it('filters by group or id and supports registering new tools', () => {
-    expect(enabledTools(null).map((x) => x.id)).toEqual(['select', 'text', 'sign']);
+    expect(enabledTools(null).map((x) => x.id).slice(0, 6)).toEqual(['select', 'text', 'annotate', 'forms', 'redact', 'sign']);
     expect(enabledTools(new Set(['text'])).map((x) => x.id)).toEqual(['text']);
     expect(enabledTools(new Set(['nothing']))).toEqual([]);
     expect(enabledTools(new Set(['select']))).toHaveLength(1);

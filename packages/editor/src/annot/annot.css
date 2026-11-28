@@ -1,0 +1,41 @@
+.pdfe-annot { display: flex; flex-direction: column; gap: 12px; }
+.pdfe-annot[hidden] { display: none; }
+.pdfe-annot h3, .pdfe-annot h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.pdfe-an-body { display: flex; flex-direction: column; gap: 12px; }
+.pdfe-an-body[hidden] { display: none; }
+.pdfe-an-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pdfe-an-tools .pdfe-btn { padding: 0 8px; }
+.pdfe-an-tools .pdfe-btn[aria-pressed="true"] { background: var(--_accent); border-color: var(--_accent); color: #fff; }
+.pdfe-an-opts { display: flex; flex-direction: column; gap: 10px; }
+.pdfe-an-swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pdfe-an-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--_surface); box-shadow: 0 0 0 1px var(--_field-border); cursor: pointer; padding: 0; }
+.pdfe-an-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--_accent); }
+.pdfe-an-custom { width: 30px; height: 28px; padding: 0; border: 1px solid var(--_field-border); border-radius: 6px; background: none; }
+.pdfe-an-range { display: flex; gap: 8px; align-items: center; }
+.pdfe-an-range input { flex: 1; }
+.pdfe-an-quick { display: flex; flex-direction: column; gap: 6px; }
+.pdfe-an-quick [hidden], .pdfe-an-opts [hidden] { display: none; }
+.pdfe-annot textarea { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--_field-border); border-radius: 6px; background: var(--_surface); color: var(--_text); resize: vertical; }
+.pdfe-an-note, .pdfe-an-sel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--_border); border-radius: var(--_radius); }
+.pdfe-an-note[hidden], .pdfe-an-sel[hidden] { display: none; }
+.pdfe-an-comments { display: flex; flex-direction: column; gap: 6px; }
+.pdfe-an-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pdfe-an-item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--_border-soft); border-radius: 6px; background: var(--_surface); color: var(--_text); cursor: pointer; font: inherit; font-size: 12px; }
+.pdfe-an-item[aria-pressed="true"] { border-color: var(--_accent); background: var(--_chip); }
+.pdfe-an-item-head { font-weight: 600; }
+.pdfe-an-item-text { color: var(--_muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-wrap; }
+.pdfe-an-layer { position: absolute; inset: 0; pointer-events: none; }
+.pdfe-an { position: absolute; border-radius: 2px; pointer-events: none; }
+.pdfe-an-layer[data-interactive="on"] .pdfe-an { pointer-events: auto; cursor: pointer; }
+.pdfe-an-layer[data-interactive="on"] .pdfe-an:hover { outline: 1px dashed var(--_accent); }
+.pdfe-an.is-selected { outline: 2px solid var(--_accent); }
+.pdfe-an:focus-visible { outline: 2px solid var(--_accent); outline-offset: 1px; }
+.pdfe-an-handle { position: absolute; width: 10px; height: 10px; background: var(--_surface); border: 2px solid var(--_accent); border-radius: 2px; margin: -5px 0 0 -5px; }
+.pdfe-an-handle.is-nw { left: 0; top: 0; cursor: nwse-resize; } .pdfe-an-handle.is-n { left: 50%; top: 0; cursor: ns-resize; }
+.pdfe-an-handle.is-ne { left: 100%; top: 0; cursor: nesw-resize; } .pdfe-an-handle.is-e { left: 100%; top: 50%; cursor: ew-resize; }
+.pdfe-an-handle.is-se { left: 100%; top: 100%; cursor: nwse-resize; } .pdfe-an-handle.is-s { left: 50%; top: 100%; cursor: ns-resize; }
+.pdfe-an-handle.is-sw { left: 0; top: 100%; cursor: nesw-resize; } .pdfe-an-handle.is-w { left: 0; top: 50%; cursor: ew-resize; }
+.pdfe-an-preview { position: absolute; background: rgba(47, 79, 214, 0.25); border: 1px solid var(--_accent); pointer-events: none; }
+.pdfe-an-stroke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.pdfe-an-stroke polyline { fill: none; stroke: var(--_accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pdfe-scroll[data-annot-mode]:not([data-annot-mode=""]):not([data-annot-mode="select"]) .pdfe-page { cursor: crosshair; }

@@ -1,16 +1,16 @@
-import css from './styles.css?inline';
+import { EditorBase } from './element-base';
 import { h } from './dom';
 import { createTranslator } from './i18n';
-import type { Strings, Translate } from './i18n';
-import { clampZoom, fitWidthScale, parseZoomAttr, stepZoom } from './geometry';
+import { KeyRouter } from './keys';
+import { OpenFlow } from './open-flow';
+import { FeatureManager } from './features';
+import type { FeatureHost } from './features';
+import { createFeatureHost } from './feature-host';
 import { SearchController } from './search';
 import { SearchFlow } from './search-flow';
-import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, licenseTier, openSession, renderableFonts, tryActivateLicense } from './session';
+import { licenseTier, renderableFonts } from './session';
 import type { DocSession } from './session';
 import { buildShell } from './view/shell';
-import { promptPassword } from './password-flow';
-import type { PasswordPrompt } from './password-flow';
-import { Store } from './state';
 import { TextTool } from './text/tool';
 import type { EditorState, StateKey } from './state';
 import { enabledTools, parseToolGroups } from './tools';
@@ -21,14 +21,10 @@ import { renderStage } from './view/states';
 import type { Stage } from './view/states';
 import type { Thumbnails } from './view/thumbnails';
 import type { Toolbar } from './view/toolbar';
-import type { Viewport } from './view/viewport';
-import type { PdfEditorErrorCode, PdfEditorErrorDetail } from './errors';
-import { renderLicenseNotice } from './license-notice';
-import { shortcutFor } from './shortcuts';
+import type { PdfEditorErrorCode } from './errors';
 import { DelayedBusy } from './loader';
 import { EditGate } from './gate';
-import type { BeforeEditHook, EditBlockedDetail } from './gate';
-import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
+import { downloadBytes, readFileBytes } from './io';
 import { PagesController } from './pages/controller';
 import { SignController } from './sign/controller';
 import { RectDraw } from './sign/rect-draw';
@@ -41,15 +37,10 @@ import type { PageTools } from './view/page-tools';
  * Property: `beforeEdit` (host hook awaited before the first edit of each opened document).
  * Events (CustomEvent): `ready`, `change`, `save`, `error`, `pagechange`, `edit-blocked`.
  */
-export class PdfEditorElement extends HTMLElement {
+export class PdfEditorElement extends EditorBase {
   static observedAttributes = ['src', 'tools', 'lang', 'theme', 'zoom', 'license-key', 'wasm-url'];
-  private static active: PdfEditorElement | null = null;
-
-  private store = new Store();
-  private t: Translate = createTranslator('en');
-  private overrides: Strings = {};
+  
   private built = false;
-  private session: DocSession | null = null;
   private queue: RenderQueue | null = null;
   private search = new SearchController();
   private searchFlow = new SearchFlow({
@@ -61,14 +52,38 @@ export class PdfEditorElement extends HTMLElement {
   });
   private loadId = 0;
   private stage: Stage = { kind: 'empty' };
-  private dialog: PasswordPrompt | null = null;
   private gate: EditGate | null = null;
   private busy!: DelayedBusy;
   private commitPage = -1;
-  private licenseApplied: string | null = null;
-  private licenseFailure: string | null = null;
   private unsub: (() => void) | null = null;
   private ro: ResizeObserver | null = null;
+  private features!: FeatureManager;
+  private keys = new KeyRouter(this, {
+    hasDoc: () => !!this.session,
+    tools: () => enabledTools(parseToolGroups(this.getAttribute('tools'))),
+    setTool: (id) => this.setTool(id),
+    save: () => void this.saveAndDownload(),
+    find: () => this.toolbar.focusSearch(),
+    undo: () => this.undo(),
+    redo: () => this.redo(),
+  });
+  private opener = new OpenFlow({
+    t: () => this.t,
+    attr: (n) => this.getAttribute(n),
+    busy: () => this.busy,
+    store: this.store,
+    root: () => this.root,
+    loadId: () => this.loadId,
+    hasSession: () => !!this.session,
+    setStage: (st) => this.setStage(st),
+    fail: (e, c) => this.fail(e, c),
+    emitError: (e, c, k) => this.emitError(e, c, k),
+    install: (se, n) => this.install(se, n),
+    onLicense: (f) => {
+      this.licenseFailure = f;
+      this.renderLicenseNotice();
+    },
+  });
 
   private root!: HTMLElement;
   private toolbar!: Toolbar;
@@ -77,57 +92,16 @@ export class PdfEditorElement extends HTMLElement {
   private pages!: PagesController;
   private signer!: SignController;
   private draw!: RectDraw;
-  private announcer!: HTMLElement;
   /** Page operations ran in this session, so undo/redo must rebuild the page views. */
   private pagesTouched = false;
   private pagesAllowed = false;
-  private viewport!: Viewport;
   private panel!: Panel;
   private text!: TextTool;
   private footer!: Footer;
   private stageEl!: HTMLElement;
-  private licenseNotice!: HTMLElement;
   private fileInput!: HTMLInputElement;
 
-  constructor() {
-    super();
-    const sr = this.attachShadow({ mode: 'open' });
-    if (typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype && 'adoptedStyleSheets' in sr) {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(css);
-      sr.adoptedStyleSheets = [sheet];
-    } else {
-      sr.append(h('style', { text: css }));
-    }
-  }
-
   // ── Public API ──────────────────────────────────────────────────────────
-
-  /** The underlying `@rectopdf/sdk` editor for advanced operations (null before a document is open). */
-  get editor() {
-    return this.session?.editor ?? null;
-  }
-
-  /** Override UI strings; missing keys fall back to the selected language, then English. */
-  get strings(): Strings {
-    return { ...this.overrides };
-  }
-  set strings(value: Strings) {
-    this.overrides = { ...value };
-    this.refreshLanguage();
-  }
-
-  /**
-   * Host hook awaited once per opened document, before the first edit (opening a text block).
-   * Resolve `true` to allow, `false` (or throw) to keep the document read-only; the editor then
-   * emits `edit-blocked`. Set to `null` to disable. The editor contains no quota logic itself.
-   */
-  beforeEdit: BeforeEditHook | null = null;
-
-  /** Snapshot of the UI state (read-only). */
-  get state(): Readonly<EditorState> {
-    return this.store.state;
-  }
 
   /**
    * Open a PDF from a URL, `ArrayBuffer` or `Uint8Array`.
@@ -141,28 +115,10 @@ export class PdfEditorElement extends HTMLElement {
     this.store.set({ loading: true });
     this.busy.begin('open', this.t('loaderOpening'));
     try {
-      await this.loadInner(source, password, fileName, id);
+      await this.opener.run(source, password, fileName, id);
     } finally {
       this.busy.end('open');
     }
-  }
-
-  private async loadInner(source: string | ArrayBuffer | Uint8Array, password: string | undefined, fileName: string | undefined, id: number): Promise<void> {
-    let bytes: Uint8Array;
-    let name = fileName ?? '';
-    try {
-      if (typeof source === 'string') {
-        bytes = await fetchBytes(source);
-        name = name || fileNameFromUrl(source);
-      } else {
-        bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
-      }
-    } catch (e) {
-      if (id === this.loadId) this.fail(e, 'fetch');
-      throw e;
-    }
-    if (id !== this.loadId) return;
-    await this.openBytes(bytes, name, password, id);
   }
 
   /** Serialise the document, emit `save` with the bytes and mark it clean. */
@@ -174,6 +130,7 @@ export class PdfEditorElement extends HTMLElement {
     try {
       await new Promise<void>((r) => setTimeout(r, 0)); // let the indicator paint before the synchronous serialisation
       this.text.flush();
+      this.features.flush();
       bytes = session.save();
     } catch (e) {
       this.emitError(e, 'save');
@@ -202,45 +159,17 @@ export class PdfEditorElement extends HTMLElement {
     this.step('redo');
   }
 
-  /** Scroll to a page (1-based). */
-  goToPage(page: number): void {
-    if (!this.session) return;
-    this.viewport.scrollToPage(Math.max(1, Math.min(page, this.session.pageCount)) - 1);
-  }
-
-  /** Set the zoom (`1` = 100%). */
-  setZoom(scale: number): void {
-    this.applyZoom(clampZoom(scale), false);
-  }
-  zoomIn(): void {
-    this.applyZoom(stepZoom(this.store.state.zoom, 1), false);
-  }
-  zoomOut(): void {
-    this.applyZoom(stepZoom(this.store.state.zoom, -1), false);
-  }
-  /** Zoom so the widest page fills the viewport width. */
-  fitWidth(): void {
-    if (!this.session) return;
-    this.applyZoom(this.fitScale(), true);
-  }
-
-  /** Mark the document as having unsaved changes (used by editing tools). */
-  markDirty(): void {
-    this.store.set({ dirty: true });
-    this.syncUndo();
-  }
-
   // ── Custom element lifecycle ────────────────────────────────────────────
 
   connectedCallback(): void {
     this.ensureBuilt();
-    document.addEventListener('keydown', this.onDocKey);
+    document.addEventListener('keydown', this.keys.onDocKey);
     const src = this.getAttribute('src');
     if (src && !this.session) void this.load(src).catch(() => undefined);
   }
 
   disconnectedCallback(): void {
-    document.removeEventListener('keydown', this.onDocKey);
+    document.removeEventListener('keydown', this.keys.onDocKey);
     queueMicrotask(() => {
       if (!this.isConnected) this.teardown();
     });
@@ -259,7 +188,7 @@ export class PdfEditorElement extends HTMLElement {
         this.refreshLanguage();
         break;
       case 'zoom':
-        if (this.session) this.applyInitialZoom();
+        if (this.session) this.zoom.applyInitial();
         break;
       default:
         break;
@@ -300,6 +229,7 @@ export class PdfEditorElement extends HTMLElement {
         onScale: () => {
           this.text.relayout();
           this.draw?.paint();
+          this.features?.scaleChanged();
         },
       },
       text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel(), onFormat: (c) => this.text.format(c) },
@@ -326,12 +256,9 @@ export class PdfEditorElement extends HTMLElement {
       onHistory: (k) => this.step(k),
       onError: (e) => this.emitError(e, 'render'),
     });
-    this.root.addEventListener('keydown', this.onKey);
-    const mark = (): void => {
-      PdfEditorElement.active = this;
-    };
-    this.root.addEventListener('pointerdown', mark);
-    this.root.addEventListener('focusin', mark);
+    this.root.addEventListener('keydown', this.keys.onKey);
+    this.root.addEventListener('pointerdown', this.keys.markActive);
+    this.root.addEventListener('focusin', this.keys.markActive);
     for (const n of [...sr.childNodes]) if (n.nodeName !== 'STYLE') sr.removeChild(n);
     sr.append(this.root);
     this.licenseNotice = shell.licenseNotice;
@@ -355,11 +282,7 @@ export class PdfEditorElement extends HTMLElement {
     });
     this.draw = new RectDraw(
       { scroller: shell.scroller, get scale() { return shell.viewport.scale; }, pageEl: (i) => shell.viewport.pageEl(i), dims: (i) => this.session?.sizes[i] },
-      (r) => {
-        const d = r ? this.session?.sizes[r.page] : undefined;
-        this.panel.sign.setRect(r ? { page: r.page + 1, w: Math.abs(r.rect[2] - r.rect[0]), h: Math.abs(r.rect[3] - r.rect[1]) } : null);
-        void d;
-      },
+      (r) => this.panel.sign.setRect(r ? { page: r.page + 1, w: Math.abs(r.rect[2] - r.rect[0]), h: Math.abs(r.rect[3] - r.rect[1]) } : null),
       (n) => this.t('signRectLabel', { n }),
     );
     this.signer = new SignController({
@@ -373,12 +296,21 @@ export class PdfEditorElement extends HTMLElement {
       announce: (m) => this.announce(m),
       onError: (e) => this.emitError(e, 'sign'),
     });
+    this.features?.dispose();
+    this.features = new FeatureManager(
+      this.featureHost(),
+      (id, el) => {
+        this.panel.mountFeature(id, el);
+        if (this.store.state.tool === id) this.panel.showMode(id);
+      },
+      () => this.t('loaderModule'),
+    );
     this.applyTool(this.store.state.tool);
 
     this.unsub = this.store.subscribe((changed, s) => this.onState(changed, s));
     if (typeof ResizeObserver !== 'undefined') {
       this.ro = new ResizeObserver(() => {
-        if (this.session && this.store.state.fitWidth) this.refit();
+        if (this.session && this.store.state.fitWidth) this.zoom.refit();
       });
       this.ro.observe(shell.scroller);
     }
@@ -410,7 +342,8 @@ export class PdfEditorElement extends HTMLElement {
 
   private applyTool(tool: string): void {
     this.root.dataset['activeTool'] = tool;
-    this.panel.showMode(tool === 'text' ? 'text' : tool === 'sign' ? 'sign' : 'doc');
+    this.panel.showMode(tool);
+    void this.features?.select(tool);
     this.text.setActive(tool === 'text');
     this.draw?.setActive(tool === 'sign' && this.panel.sign.placement === 'visible');
     this.root.dataset['signDraw'] = tool === 'sign' && this.panel.sign.placement === 'visible' ? 'on' : 'off';
@@ -439,17 +372,16 @@ export class PdfEditorElement extends HTMLElement {
   }
 
   private syncAll(): void {
-    const s = this.store.state;
-    this.toolbar.update(s);
-    this.footer.update(s);
+    this.toolbar.update(this.store.state);
+    this.footer.update(this.store.state);
   }
 
-  private syncUndo(): void {
+  protected syncUndo(): void {
     const s = this.session;
     this.store.set({ canUndo: !!s && s.canUndo(), canRedo: !!s && s.canRedo() });
   }
 
-  private refreshLanguage(): void {
+  protected refreshLanguage(): void {
     if (this.built) this.buildUI();
   }
 
@@ -461,59 +393,7 @@ export class PdfEditorElement extends HTMLElement {
   // ── Loading ─────────────────────────────────────────────────────────────
 
   private async loadFile(file: File): Promise<void> {
-    const bytes = await readFileBytes(file);
-    return this.load(bytes, undefined, file.name);
-  }
-
-  private async openBytes(bytes: Uint8Array, name: string, password: string | undefined, id: number): Promise<void> {
-    try {
-      this.busy.relabel('open', this.t('loaderEngine'));
-      await ensureSdk(this.getAttribute('wasm-url') ?? undefined);
-      this.busy.relabel('open', this.t('loaderOpening'));
-      await new Promise<void>((r) => setTimeout(r, 0)); // let the loading state paint before the synchronous parse
-    } catch (e) {
-      if (id === this.loadId) this.fail(e, 'engine');
-      throw e;
-    }
-    if (id !== this.loadId) return;
-    const key = this.getAttribute('license-key');
-    if (key && key !== this.licenseApplied) {
-      this.licenseApplied = key;
-      const err = tryActivateLicense(key);
-      this.licenseFailure = err ? err.kind : null;
-      this.renderLicenseNotice();
-      if (err) this.emitError(new Error(err.message), 'license', err.kind);
-    }
-    let session: DocSession;
-    try {
-      session = openSession(bytes, password);
-    } catch (e) {
-      if (e instanceof PasswordRequiredError || e instanceof PasswordIncorrectError) {
-        return this.askPassword(bytes, name, id, e instanceof PasswordIncorrectError);
-      }
-      this.fail(e, 'parse');
-      throw e;
-    }
-    this.install(session, name);
-  }
-
-  private askPassword(bytes: Uint8Array, name: string, id: number, wrong: boolean): Promise<void> {
-    this.busy.end('open');
-    this.store.set({ loading: false });
-    this.setStage(this.session ? { kind: 'none' } : { kind: 'empty' });
-    this.dialog?.dispose();
-    const prompt = promptPassword({
-      t: this.t,
-      host: this.root,
-      bytes,
-      wrong,
-      isStale: () => id !== this.loadId,
-      onOpened: (session) => this.install(session, name),
-      onFatal: (e) => this.fail(e, 'parse'),
-      onWrong: (e) => this.emitError(e, 'password'),
-    });
-    this.dialog = prompt;
-    return prompt.promise;
+    return this.load(await readFileBytes(file), undefined, file.name);
   }
 
   private install(session: DocSession, name: string): void {
@@ -552,33 +432,25 @@ export class PdfEditorElement extends HTMLElement {
       });
     }
     this.setStage({ kind: 'none' });
-    if (initial) this.applyInitialZoom(false);
+    if (initial) this.zoom.applyInitial(false);
     this.viewport.setDocument(session.sizes, this.queue, this.store.state.zoom);
     this.thumbs.setDocument(session.sizes, this.queue);
     this.thumbs.setActive(this.store.state.currentPage);
     this.panel.text.format.setFonts(renderableFonts());
-    this.panel.setInfo(this.docInfo(session));
+    this.panel.setInfo(session.info());
     const tier = licenseTier();
     this.pagesAllowed = tier !== 'Free';
     this.pagesTouched = false;
     this.draw.clear();
     this.panel.sign.setAvailability(tier !== 'Enterprise' ? 'upsell' : session.verifySignatures() === null ? 'unsupported' : 'ok');
     this.refreshPageTools();
-    if (initial && this.store.state.fitWidth) this.refit();
+    if (initial && this.store.state.fitWidth) this.zoom.refit();
     this.syncAll();
-  }
-
-  private docInfo(session: DocSession) {
-    return { pageCount: session.pageCount, version: session.pdfVersion, encrypted: session.encrypted, signatures: session.verifySignatures() };
+    this.features.documentChanged();
   }
 
   private refreshPageTools(): void {
     this.pageTools.update({ allowed: this.pagesAllowed, hasDoc: !!this.session, pageCount: this.store.state.pageCount, selection: this.thumbs.selection });
-  }
-
-  private announce(msg: string): void {
-    this.announcer.textContent = '';
-    setTimeout(() => (this.announcer.textContent = msg), 30);
   }
 
   /**
@@ -597,11 +469,12 @@ export class PdfEditorElement extends HTMLElement {
     this.thumbs.setDocument(s.sizes, this.queue, selection);
     this.store.set({ pageCount: s.pageCount, currentPage: cur, ...(userEdit ? { dirty: true } : {}) });
     this.thumbs.setActive(cur);
-    this.panel.setInfo(this.docInfo(s));
+    this.panel.setInfo(s.info());
     this.searchFlow.reset();
     this.draw.clear();
     this.syncUndo();
     this.refreshPageTools();
+    this.features.documentChanged();
     if (userEdit) {
       this.pagesTouched = true;
       this.viewport.scrollToPage(cur);
@@ -642,55 +515,45 @@ export class PdfEditorElement extends HTMLElement {
     this.session = null;
     this.gate = null;
     this.queue = null;
-    this.dialog?.dispose();
-    this.dialog = null;
+    this.opener.dispose();
+    this.features?.dispose();
   }
 
-  private emitBlocked(detail: EditBlockedDetail): void {
-    this.dispatchEvent(new CustomEvent<EditBlockedDetail>('edit-blocked', { detail, bubbles: true, composed: true }));
+  // ── Tool modules ────────────────────────────────────────────────────────
+
+  private featureHost(): FeatureHost {
+    return createFeatureHost({
+      attr: (n) => this.getAttribute(n),
+      overrides: () => this.overrides,
+      root: this.root,
+      viewport: this.viewport,
+      session: () => this.session,
+      announce: (m) => this.announce(m),
+      changed: () => this.contentChanged(),
+      touched: () => this.markDirty(),
+      setTool: (id) => this.setTool(id),
+      flushText: () => this.text.flush(),
+      currentMatch: () => this.search.current(),
+      replace: async (bytes) => {
+        await this.load(bytes, undefined, this.store.state.fileName || 'document.pdf');
+        this.store.set({ tool: 'select', dirty: true });
+      },
+      busy: this.busy,
+      onError: (e) => this.emitError(e, 'render'),
+      addStyles: (css) => this.addStyles(css),
+    });
   }
 
-  private emitError(error: unknown, code: PdfEditorErrorCode, licenseKind?: string): void {
-    const message = error instanceof Error ? error.message : String(error);
-    const detail: PdfEditorErrorDetail = { error, code, message };
-    if (licenseKind !== undefined) detail.licenseKind = licenseKind;
-    this.dispatchEvent(new CustomEvent<PdfEditorErrorDetail>('error', { detail, bubbles: true, composed: true }));
-  }
-
-  /** Show (or hide) the license banner for the last activation result. */
-  private renderLicenseNotice(): void {
-    renderLicenseNotice(this.licenseNotice, this.t, this.licenseFailure);
-  }
-
-  // ── Zoom ────────────────────────────────────────────────────────────────
-
-  private fitScale(): number {
-    const maxW = Math.max(...(this.session?.sizes.map((s) => s.widthPt) ?? [0]));
-    return fitWidthScale(maxW, this.viewport.scroller.clientWidth);
-  }
-
-  private applyInitialZoom(apply = true): void {
-    const z = parseZoomAttr(this.getAttribute('zoom'));
-    if (z.fit) {
-      this.store.set({ fitWidth: true });
-      if (apply) this.refit();
-    } else {
-      this.store.set({ fitWidth: false, zoom: z.zoom });
-      if (apply) this.viewport.setScale(z.zoom);
-    }
-  }
-
-  private refit(): void {
-    const scale = this.fitScale();
-    if (Math.abs(scale - this.store.state.zoom) < 0.005 && this.viewport.scale === this.store.state.zoom) return;
-    this.store.set({ zoom: scale, fitWidth: true });
-    this.viewport.setScale(scale);
-  }
-
-  private applyZoom(scale: number, fit: boolean): void {
-    if (!this.session) return;
-    this.store.set({ zoom: scale, fitWidth: fit });
-    this.viewport.setScale(scale);
+  /** The engine document changed through a tool module: refresh, repaint and mark dirty. */
+  private contentChanged(): void {
+    this.text.flush();
+    this.session?.refresh();
+    this.queue?.clear();
+    this.viewport.invalidate();
+    if (this.session) this.thumbs.setDocument(this.session.sizes, this.queue, this.thumbs.selection);
+    this.searchFlow.reset();
+    this.store.set({ dirty: true });
+    this.syncUndo();
   }
 
   // ── Save / undo ─────────────────────────────────────────────────────────
@@ -711,6 +574,7 @@ export class PdfEditorElement extends HTMLElement {
     if (!s) return;
     // An open block is committed first (it becomes the newest undo step) so undo/redo never loses typing.
     this.text.flush();
+    if (this.features.history(kind)) return;
     const changed = kind === 'undo' ? s.undo() : s.redo();
     if (changed && this.pagesTouched) {
       this.rebuildPages(this.thumbs.selection, this.store.state.currentPage, false);
@@ -722,34 +586,9 @@ export class PdfEditorElement extends HTMLElement {
       this.searchFlow.reset();
       this.store.set({ dirty: true });
     }
+    if (changed) this.features.historyChanged();
     this.syncUndo();
   }
-
-  // ── Keyboard ────────────────────────────────────────────────────────────
-
-  private onKey = (e: KeyboardEvent): void => {
-    // Note: the text tool's own textarea handles Ctrl/Cmd+Z/Y itself (and stops the event).
-    const inField = e.composedPath().some((n) => (n instanceof HTMLTextAreaElement || (n instanceof HTMLInputElement && n.type !== 'file')));
-    const act = shortcutFor(e, inField, !!this.session, enabledTools(parseToolGroups(this.getAttribute('tools'))));
-    if (!act) return;
-    e.preventDefault();
-    if (act.kind === 'tool') this.setTool(act.tool);
-    else if (act.kind === 'save') void this.saveAndDownload();
-    else if (act.kind === 'find') this.toolbar.focusSearch();
-    else if (act.kind === 'redo') this.redo();
-    else this.undo();
-  };
-
-  /** Handles shortcuts when nothing in the page has focus (body) and this editor was last used. */
-  private onDocKey = (e: KeyboardEvent): void => {
-    if (e.composedPath().includes(this)) return;
-    const ae = document.activeElement;
-    if (ae && ae !== document.body) return;
-    const act = PdfEditorElement.active;
-    if (act && act !== this) return;
-    if (!act && document.querySelectorAll('pdf-editor').length > 1) return;
-    this.onKey(e);
-  };
 }
 
 /** Register `<pdf-editor>` (idempotent). */

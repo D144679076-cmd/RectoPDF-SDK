@@ -7,7 +7,7 @@ import {
   PdfRenderWorker,
   currentLicenseTier,
 } from '@rectopdf/sdk';
-import type { PdfDocument, SearchMatch, SignatureVerification, SignOptions } from '@rectopdf/sdk';
+import type { PdfDocument, SearchMatch, TextSpan, SignatureVerification, SignOptions } from '@rectopdf/sdk';
 import { dimsFromGeometry } from './geometry';
 import type { PageDims } from './geometry';
 import type { Pixels } from './view/render-queue';
@@ -161,6 +161,16 @@ export class DocSession {
   /** Full-text search across pages. */
   search(query: string, ignoreDiacritics = false): SearchMatch[] {
     return this.doc.search(query, { caseSensitive: false, ignoreDiacritics });
+  }
+
+  /** Word spans of a page (committed state), in PDF user space. */
+  textSpans(pageIndex: number): TextSpan[] {
+    return this.doc.extractTextSpans(pageIndex);
+  }
+
+  /** Read-only facts shown in the Document panel. */
+  info() {
+    return { pageCount: this.pageCount, version: this.pdfVersion, encrypted: this.encrypted, signatures: this.verifySignatures() };
   }
 
   /** Verify signatures; `null` when the build has no signature support. */
