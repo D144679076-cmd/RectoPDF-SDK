@@ -362,3 +362,30 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
   border-bottom: 1px solid var(--_bad-border);
 }
 .pdfe-license-notice[hidden] { display: none; }
+
+/* ── Page tools & signing (E4) ── */
+.pdfe-pt { display: flex; flex-direction: column; gap: 6px; }
+.pdfe-pagetools { display: flex; flex-wrap: wrap; gap: 2px; }
+.pdfe-pagetools .pdfe-iconbtn { width: 26px; height: 26px; }
+.pdfe-upsell { margin: 0; font-size: 12px; color: var(--_warn); line-height: 1.4; }
+.pdfe-upsell[hidden], .pdfe-pagetools[hidden] { display: none; }
+.pdfe-pt-status { margin: 0; font-size: 11px; color: var(--_muted); min-height: 14px; }
+.pdfe-thumb.is-selected { background: color-mix(in srgb, var(--_accent) 12%, transparent); }
+.pdfe-thumb.is-dragging { opacity: 0.5; }
+.pdfe-thumbs { position: relative; }
+.pdfe-thumbs.is-reordering { cursor: grabbing; user-select: none; }
+.pdfe-drop { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--_accent); pointer-events: none; }
+.pdfe-sign { display: flex; flex-direction: column; gap: 12px; }
+.pdfe-sign[hidden] { display: none; }
+.pdfe-sign h3 { margin: 0; }
+.pdfe-sign p { margin: 0; font-size: 12px; color: var(--_muted); line-height: 1.5; }
+.pdfe-sign .pdfe-field input[type="file"] { height: auto; padding: 6px 8px; font-size: 12px; }
+.pdfe-sign fieldset { border: 1px solid var(--_border); border-radius: var(--_radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.pdfe-sign legend { font-size: 12px; color: var(--_muted); padding: 0 4px; }
+.pdfe-sign fieldset label { font-size: 13px; color: var(--_text); display: flex; gap: 6px; align-items: center; }
+.pdfe-sign-msg { font-weight: 500; }
+.pdfe-sign-msg.is-ok { color: var(--_ok-text); }
+.pdfe-sign-msg.is-bad { color: var(--_bad-text); }
+.pdfe-sign-rect { position: absolute; box-sizing: border-box; border: 2px dashed var(--_accent); background: color-mix(in srgb, var(--_accent) 10%, transparent); pointer-events: none; z-index: 5; }
+.pdfe-root[data-sign-draw="on"] .pdfe-page { cursor: crosshair; }
+.pdfe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

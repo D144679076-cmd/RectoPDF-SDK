@@ -89,6 +89,7 @@ Mọi sự kiện đều là `CustomEvent` có bubbles và composed, nên bạn 
 | `error` | `{ error: unknown, code: string, message: string, licenseKind?: string }` | Có sự cố. Xem bảng bên dưới. |
 | `pagechange` | `{ page: number, pageCount: number }` | Trang gần đầu vùng nhìn thay đổi. `page` đánh số từ 1. |
 | `edit-blocked` | `{ reason: 'denied' \| 'error', docHash: string, fileName?: string, error?: unknown }` | Hook `beforeEdit` từ chối (hoặc lỗi) và việc sửa bị chặn. Xem bên dưới. |
+| `signed` | `{ bytes: Uint8Array }` | Công cụ Ký đã ký tài liệu. File đã ký thay thế tài liệu đang mở; dùng **Lưu PDF** để tải về. |
 
 ### Mã lỗi
 
@@ -103,6 +104,8 @@ Sự kiện `error` tự nó không ném lỗi; nó báo sự cố để bạn h
 | `license` | Khóa giấy phép bị từ chối. `detail.licenseKind` cho biết lý do (`expired`, `wrong_domain`, `domain_unavailable`, `v1_format`, `bad_signature`, `no_release_key`, `malformed`, `already_activated`, `unknown`). | Banner giấy phép (xem bên dưới) |
 | `render` | Không vẽ được trang, hoặc công cụ sửa chữ gặp lỗi engine. | Không |
 | `search` | Không chạy được tìm kiếm. | "Search unavailable" (hoặc bản dịch) trên thanh công cụ |
+| `pages` | Thao tác trang (xoay, xoá, chuyển, trích) lỗi. | "Thao tác trang không thành công." dưới công cụ trang |
+| `sign` | Ký không thành công (khóa hoặc chứng thư không đọc được, thiếu hỗ trợ chữ ký, giấy phép). | Lý do, hiện trong bảng Ký |
 
 ```ts
 import '@rectopdf/editor';
@@ -155,10 +158,32 @@ Thanh công cụ được dựng từ một danh sách đăng ký. `tools` chọ
 |---|---|---|
 | `select` | `view` | Con trỏ mặc định. Cuộn, tìm kiếm, thu phóng và chuyển trang qua ảnh thu nhỏ. |
 | `text` | `text` | **Sửa chữ.** Bấm vào một dòng chữ trên trang, gõ, rồi nhấn Enter hoặc **Xong** để áp dụng (Esc hoặc **Hủy** để bỏ). |
+| `sign` | `sign` | **Ký.** Ký số tài liệu bằng khóa và chứng thư của bạn (Enterprise). Xem [Ký số](#ky-so). |
 
 `tools="view"` cho trình xem chỉ đọc: xem trang, ảnh thu nhỏ, tìm kiếm, thu phóng và lưu, nhưng không có công cụ Sửa chữ. Bỏ thuộc tính này để hiện mọi công cụ đã đăng ký.
 
 Thanh công cụ còn có **Mở**, **Hoàn tác**, **Làm lại**, ô tìm kiếm và **Lưu PDF**. Bảng bên cạnh liệt kê thuộc tính tài liệu (số trang, phiên bản PDF, có đặt mật khẩu hay không, và tóm tắt chữ ký số khi bản dựng engine hỗ trợ).
+
+### Công cụ trang
+
+Phía trên ảnh thu nhỏ có một thanh công cụ nhỏ (giấy phép Pro và Enterprise; gói do engine báo, trình chỉnh sửa không đoán). Ở gói Free nó được thay bằng một dòng báo rằng công cụ trang cần giấy phép Pro.
+
+| Nút | Chức năng |
+|---|---|
+| Xoay trái / phải | Xoay mọi trang đã chọn 90 độ. |
+| Chuyển trang lên / xuống | Chuyển trang đã chọn một vị trí (khi chọn một trang). |
+| Xoá trang | Xoá các trang đã chọn sau khi xác nhận. Luôn giữ lại ít nhất một trang. |
+| Trích trang ra PDF mới | Tải về các trang đã chọn thành `<tên>-pages.pdf`. Dùng trạng thái hiện tại, kể cả chưa lưu. |
+
+Chọn trang bằng cách bấm ảnh thu nhỏ; Ctrl/Cmd+bấm để thêm/bớt một trang, Shift+bấm để chọn một dãy. Đổi thứ tự bằng cách kéo ảnh thu nhỏ (vạch xanh chỉ vị trí thả), bằng nút chuyển, hoặc Alt+Lên / Alt+Xuống trên ảnh thu nhỏ đang focus. Mỗi thao tác là một bước hoàn tác (Hoàn tác và Làm lại hoạt động qua xoay, xoá, chuyển), đánh dấu tài liệu chưa lưu, và làm mới ảnh thu nhỏ, số trang và bản sao của worker vẽ trang. Kết quả được đọc qua vùng thông báo (live region).
+
+Chưa có chèn trang từ PDF khác: engine gộp được cả file thành tài liệu mới nhưng chưa chèn trang vào tài liệu đang mở kèm hoàn tác.
+
+### Ký số
+
+Công cụ **Ký** cần giấy phép Enterprise (kiểm tra theo gói do engine báo; gói Pro hoặc Free thấy lời mời nâng cấp thay vì biểu mẫu). Chọn khóa riêng PKCS#8 DER và chứng thư X.509 DER bằng ô chọn file, nhập lý do và địa điểm nếu muốn, rồi vẽ một khung trên trang (chữ ký hiển thị) hoặc chọn **Ẩn**. **Ký tài liệu** ký trạng thái hiện tại (kể cả chỉnh sửa chưa lưu), thay tài liệu đang mở bằng file đã ký (lịch sử hoàn tác bắt đầu lại), và bảng Tài liệu hiện kết quả xác minh ("1 valid signature"). Nhấn **Lưu PDF** để tải về; sự kiện `signed` cũng mang các byte đó.
+
+Khóa và chứng thư không rời thiết bị: chỉ đọc từ file khi bạn nhấn Ký, đưa cho engine ngay trong trình duyệt, ghi đè bằng số 0 trong bộ nhớ rồi xoá khỏi ô chọn file (cả khi ký lỗi). Không ghi log, không tải lên. Chữ ký hiển thị có khung hiển thị ("Digitally signed", lý do, địa điểm) trong file; bộ vẽ trang của trình chỉnh sửa chưa vẽ chú thích nên khung này hiện ở trình đọc PDF khác chứ chưa hiện trong khung xem của trình chỉnh sửa. Chưa hỗ trợ PKCS#12 (`.p12`); hãy đổi sang khóa PKCS#8 DER và chứng thư DER (ví dụ bằng `openssl`). Chỉ khóa RSA, chữ ký PAdES B-B ngoại tuyến: dấu thời gian (B-T trở lên) cần `signPdfWithTransport` của SDK.
 
 ### Tìm kiếm
 
@@ -237,6 +262,7 @@ Những gì đã có hiện nay, để bạn đối chiếu với yêu cầu c�
 - Thanh công cụ là một nhóm có nhãn; các nút công cụ là phần tử `<button>` thật có `aria-label`, và công cụ đang chọn có `aria-pressed`.
 - Vùng cuộn tài liệu là một region có thể focus bằng bàn phím, nhãn "Document" (hoặc bản dịch). Mỗi trang là một canvas có `role="img"` và nhãn "Page N". Ảnh thu nhỏ là các nút; ảnh hiện tại có `aria-current="page"`.
 - Kết quả tìm kiếm, mức thu phóng và trạng thái lưu được báo qua các vùng `role="status"`.
+- Công cụ trang là `role="toolbar"` có nhãn; ảnh thu nhỏ dùng `aria-pressed` cho việc chọn, đổi thứ tự được bằng bàn phím, và kết quả được đọc qua vùng thông báo. Hộp xác nhận xoá là `role="alertdialog"` modal, bắt đầu ở nút Huỷ, giữ Tab trong hộp, đóng bằng Esc và trả focus về nút đã mở nó.
 - Hộp thoại mật khẩu là `role="dialog"` modal có ô nhập gắn nhãn và thông báo lỗi `role="alert"`. Lỗi và banner giấy phép dùng `role="alert"`.
 - Con trỏ nhấp nháy khi gõ chữ sẽ dừng nếu người dùng chọn giảm chuyển động.
 - Bộ kiểm thử end-to-end của package chạy quét khả năng truy cập tự động (axe-core) trên Chromium, Firefox và WebKit cho trạng thái chờ và trạng thái đang sửa chữ.
@@ -249,7 +275,7 @@ Khoảng trống đã biết: khung xem trang được vẽ trên canvas và ch�
 
 - **Chỉnh sửa chỉ giới hạn ở chữ.** Công cụ chỉnh sửa duy nhất là sửa chữ tại chỗ của một dòng có sẵn. Chưa có điều khiển phông chữ, cỡ chữ, màu, căn lề, đậm hay nghiêng trên giao diện. Nút Hoàn tác và Làm lại có trên thanh công cụ, nhưng ở bản hiện tại chúng không cập nhật sau khi sửa chữ, nên vẫn bị vô hiệu dù engine đã ghi lại bước đó (`el.editor?.canUndo()` trả về `true` sau khi xác nhận). Để bỏ một chỉnh sửa chữ, nhấn Esc trước khi áp dụng.
 - **Chưa có công cụ chú thích.** Tô sáng, gạch chân, ghi chú, vẽ tay, hình và con dấu chưa có trên giao diện. Chúng có trong [SDK](/docs/api/editor) và bạn gọi được qua `el.editor`.
-- **Chưa có giao diện điền biểu mẫu, che nội dung, ký số hay thao tác trang.** Thêm, xóa, di chuyển, xoay trang, gộp và tách chỉ dùng được bằng mã (riêng việc gộp là bằng Rust). Trình chỉnh sửa có bảng xác minh chữ ký (tóm tắt chữ ký hiện có; chưa có nút Ký). Bảng chỉ ghi "Signature check unavailable" khi bản engine đang tải không hỗ trợ chữ ký, ví dụ bản viewer.
+- **Chưa có giao diện điền biểu mẫu, che nội dung.** Gộp, tách, thêm trang trắng và chèn trang từ PDF khác chỉ dùng được bằng mã (riêng việc gộp là bằng Rust). Xoay, xoá, đổi thứ tự và trích trang có ở thanh bên ảnh thu nhỏ (Pro), công cụ Ký có ở gói Enterprise (xem trên). Ký chỉ nhận khóa PKCS#8 DER và chứng thư DER (không có PKCS#12) và tạo chữ ký PAdES B-B ngoại tuyến. Bảng Tài liệu chỉ ghi "Signature check unavailable" khi bản engine đang tải không hỗ trợ chữ ký, ví dụ bản viewer.
 - **Các trường hợp biên khi sửa chữ.** Chỉ gõ được ký tự có trong phông chữ của dòng đó; ký tự khác được báo ("These characters are not in the font") và không chèn. Dòng có phông chữ không nhúng trong PDF được sửa bằng phông thay thế đi kèm, và phông CJK không nhúng sẽ chuyển sang phông thay thế có thể không có đủ glyph. Mỗi lần chỉ sửa một dòng; chưa có thao tác nhiều dòng hay cả đoạn.
 - **JavaScript trong PDF ở mức cơ bản.** Engine có môi trường chạy JavaScript cho hành động của biểu mẫu, nhưng chưa có các hàm định dạng `AF*` của Acrobat (`AFNumber_Format`, `AFDate_FormatEx` và tương tự), nên trường số và ngày trong biểu mẫu thực tế không được định dạng. Giao diện trình chỉnh sửa không chạy script biểu mẫu.
 - **Chưa có lớp chữ chọn được** trong khung xem trang (xem Khả năng truy cập).

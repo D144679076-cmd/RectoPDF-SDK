@@ -7,6 +7,9 @@ import type { FooterCallbacks } from './footer';
 import { Panel } from './panel';
 import type { TextPanelCallbacks } from './text-panel';
 import { Thumbnails } from './thumbnails';
+import { PageTools } from './page-tools';
+import type { PageToolAction } from './page-tools';
+import type { SignPanelCallbacks } from './sign-panel';
 import { Toolbar } from './toolbar';
 import type { ToolbarCallbacks } from './toolbar';
 import { Viewport } from './viewport';
@@ -20,6 +23,12 @@ export interface ShellHandlers {
   onFile(file: File): void;
   onPickPage(index: number): void;
   text: TextPanelCallbacks;
+  sign: SignPanelCallbacks;
+  pages: {
+    onAction(a: PageToolAction, opener: HTMLElement): void;
+    onSelect(selected: number[]): void;
+    onMove(from: number, to: number): void;
+  };
 }
 
 /** All building blocks of the editor UI, assembled and ready to mount. */
@@ -27,6 +36,7 @@ export interface Shell {
   root: HTMLElement;
   toolbar: Toolbar;
   thumbs: Thumbnails;
+  pageTools: PageTools;
   viewport: Viewport;
   panel: Panel;
   footer: Footer;
@@ -45,11 +55,13 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
   const toolbar = new Toolbar(t, hd.toolbar);
 
   const thumbList = h('div', { class: 'pdfe-thumbs' });
-  const thumbs = new Thumbnails(thumbList, { onPick: hd.onPickPage, label: (n) => t('pageN', { n }) });
+  const thumbs = new Thumbnails(thumbList, { onPick: hd.onPickPage, label: (n) => t('pageN', { n }), onSelect: hd.pages.onSelect, onMove: hd.pages.onMove });
+  const pageTools = new PageTools(t, { onAction: hd.pages.onAction });
   const side = h(
     'aside',
     { class: 'pdfe-side', attrs: { 'aria-label': t('pages') } },
     h('div', { class: 'pdfe-side-head' }, h('h2', { class: 'pdfe-side-title', text: t('pages') })),
+    pageTools.el,
     h('div', { class: 'pdfe-side-scroll' }, thumbList),
   );
 
@@ -59,7 +71,7 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
   const stageEl = h('div', { class: 'pdfe-stage' });
   const mainWrap = h('div', { class: 'pdfe-mainwrap' }, scroller, stageEl);
 
-  const panel = new Panel(t, hd.text);
+  const panel = new Panel(t, hd.text, hd.sign);
   const footer = new Footer(t, hd.footer);
   const veil = h('div', { class: 'pdfe-veil', text: t('dropHere'), attrs: { 'aria-hidden': 'true' } });
   veil.hidden = true;
@@ -91,5 +103,5 @@ export function buildShell(t: Translate, hd: ShellHandlers): Shell {
     busy.el,
   );
   attachDropzone(root, veil, hd.onFile);
-  return { root, toolbar, thumbs, viewport, panel, footer, stageEl, veil, fileInput, scroller, licenseNotice, busy };
+  return { root, toolbar, thumbs, pageTools, viewport, panel, footer, stageEl, veil, fileInput, scroller, licenseNotice, busy };
 }

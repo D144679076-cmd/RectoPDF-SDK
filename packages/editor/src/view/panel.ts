@@ -3,6 +3,8 @@ import type { Translate } from '../i18n';
 import type { SignatureVerification } from '@rectopdf/sdk';
 import { TextPanel } from './text-panel';
 import type { TextPanelCallbacks } from './text-panel';
+import { SignPanel } from './sign-panel';
+import type { SignPanelCallbacks } from './sign-panel';
 
 /** Read-only facts shown in the Document panel. */
 export interface DocInfo {
@@ -34,18 +36,31 @@ export class Panel {
   private body: HTMLElement;
   /** Text-tool controls; shown instead of the Document facts while the text tool is active. */
   readonly text: TextPanel;
+  /** Digital-signature form; shown while the Sign tool is active. */
+  readonly sign: SignPanel;
 
-  constructor(private readonly t: Translate, textCb: TextPanelCallbacks = { onDone() {}, onCancel() {}, onFormat() {} }) {
+  constructor(
+    private readonly t: Translate,
+    textCb: TextPanelCallbacks = { onDone() {}, onCancel() {}, onFormat() {} },
+    signCb: SignPanelCallbacks = { onSign() {}, onPlacement() {} },
+  ) {
     this.body = h('div', { class: 'pdfe-panel-body' });
     this.text = new TextPanel(t, textCb);
-    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el);
+    this.sign = new SignPanel(t, signCb);
+    this.el = h('aside', { class: 'pdfe-panel', attrs: { 'aria-label': t('properties') } }, this.body, this.text.el, this.sign.el);
     this.setInfo(null);
   }
 
   /** Show the Document facts (`false`) or the text-tool panel (`true`). */
   showText(on: boolean): void {
-    this.body.hidden = on;
-    this.text.el.hidden = !on;
+    this.showMode(on ? 'text' : 'doc');
+  }
+
+  /** Show the Document facts, the text-tool panel or the signing panel. */
+  showMode(mode: 'doc' | 'text' | 'sign'): void {
+    this.body.hidden = mode !== 'doc';
+    this.text.el.hidden = mode !== 'text';
+    this.sign.el.hidden = mode !== 'sign';
   }
 
   setInfo(info: DocInfo | null): void {

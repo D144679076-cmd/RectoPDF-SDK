@@ -85,6 +85,7 @@ Every event is a `CustomEvent` that bubbles and is composed, so you can listen o
 | `error` | `{ error: unknown, code: string, message: string, licenseKind?: string }` | Something failed. See the table below. |
 | `pagechange` | `{ page: number, pageCount: number }` | The page nearest the top of the viewport changes. `page` is 1-based. |
 | `edit-blocked` | `{ reason: 'denied' \| 'error', docHash: string, fileName?: string, error?: unknown }` | The `beforeEdit` hook refused (or failed) and the edit was blocked. See below. |
+| `signed` | `{ bytes: Uint8Array }` | The Sign tool signed the document. The signed file has replaced the open document; use **Save PDF** to download it. |
 
 ### Error codes
 
@@ -99,6 +100,8 @@ The `error` event never throws on its own; it reports problems so you can show y
 | `license` | The license key was rejected. `detail.licenseKind` holds the reason (`expired`, `wrong_domain`, `domain_unavailable`, `v1_format`, `bad_signature`, `no_release_key`, `malformed`, `already_activated`, `unknown`). | License banner (see below) |
 | `render` | A page could not be drawn, or the text tool hit an engine error. | None |
 | `search` | The search could not run. | "Search unavailable" in the toolbar |
+| `pages` | A page operation (rotate, delete, move, extract) failed. | "The page operation failed." under the page tools |
+| `sign` | Signing failed (unreadable key or certificate, no signature support, licence). | The reason, in the Sign panel |
 
 ```ts
 import '@rectopdf/editor';
@@ -151,6 +154,7 @@ The toolbar is built from a registry. `tools` selects groups or individual tool 
 |---|---|---|
 | `select` | `view` | Default pointer. Scroll, search, zoom and navigate thumbnails. |
 | `text` | `text` | **Edit text.** Click a line of text on the page, type, then press Enter or **Done** to apply (Esc or **Cancel** to discard). |
+| `sign` | `sign` | **Sign.** Digitally sign the document with your own key and certificate (Enterprise). See [Signing](#signing). |
 
 `tools="view"` gives a read-only viewer: the page view, thumbnails, search, zoom and save, without the Edit text tool. Omit the attribute to show every registered tool.
 
@@ -175,6 +179,27 @@ A formatting change alone (no text change) counts as an edit and is saved. Every
 ### Undo and redo
 
 Undo and Redo (toolbar or keyboard) step through the committed edits recorded by the engine. If a text line is open, it is applied first (so your typing is never lost and becomes the newest step), then the step is undone. There is no per-keystroke undo inside an open line yet: press Esc to discard it instead.
+
+### Page tools
+
+Above the thumbnails there is a small toolbar (Pro and Enterprise licences; the engine reports the tier, the editor does not guess it). On the Free tier it is replaced by a one-line notice that page tools need a Pro license.
+
+| Button | What it does |
+|---|---|
+| Rotate left / right | Turns every selected page by 90 degrees. |
+| Move page up / down | Moves the selected page one place (one page selected). |
+| Delete pages | Deletes the selected pages after a confirmation dialog. At least one page always stays. |
+| Extract pages to a new PDF | Downloads the selected pages as `<name>-pages.pdf`. Works on the current, unsaved state. |
+
+Select pages by clicking a thumbnail; Ctrl/Cmd+click toggles a page and Shift+click selects a range. Reorder by dragging a thumbnail (a blue line shows the drop position), with the move buttons, or with Alt+Up / Alt+Down on a focused thumbnail. Every operation is one undo step (Undo and Redo work across rotate, delete and move), marks the document as unsaved, and refreshes thumbnails, the page count and the render worker's copy. Results are announced in a live region.
+
+Inserting pages from another PDF is not available yet: the engine can merge whole files into a new document but cannot insert pages into an open one with undo.
+
+### Signing
+
+The **Sign** tool needs an Enterprise licence (checked against what the engine reports; Pro or Free tiers see an upsell instead of the form). Choose a PKCS#8 DER private key and a DER X.509 certificate with the file pickers, optionally enter a reason and location, and either draw a rectangle on a page (visible signature) or pick **Invisible**. **Sign document** signs the current state, including unsaved edits, replaces the open document with the signed file (undo history starts over), and the Document panel then shows the verification result ("1 valid signature"). Press **Save PDF** to download it; the `signed` event also carries the bytes.
+
+Your key and certificate never leave the device: they are read from the files only when you press Sign, passed to the engine in the browser, zeroed in memory afterwards and removed from the file pickers (also when signing fails). Nothing is logged or uploaded. A visible signature carries an appearance box ("Digitally signed", reason, location) in the file; the editor's page renderer does not draw annotations yet, so the box shows in other PDF readers but not in the editor view. PKCS#12 (`.p12`) files are not supported yet; convert them to a PKCS#8 DER key and a DER certificate (for example with `openssl`). Only RSA keys, offline PAdES B-B signing: timestamps (B-T and above) need the SDK's `signPdfWithTransport`.
 
 ### Search
 
@@ -255,6 +280,7 @@ What is implemented today, so you can judge it against your own requirements:
 - The toolbar is a labelled group; tool buttons are real `<button>` elements with `aria-label`, and the active tool exposes `aria-pressed`.
 - The scrolling document area is a keyboard-focusable region labelled "Document". Each page is a canvas with `role="img"` and the label "Page N". Thumbnails are buttons; the current one has `aria-current="page"`.
 - Search results, zoom level and the save status are announced through `role="status"` live regions.
+- The page tools are a labelled `role="toolbar"`; thumbnails expose `aria-pressed` for selection, can be reordered from the keyboard, and results are announced through a polite live region. The delete confirmation is a modal `role="alertdialog"` that starts on Cancel, traps Tab, closes on Esc and returns focus to the button that opened it.
 - The password dialog is a modal `role="dialog"` with a labelled field and an inline `role="alert"` error. Errors and the license banner use `role="alert"`.
 - The blinking text caret stops when the user prefers reduced motion.
 - The package's own end-to-end tests run an automated accessibility scan (axe-core) in Chromium, Firefox and WebKit for the idle and text-editing states.
@@ -267,7 +293,7 @@ Known gap: the page view is drawn on canvas without a selectable text layer, so 
 
 - **Editing is limited to text.** The only editing tool is in-place text editing of an existing line, with the format panel described above. Bold and italic of the original font are drawn synthetically (an outline stroke and a slant), so bold looks heavy at small sizes, and after saving and re-opening the file the Bold button does not show the state again (the look is kept). There is no undo inside an open line (Esc discards it). The live preview cannot draw glyphs the line's font lacks (for example Vietnamese letters in a WinAnsi Helvetica line): the committed result does contain them.
 - **No annotation tools.** Highlight, underline, notes, ink, shapes and stamps are not in the UI. They exist in the [SDK](../api/editor) and you can call them through `el.editor`.
-- **No form filling UI, no redaction UI, no signing UI, no page operations UI.** Adding, deleting, moving and rotating pages, merging and splitting are available in code only (or, for merging, in Rust). The editor has a signature verify panel (it summarises existing signatures; there is no Sign button yet). The panel says "Signature check unavailable" only when the loaded engine build lacks signature support, such as the viewer build.
+- **No form filling UI, no redaction UI.** Merging, splitting, adding blank pages and inserting pages from another PDF are available in code only (or, for merging, in Rust). Rotate, delete, reorder and extract are in the thumbnail sidebar (Pro) and the Sign tool is available on Enterprise (see above). Signing takes a PKCS#8 DER key and a DER certificate only (no PKCS#12) and produces offline PAdES B-B signatures. The Document panel says "Signature check unavailable" only when the loaded engine build lacks signature support, such as the viewer build.
 - **Text editing edge cases.** Only characters that exist in the line's font can be typed; others are reported ("These characters are not in the font") and not inserted. A line whose font is not embedded in the PDF is edited with a bundled substitute font, and non-embedded CJK fonts fall back to a substitute that may not contain every glyph. One edit session works on one line at a time; there are no multi-line or paragraph operations.
 - **PDF JavaScript is basic.** The engine has a JavaScript runtime for form actions, but it does not implement the Acrobat `AF*` formatting functions (`AFNumber_Format`, `AFDate_FormatEx` and similar), so number and date fields in real-world forms are not formatted. The editor UI does not run form scripts.
 - **No selectable text layer** in the page view (see Accessibility).

@@ -28,8 +28,8 @@ describe('<pdf-editor> rendering', () => {
 
   it('renders only the tools allowed by the `tools` attribute', () => {
     const all = mount();
-    expect(all.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(2);
-    const none = mount({ tools: 'annotate,sign' });
+    expect(all.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(3);
+    const none = mount({ tools: 'annotate,redact' });
     expect(none.shadowRoot!.querySelectorAll('[data-tool]')).toHaveLength(0);
     none.setAttribute('tools', 'view');
     expect(none.shadowRoot!.querySelectorAll('[data-tool="select"]')).toHaveLength(1);

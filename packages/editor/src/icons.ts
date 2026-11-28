@@ -12,6 +12,13 @@ const PATHS = {
   minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 12l5 5L20 7"/>',
   lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  rotateLeft: '<path d="M3 4v5h5"/><path d="M3.5 9A9 9 0 1 1 5 16"/>',
+  rotateRight: '<path d="M21 4v5h-5"/><path d="M20.5 9A9 9 0 1 0 19 16"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+  arrowUp: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+  arrowDown: '<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',
+  extract: '<path d="M6 3h8l4 4v6"/><path d="M14 3v4h4"/><path d="M6 3v18h6"/><path d="M14 18h7"/><path d="M18 15l3 3-3 3"/>',
+  sign: '<path d="M4 20h16"/><path d="M5 16c3 0 3-8 6-8s0 8 3 8 2-4 5-4"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

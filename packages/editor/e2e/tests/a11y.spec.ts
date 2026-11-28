@@ -91,7 +91,7 @@ test.describe('keyboard', () => {
     await ed.page.locator('body').click({ position: { x: 1, y: 1 } });
 
     const select = page.getByRole('button', { name: 'Select' });
-    const order = [select, ed.textTool, ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
+    const order = [select, ed.textTool, page.locator('[data-tool="sign"]'), ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ...[0, 1, 2, 3, 4].map((i) => page.locator('.pdfe-pagetools button:not([disabled])').nth(i)), ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
     for (const target of order) {
       await page.keyboard.press('Tab');
       await expect(target).toBeFocused();
@@ -106,5 +106,34 @@ test.describe('keyboard', () => {
     await expect(page.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Redo' })).toBeDisabled();
+  });
+});
+
+test.describe('accessibility: page tools and signing (E4)', () => {
+  test('no serious axe violations with the page tools, the delete dialog and the sign panel', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await expect(page.locator('.pdfe-thumb[data-rendered="true"]')).toHaveCount(3);
+    expect(await serious(page)).toEqual([]);
+    await ed.thumbs.nth(1).click();
+    await page.getByRole('button', { name: 'Delete pages', exact: true }).click();
+    await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-tool="sign"]').click();
+    await expect(page.getByTestId('sign-panel')).toBeVisible();
+    expect(await serious(page)).toEqual([]);
+  });
+
+  test('no serious axe violations on the Free-tier upsells', async ({ page }) => {
+    const ed = new EditorPage(page);
+    await ed.goto({ free: '1' });
+    await ed.openFile(fixture('multipage.pdf'));
+    await ed.expectOpen(3);
+    await page.locator('[data-tool="sign"]').click();
+    await expect(page.getByTestId('sign-upsell')).toBeVisible();
+    expect(await serious(page)).toEqual([]);
   });
 });

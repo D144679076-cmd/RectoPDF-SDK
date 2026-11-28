@@ -4,7 +4,8 @@ import { createTranslator } from './i18n';
 import type { Strings, Translate } from './i18n';
 import { clampZoom, fitWidthScale, parseZoomAttr, stepZoom } from './geometry';
 import { SearchController } from './search';
-import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, openSession, renderableFonts, tryActivateLicense } from './session';
+import { SearchFlow } from './search-flow';
+import { PasswordIncorrectError, PasswordRequiredError, ensureSdk, licenseTier, openSession, renderableFonts, tryActivateLicense } from './session';
 import type { DocSession } from './session';
 import { buildShell } from './view/shell';
 import { promptPassword } from './password-flow';
@@ -28,6 +29,10 @@ import { DelayedBusy } from './loader';
 import { EditGate } from './gate';
 import type { BeforeEditHook, EditBlockedDetail } from './gate';
 import { downloadBytes, fetchBytes, fileNameFromUrl, readFileBytes } from './io';
+import { PagesController } from './pages/controller';
+import { SignController } from './sign/controller';
+import { RectDraw } from './sign/rect-draw';
+import type { PageTools } from './view/page-tools';
 
 /**
  * `<pdf-editor>` — PDF viewer/editor Web Component.
@@ -47,6 +52,13 @@ export class PdfEditorElement extends HTMLElement {
   private session: DocSession | null = null;
   private queue: RenderQueue | null = null;
   private search = new SearchController();
+  private searchFlow = new SearchFlow({
+    session: () => this.session,
+    search: this.search,
+    viewport: () => this.viewport,
+    store: this.store,
+    onError: (e) => this.emitError(e, 'search'),
+  });
   private loadId = 0;
   private stage: Stage = { kind: 'empty' };
   private dialog: PasswordPrompt | null = null;
@@ -61,6 +73,14 @@ export class PdfEditorElement extends HTMLElement {
   private root!: HTMLElement;
   private toolbar!: Toolbar;
   private thumbs!: Thumbnails;
+  private pageTools!: PageTools;
+  private pages!: PagesController;
+  private signer!: SignController;
+  private draw!: RectDraw;
+  private announcer!: HTMLElement;
+  /** Page operations ran in this session, so undo/redo must rebuild the page views. */
+  private pagesTouched = false;
+  private pagesAllowed = false;
   private viewport!: Viewport;
   private panel!: Panel;
   private text!: TextTool;
@@ -266,9 +286,9 @@ export class PdfEditorElement extends HTMLElement {
         onTool: (id) => this.setTool(id),
         onUndo: () => this.undo(),
         onRedo: () => this.redo(),
-        onFind: (q, back) => this.find(q, back),
-        onQueryChange: (q) => this.onQueryChange(q),
-        onMatchAccents: (on) => this.setMatchAccents(on),
+        onFind: (q, back) => this.searchFlow.find(q, back),
+        onQueryChange: (q) => this.searchFlow.onQueryChange(q),
+        onMatchAccents: (on) => this.searchFlow.setMatchAccents(on),
         onOpen: () => this.fileInput.click(),
         onSave: () => void this.saveAndDownload(),
       },
@@ -277,13 +297,22 @@ export class PdfEditorElement extends HTMLElement {
         onPageChange: (p) => this.store.set({ currentPage: p }),
         onError: (e) => this.emitError(e, 'render'),
         onPaint: (p) => this.onPagePainted(p),
-        onScale: () => this.text.relayout(),
+        onScale: () => {
+          this.text.relayout();
+          this.draw?.paint();
+        },
       },
       text: { onDone: () => this.text.done(), onCancel: () => this.text.cancel(), onFormat: (c) => this.text.format(c) },
+      sign: { onSign: () => void this.signer.sign(), onPlacement: () => this.draw.setActive(this.store.state.tool === 'sign' && this.panel.sign.placement === 'visible') },
+      pages: {
+        onAction: (a, opener) => void this.pages.run(a, opener),
+        onSelect: () => this.refreshPageTools(),
+        onMove: (from, to) => this.pages.move(from, to),
+      },
       onFile,
       onPickPage: (i) => this.viewport.scrollToPage(i),
     });
-    ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport } = shell);
+    ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport, pageTools: this.pageTools } = shell);
     ({ panel: this.panel, footer: this.footer, stageEl: this.stageEl, fileInput: this.fileInput } = shell);
     this.toolbar.setTools(enabledTools(parseToolGroups(this.getAttribute('tools'))), this.store.state.tool);
     this.text = new TextTool({
@@ -297,7 +326,6 @@ export class PdfEditorElement extends HTMLElement {
       onHistory: (k) => this.step(k),
       onError: (e) => this.emitError(e, 'render'),
     });
-    this.applyTool(this.store.state.tool);
     this.root.addEventListener('keydown', this.onKey);
     const mark = (): void => {
       PdfEditorElement.active = this;
@@ -307,8 +335,45 @@ export class PdfEditorElement extends HTMLElement {
     for (const n of [...sr.childNodes]) if (n.nodeName !== 'STYLE') sr.removeChild(n);
     sr.append(this.root);
     this.licenseNotice = shell.licenseNotice;
+    this.announcer = h('div', { class: 'pdfe-sr', attrs: { role: 'status', 'aria-live': 'polite', 'data-testid': 'announcer' } });
+    this.root.append(this.announcer);
     this.busy = new DelayedBusy(shell.busy);
     this.renderLicenseNotice();
+    this.pages = new PagesController({
+      t: this.t,
+      root: this.root,
+      tools: this.pageTools,
+      busy: this.busy,
+      session: () => this.session,
+      selection: () => this.thumbs.selection,
+      allowed: () => this.pagesAllowed,
+      flushText: () => this.text.flush(),
+      rebuilt: (sel, page) => this.rebuildPages(sel, page, true),
+      download: (bytes, name) => downloadBytes(bytes, name, this.shadowRoot!),
+      fileName: () => this.store.state.fileName,
+      onError: (e) => this.emitError(e, 'pages'),
+    });
+    this.draw = new RectDraw(
+      { scroller: shell.scroller, get scale() { return shell.viewport.scale; }, pageEl: (i) => shell.viewport.pageEl(i), dims: (i) => this.session?.sizes[i] },
+      (r) => {
+        const d = r ? this.session?.sizes[r.page] : undefined;
+        this.panel.sign.setRect(r ? { page: r.page + 1, w: Math.abs(r.rect[2] - r.rect[0]), h: Math.abs(r.rect[3] - r.rect[1]) } : null);
+        void d;
+      },
+      (n) => this.t('signRectLabel', { n }),
+    );
+    this.signer = new SignController({
+      t: this.t,
+      panel: this.panel.sign,
+      draw: this.draw,
+      busy: this.busy,
+      session: () => this.session,
+      flushText: () => this.text.flush(),
+      replaceDocument: (bytes) => this.replaceWithSigned(bytes),
+      announce: (m) => this.announce(m),
+      onError: (e) => this.emitError(e, 'sign'),
+    });
+    this.applyTool(this.store.state.tool);
 
     this.unsub = this.store.subscribe((changed, s) => this.onState(changed, s));
     if (typeof ResizeObserver !== 'undefined') {
@@ -345,8 +410,10 @@ export class PdfEditorElement extends HTMLElement {
 
   private applyTool(tool: string): void {
     this.root.dataset['activeTool'] = tool;
-    this.panel.showText(tool === 'text');
+    this.panel.showMode(tool === 'text' ? 'text' : tool === 'sign' ? 'sign' : 'doc');
     this.text.setActive(tool === 'text');
+    this.draw?.setActive(tool === 'sign' && this.panel.sign.placement === 'visible');
+    this.root.dataset['signDraw'] = tool === 'sign' && this.panel.sign.placement === 'visible' ? 'on' : 'off';
   }
 
   /** The engine flushed a text edit: re-render the pages and mark the document dirty. */
@@ -358,7 +425,7 @@ export class PdfEditorElement extends HTMLElement {
     this.session?.refresh();
     this.queue?.clear();
     this.viewport.invalidate();
-    this.resetSearch();
+    this.searchFlow.reset();
     this.store.set({ dirty: true });
     this.syncUndo();
   }
@@ -490,14 +557,65 @@ export class PdfEditorElement extends HTMLElement {
     this.thumbs.setDocument(session.sizes, this.queue);
     this.thumbs.setActive(this.store.state.currentPage);
     this.panel.text.format.setFonts(renderableFonts());
-    this.panel.setInfo({
-      pageCount: session.pageCount,
-      version: session.pdfVersion,
-      encrypted: session.encrypted,
-      signatures: session.verifySignatures(),
-    });
+    this.panel.setInfo(this.docInfo(session));
+    const tier = licenseTier();
+    this.pagesAllowed = tier !== 'Free';
+    this.pagesTouched = false;
+    this.draw.clear();
+    this.panel.sign.setAvailability(tier !== 'Enterprise' ? 'upsell' : session.verifySignatures() === null ? 'unsupported' : 'ok');
+    this.refreshPageTools();
     if (initial && this.store.state.fitWidth) this.refit();
     this.syncAll();
+  }
+
+  private docInfo(session: DocSession) {
+    return { pageCount: session.pageCount, version: session.pdfVersion, encrypted: session.encrypted, signatures: session.verifySignatures() };
+  }
+
+  private refreshPageTools(): void {
+    this.pageTools.update({ allowed: this.pagesAllowed, hasDoc: !!this.session, pageCount: this.store.state.pageCount, selection: this.thumbs.selection });
+  }
+
+  private announce(msg: string): void {
+    this.announcer.textContent = '';
+    setTimeout(() => (this.announcer.textContent = msg), 30);
+  }
+
+  /**
+   * The page structure changed (rotate, delete, move, or an undo/redo of one): rebuild the
+   * viewport, thumbnails and facts from the engine's committed state.
+   */
+  private rebuildPages(selection: number[], page: number, userEdit: boolean): void {
+    const s = this.session;
+    if (!s) return;
+    this.text.reset();
+    s.refresh();
+    this.queue?.clear();
+    const top = this.viewport.scroller.scrollTop;
+    const cur = Math.max(0, Math.min(page, s.pageCount - 1));
+    this.viewport.setDocument(s.sizes, this.queue, this.store.state.zoom);
+    this.thumbs.setDocument(s.sizes, this.queue, selection);
+    this.store.set({ pageCount: s.pageCount, currentPage: cur, ...(userEdit ? { dirty: true } : {}) });
+    this.thumbs.setActive(cur);
+    this.panel.setInfo(this.docInfo(s));
+    this.searchFlow.reset();
+    this.draw.clear();
+    this.syncUndo();
+    this.refreshPageTools();
+    if (userEdit) {
+      this.pagesTouched = true;
+      this.viewport.scrollToPage(cur);
+    } else {
+      this.viewport.scroller.scrollTop = top;
+    }
+  }
+
+  /** Replace the open document with freshly signed bytes (undo history starts over). */
+  private async replaceWithSigned(bytes: Uint8Array): Promise<void> {
+    const name = this.store.state.fileName || 'document.pdf';
+    await this.load(bytes, undefined, name);
+    this.store.set({ tool: 'select' });
+    this.dispatchEvent(new CustomEvent('signed', { detail: { bytes }, bubbles: true, composed: true }));
   }
 
   private fail(e: unknown, code: PdfEditorErrorCode): void {
@@ -575,49 +693,6 @@ export class PdfEditorElement extends HTMLElement {
     this.viewport.setScale(scale);
   }
 
-  // ── Search ──────────────────────────────────────────────────────────────
-
-  private find(query: string, backward: boolean): void {
-    const session = this.session;
-    if (!session || !query) return;
-    try {
-      if (query !== this.search.query) this.search.start(query, (q) => session.search(q, !this.store.state.matchAccents));
-      else this.search.step(backward);
-    } catch (e) {
-      this.search.clear();
-      this.viewport.setHits([], -1);
-      this.store.set({ query, matchIndex: -1, matchCount: 0, searchFailed: true });
-      this.emitError(e, 'search');
-      return;
-    }
-    this.showMatches();
-  }
-
-  private onQueryChange(query: string): void {
-    if (query === this.search.query) return;
-    this.resetSearch();
-  }
-
-  private setMatchAccents(on: boolean): void {
-    this.store.set({ matchAccents: on });
-    this.resetSearch();
-  }
-
-  /** Drop cached matches/highlights (the next Enter searches the current document state afresh). */
-  private resetSearch(): void {
-    this.search.clear();
-    this.viewport.setHits([], -1);
-    this.store.set({ query: '', matchIndex: -1, matchCount: 0, searchFailed: false });
-  }
-
-  private showMatches(): void {
-    const { matches, index, query } = this.search;
-    this.viewport.setHits(matches, index);
-    this.store.set({ query, matchIndex: index, matchCount: matches.length, searchFailed: false });
-    const cur = this.search.current();
-    if (cur) this.viewport.scrollToRect(cur.pageIndex, cur.bounds);
-  }
-
   // ── Save / undo ─────────────────────────────────────────────────────────
 
   private async saveAndDownload(): Promise<void> {
@@ -637,11 +712,14 @@ export class PdfEditorElement extends HTMLElement {
     // An open block is committed first (it becomes the newest undo step) so undo/redo never loses typing.
     this.text.flush();
     const changed = kind === 'undo' ? s.undo() : s.redo();
-    if (changed) {
+    if (changed && this.pagesTouched) {
+      this.rebuildPages(this.thumbs.selection, this.store.state.currentPage, false);
+      this.store.set({ dirty: true });
+    } else if (changed) {
       s.refresh();
       this.queue?.clear();
       this.viewport.invalidate();
-      this.resetSearch();
+      this.searchFlow.reset();
       this.store.set({ dirty: true });
     }
     this.syncUndo();

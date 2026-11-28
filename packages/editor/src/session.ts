@@ -5,8 +5,9 @@ import {
   availableFonts,
   isPdfEncrypted,
   PdfRenderWorker,
+  currentLicenseTier,
 } from '@rectopdf/sdk';
-import type { PdfDocument, SearchMatch, SignatureVerification } from '@rectopdf/sdk';
+import type { PdfDocument, SearchMatch, SignatureVerification, SignOptions } from '@rectopdf/sdk';
 import { dimsFromGeometry } from './geometry';
 import type { PageDims } from './geometry';
 import type { Pixels } from './view/render-queue';
@@ -76,7 +77,7 @@ function toImageData(px: Pixels): Pixels {
 
 /** An open document: SDK editor + a committed-state document for read access. */
 export class DocSession {
-  readonly sizes: PageDims[];
+  sizes: PageDims[];
   private doc: PdfDocument;
   private worker: PdfRenderWorker | null = null;
 
@@ -87,16 +88,20 @@ export class DocSession {
   ) {
     this.doc = editor.committedDocument();
     try {
-      const n = editor.pageCount();
-      this.sizes = Array.from({ length: n }, (_, i) => {
-        if (typeof this.doc.pageGeometry !== 'function') return this.doc.pageSize(i);
-        const g = this.doc.pageGeometry(i);
-        return dimsFromGeometry(g.box, g.rotate);
-      });
+      this.sizes = this.readSizes();
     } catch (e) {
       this.doc.free();
       throw e;
     }
+  }
+
+  private readSizes(): PageDims[] {
+    const n = this.editor.pageCount();
+    return Array.from({ length: n }, (_, i) => {
+      if (typeof this.doc.pageGeometry !== 'function') return this.doc.pageSize(i);
+      const g = this.doc.pageGeometry(i);
+      return dimsFromGeometry(g.box, g.rotate);
+    });
   }
 
   get pageCount(): number {
@@ -167,6 +172,34 @@ export class DocSession {
     }
   }
 
+  /** Rotate pages (0-based) by `delta` degrees (a multiple of 90) from their current rotation. */
+  rotatePages(indices: readonly number[], delta: number): void {
+    for (const i of indices) {
+      const cur = this.sizes[i]?.rotate ?? 0;
+      this.editor.rotatePage(i, (((cur + delta) % 360) + 360) % 360);
+    }
+  }
+
+  /** Delete pages (0-based), highest index first so earlier indices stay valid. */
+  deletePages(indices: readonly number[]): void {
+    for (const i of [...indices].sort((a, b) => b - a)) this.editor.deletePage(i);
+  }
+
+  /** Move the page at `from` so it ends up at index `to`. */
+  movePage(from: number, to: number): void {
+    this.editor.movePage(from, to);
+  }
+
+  /** Bytes of the committed state (the base of extraction and signing). */
+  committedBytes(): Uint8Array {
+    return this.editor.committedSnapshot() ?? this.bytes;
+  }
+
+  /** Extract the pages (0-based indices) of the current state into a new PDF. */
+  extractPages(indices: readonly number[]): Uint8Array {
+    return extractFrom(this.committedBytes(), indices, this.pageCount);
+  }
+
   /** Serialise the current state to PDF bytes. */
   save(): Uint8Array {
     return this.editor.save();
@@ -192,6 +225,7 @@ export class DocSession {
   refresh(): void {
     this.doc.free();
     this.doc = this.editor.committedDocument();
+    this.sizes = this.readSizes();
     this.syncWorker();
   }
 
@@ -271,5 +305,61 @@ export function renderableFonts(): string[] {
     return list.length ? list : [...FALLBACK_FONTS];
   } catch {
     return [...FALLBACK_FONTS];
+  }
+}
+
+/** Extract `indices` from `bytes` into a new PDF (a contiguous run uses the engine's range extraction). */
+export function extractFrom(bytes: Uint8Array, indices: readonly number[], pageCount: number): Uint8Array {
+  const sel = [...new Set(indices)].filter((i) => i >= 0 && i < pageCount).sort((a, b) => a - b);
+  if (sel.length === 0) throw new Error('No pages selected');
+  const ed = PdfEditor.open(bytes);
+  try {
+    if (sel[sel.length - 1]! - sel[0]! + 1 === sel.length) return ed.extractPages(sel[0]!, sel[sel.length - 1]! + 1);
+    // Non-contiguous: drop every other page from a scratch copy.
+    const keep = new Set(sel);
+    for (let i = pageCount - 1; i >= 0; i--) if (!keep.has(i)) ed.deletePage(i);
+    return ed.save();
+  } finally {
+    ed.free();
+  }
+}
+
+/** Inputs of {@link signBytes}. */
+export interface SignRequest {
+  key: Uint8Array;
+  cert: Uint8Array;
+  reason: string;
+  location: string;
+  /** Visible rectangle in PDF user space on `pageIndex`; `null` for an invisible signature. */
+  rect: [number, number, number, number] | null;
+  pageIndex: number;
+}
+
+/**
+ * Sign `bytes` with a PKCS#8 DER key and DER certificate. The key and certificate buffers are
+ * zeroed before returning (also on failure); nothing is logged.
+ */
+export function signBytes(bytes: Uint8Array, req: SignRequest): Uint8Array {
+  let ed: PdfEditor | null = null;
+  try {
+    ed = PdfEditor.open(bytes);
+    const opts: SignOptions = { rect: req.rect ?? [0, 0, 0, 0], pageIndex: req.pageIndex, fieldName: 'Signature1' };
+    if (req.reason) opts.reason = req.reason;
+    if (req.location) opts.location = req.location;
+    return ed.signPdf(req.key, req.cert, opts);
+  } finally {
+    req.key.fill(0);
+    req.cert.fill(0);
+    ed?.free();
+  }
+}
+
+/** Licence tier reported by the engine (`Free` when it cannot be read). */
+export function licenseTier(): 'Free' | 'Pro' | 'Enterprise' {
+  try {
+    const tier = currentLicenseTier();
+    return tier === 'Pro' || tier === 'Enterprise' ? tier : 'Free';
+  } catch {
+    return 'Free';
   }
 }

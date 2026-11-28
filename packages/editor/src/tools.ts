@@ -20,6 +20,7 @@ export interface ToolDef {
 const registry: ToolDef[] = [
   { id: 'select', group: 'view', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle', shortcut: 'v' },
   { id: 'text', group: 'text', icon: 'text', label: 'toolText', title: 'toolTextTitle', showLabel: true },
+  { id: 'sign', group: 'sign', icon: 'sign', label: 'toolSign', title: 'toolSignTitle', showLabel: true },
 ];
 
 /** Register a tool (idempotent per id). */

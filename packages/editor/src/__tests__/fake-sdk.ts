@@ -4,6 +4,11 @@ import { vi } from 'vitest';
 export const sdk = (() => {
   const state = {
     pages: 3,
+    tier: 'Pro' as string,
+    geometry: false,
+    rotations: [0, 0, 0, 0, 0, 0] as number[],
+    pageOps: [] as string[],
+    signCalls: [] as Array<{ key: number[]; cert: number[]; opts: unknown }>,
     initCalls: 0,
     licenseError: null as string | Error | null,
     activated: [] as string[],
@@ -23,6 +28,7 @@ export const sdk = (() => {
   const text = (b: Uint8Array): string => new TextDecoder().decode(b.subarray(0, 8));
   class FakeDoc {
     pageSize = vi.fn((i: number) => ({ widthPt: 600 + i, heightPt: 800 }));
+    pageGeometry = !state.geometry ? undefined : vi.fn((i: number) => ({ box: [0, 0, 600, 800] as [number, number, number, number], rotate: (state.rotations[i] ?? 0) as 0 | 90 | 180 | 270 }));
     search = vi.fn((q: string, opts?: unknown) =>
       (state.searchArgs.push([q, opts]), state.searchError
         ? (() => {
@@ -46,6 +52,28 @@ export const sdk = (() => {
       return new FakeEditor(b);
     });
     pageCount = () => state.pages;
+    rotatePage = vi.fn((i: number, deg: number) => {
+      state.pageOps.push(`rotate(${i},${deg})`);
+      state.rotations[i] = deg;
+      state.undoStack++;
+    });
+    deletePage = vi.fn((i: number) => {
+      state.pageOps.push(`delete(${i})`);
+      state.pages--;
+      state.undoStack++;
+    });
+    movePage = vi.fn((a: number, b: number) => {
+      state.pageOps.push(`move(${a},${b})`);
+      state.undoStack++;
+    });
+    extractPages = vi.fn((a: number, b: number) => {
+      state.pageOps.push(`extract(${a},${b})`);
+      return new Uint8Array([1, 2, 3]);
+    });
+    signPdf = vi.fn((key: Uint8Array, cert: Uint8Array, opts: unknown) => {
+      state.signCalls.push({ key: [...key], cert: [...cert], opts });
+      return new Uint8Array([37, 80, 68, 70, 45, 83]);
+    });
     committedDocument = vi.fn(() => new FakeDoc());
     renderPage = vi.fn((_i: number, scale: number) => {
       const w = Math.max(1, Math.round(10 * scale));
@@ -135,6 +163,7 @@ export const sdkModule = {
   initPdfSdk: sdk.initPdfSdk,
   activateLicense: sdk.activateLicense,
   isPdfEncrypted: sdk.isPdfEncrypted,
+  currentLicenseTier: vi.fn(() => sdk.state.tier),
   availableFonts: vi.fn(() => ['Helvetica', 'Times-Roman', 'Courier']),
   // No render worker in the fake SDK: the session renders on the main thread.
   PdfRenderWorker: { spawn: vi.fn(() => null) },
@@ -145,6 +174,11 @@ export const PDF = enc('%PDF-1.7\nfake');
 
 export function resetSdk(): void {
   sdk.state.pages = 3;
+  sdk.state.tier = 'Pro';
+  sdk.state.geometry = false;
+  sdk.state.rotations = [0, 0, 0, 0, 0, 0];
+  sdk.state.pageOps = [];
+  sdk.state.signCalls = [];
   sdk.state.initCalls = 0;
   sdk.state.licenseError = null;
   sdk.state.activated = [];
