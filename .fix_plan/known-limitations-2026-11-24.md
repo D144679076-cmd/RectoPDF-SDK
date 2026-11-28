@@ -139,14 +139,14 @@ Evidence (Firefox 1572 build from Playwright, WSL2, 7 GB; 25-60 repeats per vari
 
 | # | Limitation | Impact |
 |---|---|---|
-| JS1 | No Acrobat AForm functions (`AFNumber_*`, `AFPercent_*`, `AFDate_*`, `AFTime_*`, `AFSpecial_*`, `AFSimple_Calculate`, `AFRange_Validate`) in `src/js/pdf_api.rs` bootstrap | Number/date/percent fields in real forms are not formatted; their scripts throw `ReferenceError` (logged, ignored) |
-| JS2 | `util.printd`/`util.printx` return `""`; `util.printf`/`util.scand` missing | Scripts using them blank the displayed value |
-| JS3 | `doc.getField(name).value` always `""`; `f.value = x` not captured (only `setValue`) | Calculate scripts produce wrong results |
-| JS4 | No `event.target`, `willCommit`, `selStart/selEnd`, `changeEx`; `event.value = ""` cannot clear a field | Keystroke scripts misbehave |
+| JS1 | **Resolved 2026-11-28 (W7d, engine af4f85e): AForm library in `src/js/aform_*.js`** — was: No Acrobat AForm functions (`AFNumber_*`, `AFPercent_*`, `AFDate_*`, `AFTime_*`, `AFSpecial_*`, `AFSimple_Calculate`, `AFRange_Validate`) in `src/js/pdf_api.rs` bootstrap | Number/date/percent fields in real forms are not formatted; their scripts throw `ReferenceError` (logged, ignored) |
+| JS2 | **Resolved 2026-11-28 (W7d, engine af4f85e): `util.printf/printd/printx/scand`** — was: `util.printd`/`util.printx` return `""`; `util.printf`/`util.scand` missing | Scripts using them blank the displayed value |
+| JS3 | **Resolved 2026-11-28 (W7d, engine af4f85e): real values, `f.value =` captured** — was: `doc.getField(name).value` always `""`; `f.value = x` not captured (only `setValue`) | Calculate scripts produce wrong results |
+| JS4 | **Resolved 2026-11-28 (W7d, engine af4f85e): `event.target/willCommit/selStart/selEnd`, clearing; `changeEx`/`commitKey` are placeholders** — was: No `event.target`, `willCommit`, `selStart/selEnd`, `changeEx`; `event.value = ""` cannot clear a field | Keystroke scripts misbehave |
 | JS5 | ~~`js_str` escapes only `\` and `"`~~ **Resolved 2026-11-26**: `js_str` and wasm `json_str` now share `str_literal::quote` (escapes `\`, `"`, all chars < U+0020, U+2028/2029); tests in `tests/js_string_escape.rs` (round-trip + injection) | Was: multiline field actions failed with `SyntaxError` |
-| JS6 | Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
-| JS7 | No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
-| JS8 | `@rectopdf/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
+| JS6 | **Resolved 2026-11-28 (W7d, engine af4f85e): `/Names /JavaScript` loaded** — was: Document-level `/Names /JavaScript` scripts not loaded | Helper functions defined by the form are missing |
+| JS7 | **Resolved in the engine 2026-11-28 (W7d, engine af4f85e): `/CO` cascade + `commit_field_value` + `set_text_field_display`; editor wiring pending (T3)** — was: No `/AcroForm /CO` calculation cascade; format result does not update the appearance stream | Even correct JS does not change what is rendered |
+| JS8 | **Open: engine entry points `WasmEditor::commit_field_value`/`run_field_action` exist, SDK/FormLayer wiring is T3** — was: `@rectopdf/sdk` TS API and `pdf-ui-core` `FormLayer` don't expose/call `enable_javascript`/`run_field_action` | JS only reachable via raw wasm bindings |
 
 
 ## Free web app + daily quota (G8, 2026-11-27)
