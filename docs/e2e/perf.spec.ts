@@ -95,14 +95,17 @@ test('editor tab: scrolling through all pages leaves no blank pages', async ({ p
   const n = await canvases.count();
   for (let i = 0; i < n; i++) {
     await canvases.nth(i).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(400);
-    const ink = await canvases.nth(i).evaluate((c: HTMLCanvasElement) => {
+    // A canvas that is not painted yet can still be 0x0 (getImageData throws): poll until it holds ink.
+    const readInk = (): Promise<number> => canvases.nth(i).evaluate((c: HTMLCanvasElement) => {
+      if (c.width === 0 || c.height === 0) return 0;
       const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
       if (!d) return 0;
       let k = 0;
       for (let j = 0; j < d.length; j += 32) if (d[j]! < 200) k++;
       return k;
     });
+    let ink = 0;
+    for (let tries = 0; tries < 20 && ink < 20; tries++) { await page.waitForTimeout(400); ink = await readInk(); }
     if (ink < 20) blank.push(i + 1);
   }
   console.log('PERF ' + JSON.stringify({ browser: browserName, editorScrollMs: scrollMs, pages: n, blankPages: blank }));

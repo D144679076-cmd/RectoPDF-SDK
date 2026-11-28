@@ -15,7 +15,7 @@ No. The engine runs in the user's browser and the PDF bytes stay there. Recto do
 
 ## How big is it?
 
-The engine is one `.wasm` file. Measured on 2026-11-27 with brotli at quality 11: the read-only viewer build is 3.2 MB, and the full SDK build is 4.2 MB. The `<pdf-editor>` JavaScript itself (without the `.wasm`) is 23 KB brotli. Most of the size is bundled fonts and character maps. The binary is loaded once and cached by the browser. Details and the method are on [WASM bundle size](./guide/wasm-bundle-size).
+The engine is one `.wasm` file. Measured on 2026-11-28 with brotli at quality 11: the read-only viewer build is 3.2 MB, and the full SDK build is 4.2 MB. The `<pdf-editor>` JavaScript itself (without the `.wasm`) is 29 KB brotli. Most of the size is bundled fonts and character maps. The binary is loaded once and cached by the browser. Details and the method are on [WASM bundle size](./guide/wasm-bundle-size).
 
 ## Which browsers does it support?
 
@@ -43,7 +43,7 @@ Yes, in the SDK and the editor, when the user knows the password. The editor sho
 
 ## Can it sign PDFs?
 
-Yes in Rust, with the `signatures` feature and an Enterprise key. The published browser WebAssembly build does not include signing, so browser signing needs a custom engine build. The PAdES levels B-B, B-T, B-LT and B-LTA are supported by the engine; see [PAdES signatures](./recipes/sign-pades).
+Yes, with an Enterprise key. Signing works in Rust (`signatures` feature) and, since 2026-11-27, in the SDK's browser WebAssembly builds, which include `signatures` and `trust-roots` (the read-only viewer build does not). `<pdf-editor>` has no Sign button yet, only a verify panel; you sign through the SDK in code. The PAdES levels B-B, B-T, B-LT and B-LTA are supported by the engine; see [PAdES signatures](./recipes/sign-pades).
 
 ## Can I use it on a server or in Rust?
 

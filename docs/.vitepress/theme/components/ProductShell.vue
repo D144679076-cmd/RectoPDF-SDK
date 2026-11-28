@@ -25,7 +25,7 @@
           <a :href="l('/docs/')">{{ t.footer.docs }}</a>
           <a :href="l('/pricing')">{{ t.footer.pricing }}</a>
           <a :href="l('/docs/guide/licensing')">{{ t.footer.license }}</a>
-          <a :href="l('/pricing') + '#contact'">{{ t.footer.contact }}</a>
+          <a :href="footContact.href" :target="footContact.external ? '_blank' : undefined" :rel="footContact.external ? 'noopener' : undefined">{{ t.footer.contact }}</a>
         </nav>
         <p class="mono muted">{{ t.footer.updated }} {{ LAST_UPDATED }}</p>
       </div>
@@ -35,6 +35,7 @@
 <script setup lang="ts">
 import RectoMark from './RectoMark.vue';
 import { useLang } from '../lib/useLang';
-import { LAST_UPDATED } from '../../recto';
+import { LAST_UPDATED, contactLink } from '../../recto';
 const { t, l, alt, code } = useLang();
+const footContact = contactLink();
 </script>

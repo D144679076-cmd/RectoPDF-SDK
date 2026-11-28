@@ -6,7 +6,7 @@ test('home renders the hero H1 with JavaScript disabled', async ({ browser }) =>
   const page = await ctx.newPage();
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit PDFs in the browser. The file never leaves the device.');
-  await expect(page.locator('dl.facts-grid')).toContainText('1,360+');
+  await expect(page.locator('dl.facts-grid')).toContainText('1,370+');
   await ctx.close();
 });
 
@@ -44,7 +44,11 @@ test('sections present, pricing and limits content', async ({ page }) => {
   await expect(page.locator('#limits')).toContainText("What it doesn't do yet");
   await expect(page.locator('#faq details')).toHaveCount(6);
   await expect(page.locator('.p-footer a[href="https://lynx-lab.org"]')).toBeVisible();
-  await expect(page.getByTestId('buy-pro')).toHaveAttribute('href', /^mailto:/);
+  // No invented mailbox: Buy Pro goes to the company contact form in a new tab until a real address is configured.
+  await expect(page.getByTestId('buy-pro')).toHaveAttribute('href', 'https://lynx-lab.org/#contact');
+  await expect(page.getByTestId('buy-pro')).toHaveAttribute('target', '_blank');
+  await expect(page.getByTestId('contact-sales')).toHaveAttribute('href', 'https://lynx-lab.org/#contact');
+  await expect(page.locator('#pricing')).toContainText('LynxLabVN contact form');
 });
 
 for (const path of ['/', '/pricing', '/faq', '/compare/pdfjs', '/app', '/vi/', '/vi/pricing', '/docs/', '/docs/guide/licensing']) {

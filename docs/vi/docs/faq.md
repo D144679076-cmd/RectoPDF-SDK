@@ -15,7 +15,7 @@ Không. Engine chạy trong trình duyệt của người dùng và dữ liệu 
 
 ## Dung lượng là bao nhiêu?
 
-Engine là một file `.wasm`. Đo ngày 2026-11-27 với brotli mức 11: bản trình xem chỉ đọc là 3,2 MB, bản SDK đầy đủ là 4,2 MB. Riêng JavaScript của `<pdf-editor>` (không tính `.wasm`) là 23 KB brotli. Phần lớn dung lượng là phông chữ và bảng ký tự đi kèm. File được tải một lần và trình duyệt lưu cache. Chi tiết và phương pháp đo nằm ở trang [WASM bundle size](/docs/guide/wasm-bundle-size) (tiếng Anh).
+Engine là một file `.wasm`. Đo ngày 2026-11-28 với brotli mức 11: bản trình xem chỉ đọc là 3,2 MB, bản SDK đầy đủ là 4,2 MB. Riêng JavaScript của `<pdf-editor>` (không tính `.wasm`) là 29 KB brotli. Phần lớn dung lượng là phông chữ và bảng ký tự đi kèm. File được tải một lần và trình duyệt lưu cache. Chi tiết và phương pháp đo nằm ở trang [WASM bundle size](/docs/guide/wasm-bundle-size) (tiếng Anh).
 
 ## Trình duyệt nào được hỗ trợ?
 
@@ -43,7 +43,7 @@ Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có m
 
 ## Có ký được PDF không?
 
-Có, bằng Rust, với feature `signatures` và khóa Enterprise. Bản WebAssembly cho trình duyệt đã phát hành không gồm chức năng ký, nên ký trong trình duyệt cần bản dựng engine riêng. Engine hỗ trợ các mức PAdES B-B, B-T, B-LT và B-LTA; xem [PAdES signatures](/docs/recipes/sign-pades) (tiếng Anh).
+Có, với khóa Enterprise. Ký hoạt động trong Rust (feature `signatures`) và, từ 2026-11-27, trong các bản WebAssembly của SDK cho trình duyệt, vốn đã gồm `signatures` và `trust-roots` (bản viewer chỉ-đọc thì không). `<pdf-editor>` chưa có nút Ký, chỉ có bảng xác minh; bạn ký qua SDK bằng code. Engine hỗ trợ các mức PAdES B-B, B-T, B-LT và B-LTA; xem [PAdES signatures](/docs/recipes/sign-pades) (tiếng Anh).
 
 ## Dùng trên máy chủ hoặc bằng Rust được không?
 

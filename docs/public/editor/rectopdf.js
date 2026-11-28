@@ -513,6 +513,37 @@ export class WasmDocument {
         }
     }
     /**
+     * Search all pages for `query` with explicit options.
+     *
+     * Same JSON shape as [`search_text`]. `case_sensitive` selects exact-case
+     * matching; `ignore_diacritics` folds accents (`Viet` matches `Việt`,
+     * `duong` matches `đường`). Both forms are NFC/NFD insensitive.
+     * @param {string} query
+     * @param {boolean} case_sensitive
+     * @param {boolean} ignore_diacritics
+     * @returns {string}
+     */
+    search_text_opts(query, case_sensitive, ignore_diacritics) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.wasmdocument_search_text_opts(this.__wbg_ptr, ptr0, len0, case_sensitive, ignore_diacritics);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
      * Search all pages for matches of the regex `pattern`.
      *
      * Returns a JSON array identical in shape to [`search_text`]: each element
@@ -529,6 +560,36 @@ export class WasmDocument {
             const ptr0 = passStringToWasm0(pattern, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             const len0 = WASM_VECTOR_LEN;
             const ret = wasm.wasmdocument_search_text_regex(this.__wbg_ptr, ptr0, len0, case_sensitive);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * Regex search with explicit options; see [`search_text_regex`].
+     *
+     * `ignore_diacritics` strips accents from page text and pattern before
+     * matching. Returns an error when `pattern` is an invalid regex.
+     * @param {string} pattern
+     * @param {boolean} case_sensitive
+     * @param {boolean} ignore_diacritics
+     * @returns {string}
+     */
+    search_text_regex_opts(pattern, case_sensitive, ignore_diacritics) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(pattern, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.wasmdocument_search_text_regex_opts(this.__wbg_ptr, ptr0, len0, case_sensitive, ignore_diacritics);
             var ptr2 = ret[0];
             var len2 = ret[1];
             if (ret[3]) {
@@ -897,6 +958,22 @@ export class WasmEditor {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.wasmeditor_commit_text_edit(this.__wbg_ptr, page_index, frame_id, ptr0, len0);
         return ret !== 0;
+    }
+    /**
+     * Serialise the committed state (original bytes plus the writer pool as an
+     * incremental update) so a second engine instance (a render worker) can
+     * reproduce exactly what [`make_committed_doc`](Self::make_committed_doc) renders.
+     *
+     * Unlike [`save`](Self::save) this does **not** apply the trial watermark and does
+     * not replace the editor's base bytes, so it is safe to call after every commit.
+     * @returns {Uint8Array}
+     */
+    committed_snapshot() {
+        const ret = wasm.wasmeditor_committed_snapshot(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * Convert the open document to a PDF/A conformance level in place.

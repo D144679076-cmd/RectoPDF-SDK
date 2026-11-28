@@ -23,10 +23,17 @@ export const LICENSE_NAME = 'Elastic License 2.0';
 export const LAST_UPDATED = '2026-11-28';
 
 // ---- Config the maintainer fills in -------------------------------------------------------------
-/** Payment link for "Buy Pro". Empty = Buy Pro opens a mailto to CONTACT_EMAIL. */
+/** Payment link for "Buy Pro". Empty = Buy Pro opens the contact route (see contactLink). */
 export const PAYMENT_URL = '';
-/** PLACEHOLDER: replace with the real sales inbox. Used by Buy Pro and Contact sales. */
-export const CONTACT_EMAIL = 'contact@lynx-lab.org';
+/** Optional sales inbox. Empty until the maintainer supplies a real address (never invent one). When set, Buy Pro / Contact sales use mailto. */
+export const CONTACT_EMAIL = '';
+/** Company contact form, used while CONTACT_EMAIL is empty. Opens in a new tab. */
+export const CONTACT_FORM_URL = `${COMPANY_URL}/#contact`;
+/** Where Buy Pro / Contact sales / Contact links go: mailto when CONTACT_EMAIL is set, otherwise the company contact form (new tab). */
+export function contactLink(subject?: string): { href: string; external: boolean } {
+  if (CONTACT_EMAIL) return { href: `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`, external: false };
+  return { href: CONTACT_FORM_URL, external: true };
+}
 /** Recto Free app (/app): a Pro key domain-locked to recto.lynx-lab.org, minted with `keygen`. Empty = view-only, "not configured". */
 export const FREE_APP_LICENSE_KEY = '';
 /** Origin of the quota Worker. Same-origin by default; the Worker is routed on recto.lynx-lab.org/quota/*. The app calls QUOTA_URL + '/quota/claim'. Empty = not configured. */
@@ -37,10 +44,10 @@ export const FREE_DAILY_LIMIT = 3;
 export const DEMO_BASE = '/demo/';
 export const EDITOR_BASE = '/editor/';
 
-/** Measured 2026-11-27 on the published builds (docs/docs/guide/wasm-bundle-size.md). */
-export const SIZES = { viewerBrotliMB: '3.2', sdkBrotliMB: '4.2', viewerBytes: 3205027, sdkBytes: 4156628, measured: '2026-11-27' } as const;
-/** Measured 2026-11-28: `cargo test --no-fail-fast --features "render writer forms crypto search signatures trust-roots ua"` on engine commit 4691ce9 (clean checkout): 1,363 passed, 1 failed (snapshots_match_mupdf_reference needs the external MuPDF reference). Default features alone run 628. */
-export const RUST_TESTS = '1,360+';
+/** Measured 2026-11-28 on release builds (docs/docs/guide/wasm-bundle-size.md). */
+export const SIZES = { viewerBrotliMB: '3.2', sdkBrotliMB: '4.2', viewerBytes: 3201462, sdkBytes: 4164880, measured: '2026-11-28' } as const;
+/** Measured 2026-11-28 on engine commit a691f0a (clean worktree): `cargo test --no-fail-fast --features "render writer forms crypto search signatures trust-roots ua"`: 1,374 passed, 1 failed (snapshots_match_mupdf_reference needs the external MuPDF reference). Default features alone run far fewer. */
+export const RUST_TESTS = '1,370+';
 
 /** Package names, identical to the `name` fields of the packages and the crate. */
 export const PKG = {

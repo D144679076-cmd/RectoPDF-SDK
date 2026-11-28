@@ -14,7 +14,7 @@ export interface Strings {
     errNotPdf: string; errEncrypted: string; errEngine: string; errGeneric: string; editorHint: string; editorFail: string; rendering: string;
     compiling: string; opening: string; searching: string; extracting: string; retry: string; fetching: string; saving: string; cancel: string;
   };
-  pricing: { h: string; lead: string; free: string; pro: string; ent: string; perYear: string; entPrice: string; freeList: string[]; proList: string[]; entList: string[]; freeCta: string; proCta: string; entCta: string; note: string; mailSubjectPro: string; mailSubjectEnt: string };
+  pricing: { h: string; lead: string; free: string; pro: string; ent: string; perYear: string; entPrice: string; freeList: string[]; proList: string[]; entList: string[]; freeCta: string; proCta: string; entCta: string; note: string; mailSubjectPro: string; mailSubjectEnt: string; formNote: string };
   limits: { h: string; items: string[]; foot: string };
   faq: { h: string; items: [string, string][] };
   footer: { by: string; docs: string; pricing: string; license: string; contact: string; updated: string; credit: string };
@@ -35,7 +35,7 @@ export const en: Strings = {
     chipSigned: 'Signed · PAdES B-LT · integrity OK', chipRedact: '1 redaction applied',
     caption: 'An edited word, a search hit, a true redaction (the text is removed, not covered) and a verified signature — all done client-side.',
   },
-  facts: { rust: 'Rust tests', browsers: 'Browsers tested', viewer: 'Viewer download', sdk: 'Full SDK', license: 'License', note: 'Sizes measured 2026-11-27 on the published builds.', brotli: 'brotli' },
+  facts: { rust: 'Rust tests', browsers: 'Browsers tested', viewer: 'Viewer download', sdk: 'Full SDK', license: 'License', note: 'Sizes measured 2026-11-28 on the published builds.', brotli: 'brotli' },
   what: {
     h: 'What it does', cap: 'Capability', how: 'How it works', tier: 'Tier',
     rows: [
@@ -78,15 +78,16 @@ export const en: Strings = {
     entList: ['Everything in Pro', 'PAdES signatures B-B to B-LTA', 'PDF/A, PDF/UA, encryption', 'REST server (pdf-server) and Rust crate support'],
     freeCta: 'Open the free editor', proCta: 'Buy Pro', entCta: 'Contact sales',
     note: 'Prices in US dollars. See Licensing for exactly what each tier unlocks in the engine.',
-    mailSubjectPro: 'Recto Pro licence', mailSubjectEnt: 'Recto Enterprise enquiry',
+    mailSubjectPro: 'Recto Pro licence', mailSubjectEnt: 'Recto Enterprise enquiry', formNote: '(LynxLabVN contact form)',
   },
   limits: {
     h: "What it doesn't do yet",
     items: [
       "Acrobat's AF (associated files) helpers are not implemented.",
       'Non-embedded CJK fonts fall back to the bundled Liberation and DejaVu fonts, which have no CJK glyphs; embedded CJK fonts render.',
-      "The editor's sign button and page tools (add, delete, move, rotate) are in development. The engine and SDK can already sign and edit pages.",
+      "The editor has no Sign button yet (it has a signature verify panel) and no page tools (add, delete, move, rotate). The engine and SDK can already sign and edit pages.",
       'The editor has no annotation, form or redaction tools in its interface yet; they exist in the SDK.',
+      'Inside an open line there is no undo (undo works per committed edit), and bold or italic on an original font is drawn synthetically.',
     ],
     foot: 'The full list is kept with the engine and published with each release.',
   },
@@ -94,7 +95,7 @@ export const en: Strings = {
     h: 'FAQ',
     items: [
       ['Is my PDF uploaded?', "No. The engine runs in the user's browser and the file bytes stay there. Recto does not contact a Recto server: license keys are verified offline and the editor makes no analytics calls. Your own code may still fetch the PDF from your server, and signature timestamping contacts the authorities you configure."],
-      ['How big is it?', 'Measured 2026-11-27 with brotli: the read-only viewer is 3.2 MB and the full SDK is 4.2 MB, plus about 23 KB of JavaScript for the editor element. Most of the weight is bundled fonts and character maps. The file is downloaded once and cached.'],
+      ['How big is it?', 'Measured 2026-11-28 with brotli: the read-only viewer is 3.2 MB and the full SDK is 4.2 MB, plus about 29 KB of JavaScript for the editor element. Most of the weight is bundled fonts and character maps. The file is downloaded once and cached.'],
       ['What does Elastic License 2.0 allow, in plain words?', "You can use Recto in your own products, including commercial ones. You cannot sell it to others as a hosted PDF service, circumvent the license key, or strip its notices. A Pro or Enterprise key is still required to unlock those features."],
       ['Can I use it on a server or in Rust?', 'Yes. The Rust crate `rectopdf` runs natively and compiles to WebAssembly. An Enterprise REST server exposes render, extract, search, merge, redact and more over HTTP.'],
       ['Does it support Vietnamese and CJK?', 'Vietnamese: yes. The editor UI is available in Vietnamese and accented text is searched and edited correctly when the PDF embeds the font. CJK renders when the PDF embeds its fonts; non-embedded CJK fonts fall back and may not display.'],
@@ -144,7 +145,7 @@ export const vi: Strings = {
     chipSigned: 'Đã ký · PAdES B-LT · toàn vẹn OK', chipRedact: 'Đã redact 1 vùng',
     caption: 'Một từ được sửa, một kết quả tìm kiếm, redaction thật (văn bản bị xóa chứ không chỉ che) và chữ ký đã xác minh — tất cả chạy phía client.',
   },
-  facts: { rust: 'Test Rust', browsers: 'Trình duyệt đã test', viewer: 'Dung lượng viewer', sdk: 'SDK đầy đủ', license: 'Giấy phép', note: 'Dung lượng đo ngày 2026-11-27 trên bản build đã phát hành.', brotli: 'brotli' },
+  facts: { rust: 'Test Rust', browsers: 'Trình duyệt đã test', viewer: 'Dung lượng viewer', sdk: 'SDK đầy đủ', license: 'Giấy phép', note: 'Dung lượng đo ngày 2026-11-28 trên bản build đã phát hành.', brotli: 'brotli' },
   what: {
     h: 'Recto làm được gì', cap: 'Tính năng', how: 'Cách hoạt động', tier: 'Gói',
     rows: [
@@ -187,15 +188,16 @@ export const vi: Strings = {
     entList: ['Mọi thứ trong Pro', 'Chữ ký PAdES B-B đến B-LTA', 'PDF/A, PDF/UA, mã hóa', 'REST server (pdf-server) và hỗ trợ Rust crate'],
     freeCta: 'Mở trình chỉnh sửa miễn phí', proCta: 'Mua Pro', entCta: 'Liên hệ bán hàng',
     note: 'Giá tính bằng đô la Mỹ. Xem trang Giấy phép để biết chính xác mỗi gói mở khóa gì trong engine.',
-    mailSubjectPro: 'Giấy phép Recto Pro', mailSubjectEnt: 'Hỏi về Recto Enterprise',
+    mailSubjectPro: 'Giấy phép Recto Pro', mailSubjectEnt: 'Hỏi về Recto Enterprise', formNote: '(biểu mẫu liên hệ của LynxLabVN)',
   },
   limits: {
     h: 'Recto chưa làm được gì',
     items: [
       'Các helper AF (associated files) của Acrobat chưa được cài đặt.',
       'Font CJK không nhúng sẽ dùng font dự phòng Liberation và DejaVu, vốn không có glyph CJK; font CJK được nhúng thì hiển thị bình thường.',
-      'Nút ký và các công cụ trang (thêm, xóa, di chuyển, xoay) trong editor đang được phát triển. Engine và SDK đã ký và sửa trang được.',
+      'Editor chưa có nút Ký (chỉ có bảng xác minh chữ ký) và chưa có công cụ trang (thêm, xóa, di chuyển, xoay). Engine và SDK đã ký và sửa trang được.',
       'Giao diện editor chưa có công cụ annotation, form hay redaction; các tính năng này có trong SDK.',
+      'Trong một dòng đang sửa chưa có undo (undo hoạt động theo từng lần sửa đã xác nhận), và chữ đậm hoặc nghiêng trên font gốc được vẽ giả lập.',
     ],
     foot: 'Danh sách đầy đủ được lưu cùng engine và công bố theo từng bản phát hành.',
   },
@@ -203,7 +205,7 @@ export const vi: Strings = {
     h: 'Hỏi đáp',
     items: [
       ['Tệp PDF của tôi có bị upload không?', 'Không. Engine chạy trong trình duyệt của người dùng và nội dung tệp ở lại đó. Recto không liên lạc với server Recto nào: khóa bản quyền được xác minh ngoại tuyến và editor không gọi analytics. Code của bạn vẫn có thể tải PDF từ server của bạn, và timestamp chữ ký sẽ liên hệ các đơn vị bạn cấu hình.'],
-      ['Dung lượng bao nhiêu?', 'Đo ngày 2026-11-27 với brotli: viewer chỉ-đọc 3,2 MB và SDK đầy đủ 4,2 MB, cộng khoảng 23 KB JavaScript cho element editor. Phần lớn là font và character map đi kèm. Tệp chỉ tải một lần rồi được cache.'],
+      ['Dung lượng bao nhiêu?', 'Đo ngày 2026-11-28 với brotli: viewer chỉ-đọc 3,2 MB và SDK đầy đủ 4,2 MB, cộng khoảng 29 KB JavaScript cho element editor. Phần lớn là font và character map đi kèm. Tệp chỉ tải một lần rồi được cache.'],
       ['Elastic License 2.0 cho phép gì, nói đơn giản?', 'Bạn được dùng Recto trong sản phẩm của mình, kể cả sản phẩm thương mại. Bạn không được bán lại như một dịch vụ PDF lưu trữ cho người khác, không được vượt qua cơ chế khóa bản quyền hay xóa thông báo bản quyền. Muốn mở các tính năng Pro hoặc Enterprise vẫn cần khóa tương ứng.'],
       ['Dùng được trên server hoặc bằng Rust không?', 'Được. Rust crate `rectopdf` chạy native và biên dịch được sang WebAssembly. REST server của gói Enterprise cung cấp render, extract, search, merge, redact và nhiều thứ khác qua HTTP.'],
       ['Có hỗ trợ tiếng Việt và CJK không?', 'Tiếng Việt: có. Giao diện editor có bản tiếng Việt và văn bản có dấu được tìm và sửa đúng khi PDF nhúng font. CJK hiển thị khi PDF nhúng font; font CJK không nhúng sẽ dùng font dự phòng và có thể không hiển thị được.'],

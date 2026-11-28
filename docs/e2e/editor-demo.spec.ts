@@ -45,6 +45,15 @@ test.describe('demo editor tab (real <pdf-editor>, Free mode)', () => {
     await expect(page.getByTestId('page-count')).toHaveText('17', { timeout: 60_000 });
   });
 
+  test('pages render through the SDK render worker (data-render-worker="on")', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-editor').click();
+    await page.getByTestId('sample-btn').click();
+    const ed = page.getByTestId('editor-host');
+    await expect(ed.getByTestId('doc-pagecount')).toHaveText('17', { timeout: 90_000 });
+    await expect(ed.locator('.pdfe-root')).toHaveAttribute('data-render-worker', 'on', { timeout: 30_000 });
+  });
+
   test('switching tabs keeps one shared drop zone and the sample works in both', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('sample-btn').click();

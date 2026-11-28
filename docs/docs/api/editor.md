@@ -97,7 +97,7 @@ Reading fields is free; changing values needs **Pro**.
 | `signPdfWithTransport(privateKey, cert, options, transport)` | Signs with a fetch callback for timestamps and revocation data (PAdES B-T, B-LT, B-LTA). |
 | `verifySignatures()` / `verifySignaturesWithTransport(transport)` | Verifies all signatures and returns `SignatureVerification[]`. |
 
-The signing and verifying methods throw a `PdfEditError` with the message "signing APIs unavailable" when the loaded WebAssembly build was compiled without signature support, which is the case for the published browser package.
+The signing and verifying methods throw a `PdfEditError` with the message "signing APIs unavailable" when the loaded WebAssembly build was compiled without signature support. The SDK builds since 2026-11-27 include it; the read-only viewer build does not.
 
 ## Text-edit session
 

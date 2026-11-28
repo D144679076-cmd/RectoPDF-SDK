@@ -43,7 +43,7 @@ Framework packages (concatenated `dist/*.js`, measured 2026-11-26; gzip/brotli a
 |---|---|---|---|
 | `@rectopdf/pdf-react` | 18.6 KB | 5.3 KB | 4.7 KB |
 | `@rectopdf/pdf-vue` | 15.6 KB | 4.9 KB | 4.3 KB |
-| `@rectopdf/editor` (`dist/index.js`, excludes the WASM) | 93.1 KB | 26.5 KB | 23.1 KB |
+| `@rectopdf/editor` (`dist/index.js`, excludes the WASM; re-measured 2026-11-28) | 116.3 KB | 33.9 KB | 28.6 KB |
 
 Earlier versions of this page quoted "~900 KB brotli" and "3.7 MB raw". Those figures were never measured and were wrong: the engine embeds about 5 MB of fonts and 0.8 MB of CMaps, so the real brotli size is about 3.3 to 3.9 MB. We have **not** measured competitor SDKs, so this page makes no comparison with them.
 
