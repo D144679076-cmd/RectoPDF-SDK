@@ -145,7 +145,7 @@ Engine and WebAssembly builds (run in `pdf-editor-rust-core/`):
 
 `LICENSE_TEST=1` (dev and e2e builds only) embeds the public test license key; see the header of the Makefile.
 
-npm packages (workspaces in `packages/`: `pdf-ui-core`, `sdk`, `editor`, `pdf-react`, `pdf-vue`, `viewer`):
+npm packages (workspaces in `packages/`: `pdf-ui-core`, `sdk`, `editor`, `pdf-react`, `pdf-vue`, `viewer`). Run the WebAssembly build first: the SDK type-checks against the generated `pkg/rectopdf.d.ts`.
 
 ```sh
 cd packages && npm install
@@ -164,8 +164,9 @@ cd pdf-editor-rust-core
 cargo test                                                  # no features
 cargo test --features render,ua,forms,signatures,search,crypto,trust-roots
 cargo test --features render,ua,forms,signatures,search,crypto,trust-roots,js-actions
-cd ../packages/editor && npx vitest run                     # unit tests (same in each package)
-cd ../packages/editor && npx playwright test                # browser tests
+cd ../packages/editor
+npx vitest run                                              # unit tests (same in each package)
+npx playwright test                                         # browser tests
 ```
 
 The full local gate runs everything: fmt, clippy, tests over the feature sets, `wasm32` build, `cargo audit`, release WASM builds and size checks, `npm pack --dry-run`, package unit tests and the Playwright suites.
