@@ -13,7 +13,7 @@ L=${GATE_LOG_DIR:-/tmp/rectopdf-gate}
 mkdir -p "$L"
 F=render,ua,forms,signatures,search,crypto,trust-roots
 WASI_ROOT=${WASI_SDK:-$HOME/.local/share/wasi-sdk-34.0-x86_64-linux}
-export LD_LIBRARY_PATH=${PW_LIBS:-$HOME/.cache/pdfe-pw-libs/root/usr/lib/x86_64-linux-gnu}
+export LD_LIBRARY_PATH=${PW_LIBS:-$HOME/.local/share/recto-work/pw-libs/root/usr/lib/x86_64-linux-gnu}
 export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1
 
 sum() { grep -E '^test result' "$1" | awk '{p+=$4; f+=$6} END {print "passed="p" failed="f}'; }
