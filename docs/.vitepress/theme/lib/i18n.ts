@@ -85,7 +85,7 @@ export const en: Strings = {
     items: [
       "Acrobat's AF (associated files) helpers are not implemented.",
       'Non-embedded CJK fonts fall back to the bundled Liberation and DejaVu fonts, which have no CJK glyphs; embedded CJK fonts render.',
-      "The editor has no Sign button yet (it has a signature verify panel) and no page tools (add, delete, move, rotate). The engine and SDK can already sign and edit pages.",
+      "Page tools in the editor cover rotate, delete, reorder and extract (Pro); adding blank pages or pages from another PDF is code-only. The Sign tool (Enterprise) takes a PKCS#8 DER key and a DER certificate (no .p12 yet), signs offline (PAdES B-B), and the signature box is not drawn in the editor view.",
       'The editor has no annotation, form or redaction tools in its interface yet; they exist in the SDK.',
       'Inside an open line there is no undo (undo works per committed edit), and bold or italic on an original font is drawn synthetically.',
     ],
@@ -95,7 +95,7 @@ export const en: Strings = {
     h: 'FAQ',
     items: [
       ['Is my PDF uploaded?', "No. The engine runs in the user's browser and the file bytes stay there. Recto does not contact a Recto server: license keys are verified offline and the editor makes no analytics calls. Your own code may still fetch the PDF from your server, and signature timestamping contacts the authorities you configure."],
-      ['How big is it?', 'Measured 2026-11-28 with brotli: the read-only viewer is 3.2 MB and the full SDK is 4.2 MB, plus about 29 KB of JavaScript for the editor element. Most of the weight is bundled fonts and character maps. The file is downloaded once and cached.'],
+      ['How big is it?', 'Measured 2026-11-28 with brotli: the read-only viewer is 3.2 MB and the full SDK is 4.2 MB, plus about 36 KB of JavaScript for the editor element. Most of the weight is bundled fonts and character maps. The file is downloaded once and cached.'],
       ['What does Elastic License 2.0 allow, in plain words?', "You can use Recto in your own products, including commercial ones. You cannot sell it to others as a hosted PDF service, circumvent the license key, or strip its notices. A Pro or Enterprise key is still required to unlock those features."],
       ['Can I use it on a server or in Rust?', 'Yes. The Rust crate `rectopdf` runs natively and compiles to WebAssembly. An Enterprise REST server exposes render, extract, search, merge, redact and more over HTTP.'],
       ['Does it support Vietnamese and CJK?', 'Vietnamese: yes. The editor UI is available in Vietnamese and accented text is searched and edited correctly when the PDF embeds the font. CJK renders when the PDF embeds its fonts; non-embedded CJK fonts fall back and may not display.'],
@@ -195,7 +195,7 @@ export const vi: Strings = {
     items: [
       'Các helper AF (associated files) của Acrobat chưa được cài đặt.',
       'Font CJK không nhúng sẽ dùng font dự phòng Liberation và DejaVu, vốn không có glyph CJK; font CJK được nhúng thì hiển thị bình thường.',
-      'Editor chưa có nút Ký (chỉ có bảng xác minh chữ ký) và chưa có công cụ trang (thêm, xóa, di chuyển, xoay). Engine và SDK đã ký và sửa trang được.',
+      'Công cụ trang của editor gồm xoay, xóa, sắp xếp lại và tách trang (Pro); thêm trang trắng hoặc chèn trang từ PDF khác chỉ làm được bằng code. Công cụ Ký (Enterprise) nhận khóa PKCS#8 DER và chứng thư DER (chưa nhận .p12), ký offline (PAdES B-B), và khung chữ ký chưa hiện trong khung xem của editor.',
       'Giao diện editor chưa có công cụ annotation, form hay redaction; các tính năng này có trong SDK.',
       'Trong một dòng đang sửa chưa có undo (undo hoạt động theo từng lần sửa đã xác nhận), và chữ đậm hoặc nghiêng trên font gốc được vẽ giả lập.',
     ],
@@ -205,7 +205,7 @@ export const vi: Strings = {
     h: 'Hỏi đáp',
     items: [
       ['Tệp PDF của tôi có bị upload không?', 'Không. Engine chạy trong trình duyệt của người dùng và nội dung tệp ở lại đó. Recto không liên lạc với server Recto nào: khóa bản quyền được xác minh ngoại tuyến và editor không gọi analytics. Code của bạn vẫn có thể tải PDF từ server của bạn, và timestamp chữ ký sẽ liên hệ các đơn vị bạn cấu hình.'],
-      ['Dung lượng bao nhiêu?', 'Đo ngày 2026-11-28 với brotli: viewer chỉ-đọc 3,2 MB và SDK đầy đủ 4,2 MB, cộng khoảng 29 KB JavaScript cho element editor. Phần lớn là font và character map đi kèm. Tệp chỉ tải một lần rồi được cache.'],
+      ['Dung lượng bao nhiêu?', 'Đo ngày 2026-11-28 với brotli: viewer chỉ-đọc 3,2 MB và SDK đầy đủ 4,2 MB, cộng khoảng 36 KB JavaScript cho element editor. Phần lớn là font và character map đi kèm. Tệp chỉ tải một lần rồi được cache.'],
       ['Elastic License 2.0 cho phép gì, nói đơn giản?', 'Bạn được dùng Recto trong sản phẩm của mình, kể cả sản phẩm thương mại. Bạn không được bán lại như một dịch vụ PDF lưu trữ cho người khác, không được vượt qua cơ chế khóa bản quyền hay xóa thông báo bản quyền. Muốn mở các tính năng Pro hoặc Enterprise vẫn cần khóa tương ứng.'],
       ['Dùng được trên server hoặc bằng Rust không?', 'Được. Rust crate `rectopdf` chạy native và biên dịch được sang WebAssembly. REST server của gói Enterprise cung cấp render, extract, search, merge, redact và nhiều thứ khác qua HTTP.'],
       ['Có hỗ trợ tiếng Việt và CJK không?', 'Tiếng Việt: có. Giao diện editor có bản tiếng Việt và văn bản có dấu được tìm và sửa đúng khi PDF nhúng font. CJK hiển thị khi PDF nhúng font; font CJK không nhúng sẽ dùng font dự phòng và có thể không hiển thị được.'],

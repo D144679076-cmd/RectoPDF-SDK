@@ -5,7 +5,7 @@ description: Create PAdES digital signatures B-B, B-T, B-LT and B-LTA with the R
 
 # Sign a PDF with PAdES
 
-Signing is an **Enterprise** feature. It is available in the Rust crate (`signatures` feature) and, since 2026-11-27, in the SDK's WebAssembly builds, which include `signatures` and `trust-roots` (see [WASM bundle size](../guide/wasm-bundle-size)). The read-only viewer build cannot sign or verify. There is no Sign button in `<pdf-editor>` yet (it has a signature verify panel only) and no signing endpoint in the REST server.
+Signing is an **Enterprise** feature. It is available in the Rust crate (`signatures` feature) and, since 2026-11-27, in the SDK's WebAssembly builds, which include `signatures` and `trust-roots` (see [WASM bundle size](../guide/wasm-bundle-size)). The read-only viewer build cannot sign or verify. `<pdf-editor>` has a Sign tool for Enterprise keys (PKCS#8 DER key and DER certificate, offline PAdES B-B; see [Signing in the editor guide](../guide/pdf-editor#signing)); this recipe covers signing in code, which also reaches B-T to B-LTA. The REST server has no signing endpoint.
 
 ## Levels
 

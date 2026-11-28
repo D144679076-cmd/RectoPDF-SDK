@@ -15,7 +15,7 @@ Không. Engine chạy trong trình duyệt của người dùng và dữ liệu 
 
 ## Dung lượng là bao nhiêu?
 
-Engine là một file `.wasm`. Đo ngày 2026-11-28 với brotli mức 11: bản trình xem chỉ đọc là 3,2 MB, bản SDK đầy đủ là 4,2 MB. Riêng JavaScript của `<pdf-editor>` (không tính `.wasm`) là 29 KB brotli. Phần lớn dung lượng là phông chữ và bảng ký tự đi kèm. File được tải một lần và trình duyệt lưu cache. Chi tiết và phương pháp đo nằm ở trang [WASM bundle size](/docs/guide/wasm-bundle-size) (tiếng Anh).
+Engine là một file `.wasm`. Đo ngày 2026-11-28 với brotli mức 11: bản trình xem chỉ đọc là 3,2 MB, bản SDK đầy đủ là 4,2 MB. Riêng JavaScript của `<pdf-editor>` (không tính `.wasm`) là 36 KB brotli. Phần lớn dung lượng là phông chữ và bảng ký tự đi kèm. File được tải một lần và trình duyệt lưu cache. Chi tiết và phương pháp đo nằm ở trang [WASM bundle size](/docs/guide/wasm-bundle-size) (tiếng Anh).
 
 ## Trình duyệt nào được hỗ trợ?
 
@@ -35,7 +35,7 @@ Có. `@rectopdf/react` và `@rectopdf/vue` cung cấp component `PdfEditor` bọ
 
 ## Trình chỉnh sửa hiện làm được gì?
 
-Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có mật khẩu và sửa chữ có sẵn tại chỗ. Giao diện chưa có điều khiển định dạng, công cụ chú thích, giao diện ký số hay thao tác trang; các tính năng đó có trong SDK. [Hướng dẫn `<pdf-editor>`](./guide/pdf-editor#gioi-han-hien-tai) liệt kê các giới hạn.
+Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có mật khẩu và sửa chữ có sẵn tại chỗ với bảng định dạng (font, cỡ chữ, màu, đậm, nghiêng, gạch chân, gạch ngang, căn lề) và undo/redo. Với khóa Pro, thanh thumbnail xoay, xóa, sắp xếp lại và tách trang được; với khóa Enterprise, công cụ Ký ký tài liệu (PAdES B-B, offline). Giao diện chưa có công cụ chú thích, điền form hay redaction; các tính năng đó có trong SDK. [Hướng dẫn `<pdf-editor>`](./guide/pdf-editor#gioi-han-hien-tai) liệt kê các giới hạn.
 
 ## Mở được PDF có mật khẩu không?
 
@@ -43,7 +43,7 @@ Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có m
 
 ## Có ký được PDF không?
 
-Có, với khóa Enterprise. Ký hoạt động trong Rust (feature `signatures`) và, từ 2026-11-27, trong các bản WebAssembly của SDK cho trình duyệt, vốn đã gồm `signatures` và `trust-roots` (bản viewer chỉ-đọc thì không). `<pdf-editor>` chưa có nút Ký, chỉ có bảng xác minh; bạn ký qua SDK bằng code. Engine hỗ trợ các mức PAdES B-B, B-T, B-LT và B-LTA; xem [PAdES signatures](/docs/recipes/sign-pades) (tiếng Anh).
+Có, với khóa Enterprise. Ký hoạt động trong Rust (feature `signatures`) và, từ 2026-11-27, trong các bản WebAssembly của SDK cho trình duyệt, vốn đã gồm `signatures` và `trust-roots` (bản viewer chỉ-đọc thì không). `<pdf-editor>` có công cụ Ký cho khóa Enterprise: nhận khóa riêng PKCS#8 DER và chứng thư DER (chưa nhận file PKCS#12 `.p12`) và tạo chữ ký PAdES B-B offline; cần dấu thời gian (B-T trở lên) thì ký qua SDK bằng `signPdfWithTransport`. Engine hỗ trợ các mức PAdES B-B, B-T, B-LT và B-LTA; xem [PAdES signatures](/docs/recipes/sign-pades) (tiếng Anh).
 
 ## Dùng trên máy chủ hoặc bằng Rust được không?
 

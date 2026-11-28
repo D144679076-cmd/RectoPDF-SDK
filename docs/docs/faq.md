@@ -15,7 +15,7 @@ No. The engine runs in the user's browser and the PDF bytes stay there. Recto do
 
 ## How big is it?
 
-The engine is one `.wasm` file. Measured on 2026-11-28 with brotli at quality 11: the read-only viewer build is 3.2 MB, and the full SDK build is 4.2 MB. The `<pdf-editor>` JavaScript itself (without the `.wasm`) is 29 KB brotli. Most of the size is bundled fonts and character maps. The binary is loaded once and cached by the browser. Details and the method are on [WASM bundle size](./guide/wasm-bundle-size).
+The engine is one `.wasm` file. Measured on 2026-11-28 with brotli at quality 11: the read-only viewer build is 3.2 MB, and the full SDK build is 4.2 MB. The `<pdf-editor>` JavaScript itself (without the `.wasm`) is 36 KB brotli. Most of the size is bundled fonts and character maps. The binary is loaded once and cached by the browser. Details and the method are on [WASM bundle size](./guide/wasm-bundle-size).
 
 ## Which browsers does it support?
 
@@ -35,7 +35,7 @@ Yes. `@rectopdf/react` and `@rectopdf/vue` export a `PdfEditor` component that w
 
 ## What can the editor do today?
 
-Today it opens, renders, searches and saves PDFs, handles password-protected files, and edits existing text in place. It does not yet have formatting controls, annotation tools, a signing UI or page operations in the interface; those exist in the SDK. The [`<pdf-editor>` guide](./guide/pdf-editor#current-limitations) lists the limits.
+Today it opens, renders, searches and saves PDFs, handles password-protected files, and edits existing text in place with a format panel (font, size, colour, bold, italic, underline, strikethrough, alignment) and undo/redo. With a Pro key the thumbnail sidebar can rotate, delete, reorder and extract pages; with an Enterprise key the Sign tool signs the document (offline PAdES B-B). It does not yet have annotation, form-filling or redaction tools in the interface; those exist in the SDK. The [`<pdf-editor>` guide](./guide/pdf-editor#current-limitations) lists the limits.
 
 ## Can it open password-protected PDFs?
 
@@ -43,7 +43,7 @@ Yes, in the SDK and the editor, when the user knows the password. The editor sho
 
 ## Can it sign PDFs?
 
-Yes, with an Enterprise key. Signing works in Rust (`signatures` feature) and, since 2026-11-27, in the SDK's browser WebAssembly builds, which include `signatures` and `trust-roots` (the read-only viewer build does not). `<pdf-editor>` has no Sign button yet, only a verify panel; you sign through the SDK in code. The PAdES levels B-B, B-T, B-LT and B-LTA are supported by the engine; see [PAdES signatures](./recipes/sign-pades).
+Yes, with an Enterprise key. Signing works in Rust (`signatures` feature) and, since 2026-11-27, in the SDK's browser WebAssembly builds, which include `signatures` and `trust-roots` (the read-only viewer build does not). `<pdf-editor>` has a Sign tool for Enterprise keys: it takes a PKCS#8 DER private key and a DER certificate (PKCS#12 `.p12` files are not accepted yet) and makes an offline PAdES B-B signature; for timestamps (B-T and above) sign through the SDK with `signPdfWithTransport`. The PAdES levels B-B, B-T, B-LT and B-LTA are supported by the engine; see [PAdES signatures](./recipes/sign-pades).
 
 ## Can I use it on a server or in Rust?
 
