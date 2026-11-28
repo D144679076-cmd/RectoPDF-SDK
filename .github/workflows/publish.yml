@@ -1,11 +1,12 @@
 name: Publish packages
 
-# Two independent tag families (crate and npm versions differ, see docs/guide/releasing.md):
+# Two independent tag families (crate and npm versions differ):
 #   crate-vX.Y.Z  publishes only the Recto crate; X.Y.Z must equal `version` in
 #                 pdf-editor-rust-core/Cargo.toml.
 #   npm-vX.Y.Z    publishes only the six npm packages; X.Y.Z must equal `version` in every
 #                 packages/{sdk,viewer,pdf-ui-core,editor,pdf-react,pdf-vue}/package.json.
 # There is deliberately no shared `v*` trigger.
+# Release steps: docs-internal/van-hanh.md section 4.
 # Secrets: NPM_TOKEN, CARGO_REGISTRY_TOKEN. No license secret is needed: the release
 # license PUBLIC key is committed in pdf-editor-rust-core/src/license/release_pubkey.rs.
 # Both jobs fail while it is still the all-zero placeholder or if the test-key

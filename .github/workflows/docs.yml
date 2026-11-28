@@ -1,17 +1,27 @@
-name: Deploy docs
+name: Docs build check
+
+# The product site (recto.lynx-lab.org) is deployed by the maintainer to the Cloudflare Pages
+# project `recto` with wrangler (see docs-internal/van-hanh.md, section 5). This workflow only
+# checks that the site still builds and that the docs snippets compile; it publishes nothing.
 
 on:
   push:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'scripts/docs-*'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/docs-*'
       - '.github/workflows/docs.yml'
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,13 +37,6 @@ jobs:
         run: npm ci
         working-directory: docs
 
-      - name: Build docs
-        run: npm run build
+      - name: Build site (production, indexable)
+        run: npm run build:pages
         working-directory: docs
-
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: docs/.vitepress/dist
-          cname: ''   # set your custom domain here if needed
