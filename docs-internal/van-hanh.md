@@ -12,7 +12,7 @@ Quy tắc ràng buộc: `CLAUDE.md` (R1 đến R22). Những quy tắc hay gặp
 2. [Sổ cấp khóa, gia hạn, đổi tên miền](#2-sổ-cấp-khóa-gia-hạn-đổi-tên-miền)
 3. [Khóa riêng bị lộ: quy trình xoay khóa](#3-khóa-riêng-bị-lộ-quy-trình-xoay-khóa)
 4. [Quy trình phát hành](#4-quy-trình-phát-hành)
-5. [Cập nhật WASM demo của landing, triển khai site và docs](#5-cập-nhật-wasm-demo-của-landing-triển-khai-site-và-docs)
+5. [Site sản phẩm recto.lynx-lab.org: WASM demo, build, triển khai](#5-site-sản-phẩm-rectolynx-laborg-wasm-demo-build-triển-khai)
 6. [Checklist SEO/GEO hằng tháng](#6-checklist-seogeo-hằng-tháng)
 7. [Thanh toán](#7-thanh-toán)
 8. [Phụ lục: vị trí các thứ](#8-phụ-lục-vị-trí-các-thứ)
@@ -218,75 +218,73 @@ Crate Rust và sáu package npm được đánh phiên bản và phát hành **�
 6. Sau khi CI publish xong: kiểm tra trang npm/crates.io, cài thử từ registry vào một dự án trống (Vite) và chạy ví dụ ở `docs/guide/getting-started.md`.
 7. Triển khai lại docs và site nếu số liệu hoặc API đổi (mục 5).
 
-Ghi chú trạng thái đã biết: `.github/workflows/docs.yml` đang đẩy docs lên GitHub Pages với `base` cũ; nó cần được sửa theo nơi lưu trữ thật (xem mục 5).
 
 ---
 
-## 5. Cập nhật WASM demo của landing, triển khai site và docs
+## 5. Site sản phẩm recto.lynx-lab.org: WASM demo, build, triển khai
 
-Chỗ lưu trữ **chưa quyết định**. Dưới đây dùng placeholder: `<DOMAIN>` (ví dụ `lynxlab.example` cho đến khi chọn tên miền thật), `<HOST>` (nơi lưu trữ tĩnh), `<DEPLOY_CMD>` (lệnh tải lên).
+Site sản phẩm (landing `/`, docs `/docs/*`, `/pricing`, `/faq`, `/compare/pdfjs`, web Free `/app`, bản tiếng Việt `/vi/*`) là VitePress trong `docs/`. Nó chạy trên **Cloudflare Pages project `recto`** (custom domain `recto.lynx-lab.org`, CNAME → `recto-c01.pages.dev`), cùng tài khoản Cloudflare với zone `lynx-lab.org`. Trang công ty `lynx-lab.org` (repo BrandingPage, Pages project `brandingpage`, không đụng vào) chỉ có thẻ và link dẫn sang đây. Cấu hình tên, URL, giá, khóa web Free, `QUOTA_URL`, `CONTACT_EMAIL`, `PAYMENT_URL`, `REPO_URL`: `docs/.vitepress/recto.ts`.
 
-### 5.1 Cập nhật WASM demo của trang landing (`BrandingPage`)
+### 5.1 Dựng lại WASM cho demo và `/app` (khi engine hoặc editor đổi)
 
-Demo trên `/recto` nạp bản trình xem chỉ đọc (viewer) từ `public/recto/demo/`. Khi engine đổi:
+Luôn dựng từ **worktree sạch** (không lẫn WIP của ai), bản **release** (không `LICENSE_TEST`), target dir riêng dưới `~/.cache` (`/tmp` là tmpfs 3,9 GB). Commit nguồn và số đo của lần dựng gần nhất ghi trong `docs/public/demo/README.md`.
 
-1. Dựng viewer từ engine: `cd pdf-editor-rust-core && make wasm-viewer`. Kết quả nằm ở `packages/viewer/pkg/` (`rectopdf_viewer.js`, `rectopdf_viewer_bg.wasm`).
-2. Sao chép đúng hai file đó vào `BrandingPage/public/recto/demo/` (không sửa chúng).
-3. Cập nhật mã commit nguồn trong `BrandingPage/public/recto/demo/README.md`.
-4. Chạy test demo: `cd BrandingPage && npx playwright test e2e/demo.spec.ts`. API demo dùng: `WasmDocument.parse`, `page_count`, `page_size`, `extract_text`, `search_text`, `WasmRenderer.render_page`, `is_pdf_encrypted`.
-5. Nếu dung lượng đổi, đo lại (`make measure-size`) và cập nhật `SIZES` trong `BrandingPage/src/data/recto.ts` **và** `docs/guide/wasm-bundle-size.md`; tuyệt đối không dùng số chưa đo (R20).
-6. Commit ở repo BrandingPage (không thuộc phạm vi tác vụ docs này nếu agent khác đang làm ở đó; kiểm tra `git status` trước).
+1. Worktree: `git worktree add --detach ~/.cache/recto-rel HEAD`, rồi `git -C pdf-editor-rust-core worktree add --detach ~/.cache/recto-rel/pdf-editor-rust-core <commit engine>`.
+2. Trong `~/.cache/recto-rel/pdf-editor-rust-core`, với `CARGO_TARGET_DIR=~/.cache/recto-rel-target`: `make wasm-viewer` và `make wasm-sdk-no-js`, sau đó `node scripts/check-license-artifact.mjs pkg/rectopdf_bg.wasm --release` (phải pass: không có khóa test, có khóa release).
+3. Editor tự chứa: `cd ~/.cache/recto-rel/packages/editor`, link `node_modules` từ checkout chính, rồi `npm run build:webapp` → `dist-webapp/pdf-editor.js` + `dist-webapp/assets/render-worker-*.js`.
+4. Chép, không sửa nội dung:
+   - `packages/viewer/pkg/rectopdf_viewer.js`, `rectopdf_viewer_bg.wasm` → `docs/public/demo/`
+   - `pdf-editor-rust-core/pkg/rectopdf.js`, `rectopdf_bg.wasm` và `dist-webapp/pdf-editor.js` → `docs/public/editor/`; `dist-webapp/assets/render-worker-*.js` → `docs/public/editor/assets/` (xóa chunk cũ; chunk phải nằm ở `assets/` cạnh `pdf-editor.js`).
+5. Cập nhật commit nguồn và số đo (raw/brotli) trong `docs/public/demo/README.md`; nếu dung lượng đổi, cập nhật `docs/docs/guide/wasm-bundle-size.md` (R20, chỉ số đo thật).
+6. Chạy e2e của site (lệnh ở `HANDOFF-product-site.md`, mục "Build and test"), rồi commit.
 
-Chi tiết đầy đủ: `BrandingPage/docs/recto-landing.md`, mục "Updating the demo WASM".
-
-### 5.2 Triển khai site landing
-
-```bash
-cd BrandingPage
-# đặt SITE_URL thật trong src/data/recto.ts (xem "Changing SITE_URL" trong recto-landing.md)
-npm run build          # sinh SEO files, build Quasar, prerender các route
-<DEPLOY_CMD> dist/spa  # tải lên <HOST>
-```
-
-Cấu hình máy chủ tĩnh: route prerender là file thật; mọi đường dẫn khác trả `index.html` (status 200); phục vụ `.wasm` với `application/wasm`, `.md` với `text/markdown`; bật brotli hoặc gzip cho `.wasm`, `.js`, `.css`; cache lâu cho `assets/*` và `recto/demo/*`, TTL ngắn cho `index.html`.
-
-### 5.3 Triển khai docs (`/recto/docs/`)
-
-Docs được phục vụ cùng tên miền với site, dưới `/recto/docs/` (`base` cố định trong `docs/.vitepress/recto.ts`).
+### 5.2 Build và triển khai site
 
 ```bash
-cd docs
-npm ci
-npm --prefix . run docs:check                 # snippet TS và Rust phải xanh
-SITE_URL=https://<DOMAIN> npm run build       # sinh HTML, sitemap, llms.txt, llms-full.txt, bản .md
-<DEPLOY_CMD> .vitepress/dist <HOST>/recto/docs/
+npm --prefix docs run docs:check          # snippet TS + Rust phải xanh
+npm --prefix docs run build:pages         # bản production, cho phép index
+apps/quota-worker/node_modules/.bin/wrangler pages deploy docs/.vitepress/dist \
+  --project-name recto --branch main
+node scripts/docs-indexnow.mjs            # báo IndexNow (Bing, Yandex…) các URL trong sitemap
 ```
 
-- Đặt `SITE_URL` bằng biến môi trường khi build (mặc định là placeholder `https://lynxlab.example`). Chọn tên miền xong thì sửa mặc định trong `docs/.vitepress/recto.ts` để khỏi quên.
-- `REPO_URL` trong cùng file đang là `null` (ẩn mọi liên kết repo). Đặt URL repo khi repo công khai.
-- `llms.txt` và `llms-full.txt` của docs nằm ở `/recto/docs/llms.txt`; trang hub `/recto` có `llms.txt` riêng (BrandingPage). Hai nơi phải nhất quán về tên, giá và số liệu.
-- Mỗi trang HTML có bản `.md` sạch ngay cạnh (`/recto/docs/guide/getting-started.md`). Phục vụ với `text/markdown; charset=utf-8`.
-- Sửa `.github/workflows/docs.yml` (hiện đẩy lên GitHub Pages và dùng Node 20): cần `SITE_URL`, chạy `npm run docs:check` trước khi build, và đích triển khai đúng với `<HOST>`. Việc sửa `.github/**` do maintainer quyết định.
-- Sau triển khai: mở `/recto/docs/`, `/recto/docs/vi/`, `/recto/docs/sitemap.xml`, `/recto/docs/llms.txt`; kiểm tra liên kết "Recto home" dẫn đúng về `<DOMAIN>/recto`.
+- `PREVIEW_NOINDEX=1 npm --prefix docs run build:pages` chỉ dùng cho bản xem thử: nó ghi `_headers` (`X-Robots-Tag: noindex`) và `robots.txt` chặn toàn bộ. **Không** dùng cho bản production.
+- `wrangler` đăng nhập bằng OAuth (`wrangler login`, maintainer bấm xác nhận trong trình duyệt). Token OAuth này không có quyền sửa DNS; việc DNS làm trên dashboard.
+- `.github/workflows/docs.yml` chỉ build để kiểm tra, không triển khai.
+- Kiểm tra sau triển khai: `/`, `/docs/`, `/vi/`, `/app`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` đều 200 và không có header `X-Robots-Tag`; mở `/` và `/app` trong trình duyệt, demo viewer và editor tải được (`data-render-worker="on"`), console không lỗi.
+- Bản `.md` của từng trang nằm ngay cạnh (`/docs/guide/getting-started.md`); `llms.txt` và `llms-full.txt` ở gốc site.
+
+### 5.3 Worker hạn mức web Free (`/quota/*`)
+
+`apps/quota-worker` (Worker `recto-quota`, route `recto.lynx-lab.org/quota/*`, KV binding `QUOTA_KV`, `ALLOWED_ORIGINS = https://recto.lynx-lab.org`). Web Free `/app` dùng khóa Pro khóa theo tên miền `recto.lynx-lab.org` và gọi `/quota/claim` trước lần sửa đầu tiên của mỗi file (3 file mỗi ngày theo IP đã băm). Worker lỗi hoặc mất mạng thì **từ chối sửa** (fail-closed).
+
+```bash
+cd apps/quota-worker
+openssl rand -hex 32 | npx wrangler secret put QUOTA_SALT   # một lần; maintainer tự chạy
+npx wrangler deploy                                          # khi mã Worker đổi
+curl -s https://recto.lynx-lab.org/quota/health               # {"ok":true}
+```
+
+Chưa có `QUOTA_SALT` thì `/quota/claim` trả 500 `misconfigured` và mọi thao tác sửa trên `/app` bị chặn. Khóa web Free hết hạn sau 1 năm: cấp lại bằng `keygen` (mục 1) cho đúng tên miền, thay `FREE_APP_LICENSE_KEY` trong `docs/.vitepress/recto.ts`, build và triển khai lại.
 
 ---
 
 ## 6. Checklist SEO/GEO hằng tháng
 
-Tài liệu gốc: `BrandingPage/docs/recto-seo-geo.md` (ghi chú: file này được các tài liệu tham chiếu nhưng **chưa có trong repo tại thời điểm viết**; khi nó có, nó là nguồn chính thức và danh sách dưới đây chỉ để định hướng).
+Áp dụng cho `https://recto.lynx-lab.org` (sitemap: `/sitemap.xml`, gồm cả bản `/vi/`).
 
 Mỗi tháng, một lần:
 
-- [ ] **Search Console và Bing Webmaster**: trạng thái lập chỉ mục của `/recto`, `/recto/docs/`, `/vi/recto`, `/recto/docs/vi/`; lỗi thu thập; truy vấn hiển thị. Gửi lại `sitemap.xml` (site và docs) nếu có trang mới.
-- [ ] **IndexNow**: gửi các URL mới hoặc đã sửa (`npm run indexnow` ở BrandingPage).
-- [ ] **Dữ liệu có cấu trúc**: kiểm tra JSON-LD (TechArticle, HowTo ở công thức mẫu, SoftwareApplication ở trang hub) bằng công cụ kiểm tra của Google. Cập nhật `LAST_UPDATED`/`dateModified` khi nội dung đổi.
-- [ ] **`llms.txt` / `llms-full.txt`** của hub và docs: truy cập được, link `.md` sống, mô tả đúng.
+- [ ] **Search Console và Bing Webmaster**: trạng thái lập chỉ mục của `/`, `/docs/`, `/vi/`, `/pricing`; lỗi thu thập; truy vấn hiển thị. Gửi lại `sitemap.xml` nếu có trang mới.
+- [ ] **IndexNow**: sau mỗi lần triển khai chạy `node scripts/docs-indexnow.mjs` (cả sitemap) hoặc `node scripts/docs-indexnow.mjs /pricing /docs/...` (chỉ trang đã sửa).
+- [ ] **Dữ liệu có cấu trúc**: kiểm tra JSON-LD (TechArticle, HowTo ở công thức mẫu, SoftwareApplication ở trang chủ) bằng công cụ kiểm tra của Google. Cập nhật `LAST_UPDATED`/`dateModified` khi nội dung đổi.
+- [ ] **`llms.txt` / `llms-full.txt`** ở gốc site: truy cập được, link `.md` sống, mô tả đúng.
 - [ ] **Liên kết gãy**: build docs (VitePress báo dead link khi build) và chạy e2e của landing.
 - [ ] **Số liệu và tuyên bố (R20)**: đo lại dung lượng nếu engine đổi; rà soát mọi so sánh với sản phẩm khác (chỉ giữ cái đã có trong báo cáo cạnh tranh đã kiểm chứng); cập nhật `.fix_plan/known-limitations-*.md` và mục "Giới hạn hiện tại" trong `docs/guide/pdf-editor.md` khi tính năng thay đổi.
-- [ ] **GEO (công cụ trả lời AI)**: hỏi một bộ câu cố định (tiếng Anh và tiếng Việt) trên vài công cụ, ví dụ "client-side PDF SDK WebAssembly", "Rust PDF editor in the browser", "PDF editor web component"; ghi lại Recto có được nhắc/trích dẫn không, nguồn nào được trích, nội dung có đúng không. Sai thì sửa nguồn (FAQ, trang hub), không "tranh luận" với công cụ.
+- [ ] **GEO (công cụ trả lời AI)**: hỏi một bộ câu cố định (tiếng Anh và tiếng Việt) trên vài công cụ, ví dụ "client-side PDF SDK WebAssembly", "Rust PDF editor in the browser", "PDF editor web component"; ghi lại Recto có được nhắc/trích dẫn không, nguồn nào được trích, nội dung có đúng không. Sai thì sửa nguồn (FAQ, trang chủ), không "tranh luận" với công cụ.
 - [ ] **FAQ**: thêm câu hỏi mới từ email hỗ trợ và truy vấn tìm kiếm; câu trả lời bắt đầu bằng câu trả lời trực tiếp.
 - [ ] **Changelog và phiên bản**: trang changelog khớp bản phát hành; ngày "cập nhật" đúng.
-- [ ] **Hiệu năng trang**: Lighthouse/Core Web Vitals của `/recto` và một trang docs (WASM chỉ tải khi cần).
+- [ ] **Hiệu năng trang**: Lighthouse/Core Web Vitals của `/`, `/app` và một trang docs (WASM chỉ tải khi cần).
 - [ ] **Bài đăng bên ngoài** (HN, Reddit, mạng xã hội, thư mục công cụ): chỉ khi maintainer đồng ý từng bài (R13); chỉ dùng sự kiện có trong báo cáo đã kiểm chứng (R20).
 
 ---
@@ -301,7 +299,7 @@ Mỗi tháng, một lần:
 | **Stripe** | Linh hoạt, nhiều phương thức thanh toán, API tốt | Bạn là người bán: **tự lo thuế/VAT** (có thể dùng Stripe Tax, tính phí riêng), hóa đơn, hoàn tiền. Cần pháp nhân phù hợp |
 | **Chuyển khoản ngân hàng** | Không phí cổng, phù hợp khách doanh nghiệp (Enterprise) và khách Việt Nam | Thủ công: hóa đơn, đối soát, cấp khóa. Hóa đơn điện tử/VAT theo quy định Việt Nam: hỏi kế toán |
 
-Chưa quyết định. Cho đến khi chọn, trên site nút "Mua Pro" mở form liên hệ (`PAYMENT_URL` rỗng trong `BrandingPage/src/data/recto.ts`); đặt URL khi có cổng thanh toán.
+Chưa quyết định. Cho đến khi chọn, trên site nút "Mua Pro" mở form liên hệ (`PAYMENT_URL` rỗng trong `docs/.vitepress/recto.ts`; khi `CONTACT_EMAIL` cũng rỗng, nút dẫn tới `https://lynx-lab.org/#contact`); đặt URL khi có cổng thanh toán.
 
 ### Quy trình thủ công hiện tại
 
@@ -327,13 +325,13 @@ Chưa quyết định. Cho đến khi chọn, trên site nút "Mua Pro" mở for
 > - Gói: Pro, hiệu lực đến hết ngày <ngày hết hạn trừ 1 ngày>
 > - Tên miền: <danh sách>
 >
-> Cách dùng: `<pdf-editor src="/file.pdf" license-key="<KHÓA>"></pdf-editor>`. Hướng dẫn đầy đủ và bảng mã lỗi: <DOMAIN>/recto/docs/vi/guide/licensing. Khóa được kiểm tra ngoại tuyến trong trình duyệt, không gửi dữ liệu nào về máy chủ của chúng tôi.
+> Cách dùng: `<pdf-editor src="/file.pdf" license-key="<KHÓA>"></pdf-editor>`. Hướng dẫn đầy đủ và bảng mã lỗi: https://recto.lynx-lab.org/vi/docs/guide/licensing. Khóa được kiểm tra ngoại tuyến trong trình duyệt, không gửi dữ liệu nào về máy chủ của chúng tôi.
 >
 > Nếu bạn đổi tên miền, cần khóa cho `localhost`, hoặc cần gia hạn, hãy trả lời email này. Chúng tôi sẽ nhắc bạn trước khi khóa hết hạn.
 >
 > Trân trọng, LynxLabVN
 
-(Bản tiếng Anh: giữ cấu trúc tương tự, link tới `<DOMAIN>/recto/docs/guide/licensing`.)
+(Bản tiếng Anh: giữ cấu trúc tương tự, link tới `https://recto.lynx-lab.org/docs/guide/licensing`.)
 
 ### Mẫu email nhắc gia hạn
 
@@ -352,7 +350,7 @@ Chưa quyết định. Cho đến khi chọn, trên site nút "Mua Pro" mở for
 | Cấu hình tên, URL, giá của docs | `docs/.vitepress/recto.ts` |
 | Docs công khai | `docs/` (build ra `docs/.vitepress/dist`) |
 | Kiểm tra snippet docs | `npm --prefix docs run docs:check` (CI nên gọi lệnh này) |
-| Landing page và demo WASM | `BrandingPage/` (`docs/recto-landing.md`, `public/recto/demo/`) |
+| Site sản phẩm, demo WASM, web Free | `docs/` (`docs/public/demo/`, `docs/public/editor/`), Cloudflare Pages project `recto` |\n| Worker hạn mức web Free | `apps/quota-worker/` (Worker `recto-quota`) |
 | Giới hạn đã biết | `.fix_plan/known-limitations-*.md` |
 | Workflow phát hành | `.github/workflows/publish.yml` |
 
