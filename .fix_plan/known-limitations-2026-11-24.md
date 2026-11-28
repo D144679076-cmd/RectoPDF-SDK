@@ -166,3 +166,14 @@ Phase 2 (maintainer, in order):
 2. Set `ALLOWED_ORIGINS` (site origin) in `wrangler.toml`; `openssl rand -hex 32 | npx wrangler secret put QUOTA_SALT`; add a route on the site's domain; `npx wrangler deploy`; check `/quota/health`.
 3. Mint a Pro key domain-locked to the site's domain with `keygen` (`docs/guide/licensing.md`); set `FREE_APP_LICENSE_KEY` and `QUOTA_URL` in BrandingPage `src/data/recto.ts`.
 4. Rebuild and deploy the site. Mention the hashed-IP/hash-of-file processing in the privacy policy.
+
+## OCG render fix and real MuPDF snapshot gate (2026-11-28)
+
+| # | Item | Status |
+|---|---|---|
+| OC-1 | `BDC /OC` treated the `/Resources /Properties` entry as a wrapper dict with an `/OC` key; per ISO 32000-1 the entry IS the OCG or OCMD, so real PDFs showed hidden layers. The fixtures had the same mistake, hiding it. Engine and fixtures fixed; snapshot now matches MuPDF. Report: `pdf-editor-rust-core/.doc/ocg-render-fix-2026-11-28.md`. | **Resolved** |
+| OC-2 | OCMD used an invented `/Operation` key instead of `/P` (`AllOn`/`AnyOn`/`AnyOff`/`AllOff`). `/P` implemented; `/Operation` kept as a fallback when `/P` is absent. | **Resolved** |
+| OC-3 | The MuPDF snapshot test silently skipped pages without references, so the gate compared nothing. The test now fails when `mutool` exists but references are missing; the gate generates them and prints `SNAPSHOT-SUMMARY`; CI full leg installs `mupdf-tools` and generates them. | **Resolved** |
+| OC-4 | Not implemented: OCMD `/VE` visibility expressions, `/AS` auto-state and `/Usage` (View/Print/Export) evaluation, non-default `/Configs`. Only the default config `/D` is evaluated. | Open (low) |
+| OC-5 | Engine page render draws no annotations, so annotation `/OC` is not applied by the engine; hosts drawing annotations must call `annotation_visible`. | Documented |
+| OC-6 | CI uses Ubuntu apt `mupdf-tools`, which may be older than the local 1.27 and shift anti-aliasing slightly; thresholds (mean 16) have headroom, but verify on first CI run. | Watch |

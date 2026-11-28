@@ -32,6 +32,12 @@ wasi() {
 cd "$C" || exit 1
 echo "commit parent=$(git -C "$R" rev-parse --short HEAD) engine=$(git rev-parse --short HEAD)"
 echo "engine dirty files: $(git status --short | wc -l)"
+# MuPDF snapshot references: without them tests/snapshot.rs compares nothing.
+if command -v mutool >/dev/null 2>&1; then
+  bash tests/gen_snapshot_refs.sh >"$L/snapshot-refs.log" 2>&1; echo "snapshot-refs=$? ($(ls tests/fixtures/ref 2>/dev/null | wc -l) files)"
+else
+  echo "!!! WARNING: mutool not installed - MuPDF snapshot check is NOT being enforced (apt install mupdf-tools) !!!"
+fi
 cargo fmt --check >"$L/fmt.log" 2>&1; echo "fmt=$?"
 for c in "" "--features $F" "--features $F,js-actions" "--all-features"; do
   cargo clippy -q --all-targets $c -- -D warnings >"$L/clippy.log" 2>&1; echo "clippy[$c]=$?"
@@ -39,6 +45,8 @@ done
 for a in "" "--features $F" "--features $F,js-actions"; do
   cargo test -q $a >"$L/test.log" 2>&1; echo "test[$a] exit=$? $(sum "$L/test.log")"
 done
+cargo test -q --features "$F" --test snapshot snapshots_match_mupdf_reference -- --nocapture >"$L/snapshot.log" 2>&1
+echo "snapshot exit=$? $(grep -h SNAPSHOT-SUMMARY "$L/snapshot.log" || echo 'SNAPSHOT-SUMMARY missing')"
 cargo build -q --target wasm32-unknown-unknown >"$L/wasm32.log" 2>&1; echo "wasm32=$?"
 cargo audit >"$L/audit.log" 2>&1; echo "audit=$?"
 cargo publish --dry-run --allow-dirty >"$L/publish.log" 2>&1; echo "cargo_publish_dry=$?"

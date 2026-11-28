@@ -52,6 +52,12 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets --no-default-features --features "${{ matrix.features }}" -- -D warnings
 
+      - name: MuPDF snapshot references
+        if: matrix.name == 'full'
+        run: |
+          sudo apt-get update && sudo apt-get install -y mupdf-tools
+          tests/gen_snapshot_refs.sh >/dev/null
+
       - name: cargo test
         run: cargo test --no-default-features --features "${{ matrix.features }}"
 
