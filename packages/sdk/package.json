@@ -54,7 +54,7 @@
     "url": "https://github.com/D144679076-cmd/RustPDF-SDK.git",
     "directory": "packages/sdk"
   },
-  "homepage": "https://github.com/D144679076-cmd/RustPDF-SDK#readme",
+  "homepage": "https://recto.lynx-lab.org",
   "bugs": {
     "url": "https://github.com/D144679076-cmd/RustPDF-SDK/issues"
   },

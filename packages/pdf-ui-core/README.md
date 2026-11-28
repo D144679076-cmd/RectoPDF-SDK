@@ -9,3 +9,9 @@ npm install @rectopdf/ui-core @rectopdf/sdk
 ```
 
 License: Elastic License 2.0 (see `LICENSE`).
+
+## Docs
+
+Guide: <https://recto.lynx-lab.org/docs/guide/concepts> · Product site: <https://recto.lynx-lab.org>
+
+Pro and Enterprise features need a license key: <https://recto.lynx-lab.org/pricing>.

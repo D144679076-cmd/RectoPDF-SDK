@@ -43,3 +43,9 @@ CSS variables: `--pdfe-accent`, `--pdfe-bg`, `--pdfe-surface`, `--pdfe-text`, `-
 The Ctrl/Cmd+S shortcut and the *Save PDF* button emit `save` (`detail.bytes`) and download the file.
 
 License: Elastic License 2.0 (see `LICENSE`).
+
+## Docs
+
+Guide: <https://recto.lynx-lab.org/docs/guide/pdf-editor> · Product site: <https://recto.lynx-lab.org>
+
+Pro and Enterprise features need a license key: <https://recto.lynx-lab.org/pricing>.

@@ -22,3 +22,9 @@ const ref = useRef<PdfEditorHandle>(null);
 ```
 
 Props map to attributes, `onReady` / `onChange` / `onSave` / `onError` / `onPageChange` to the element's events, and `ref` exposes `load`, `save`, `setTool`, `undo`, `redo`.
+
+## Docs
+
+Guide: <https://recto.lynx-lab.org/docs/frameworks/react> · Product site: <https://recto.lynx-lab.org>
+
+Pro and Enterprise features need a license key: <https://recto.lynx-lab.org/pricing>.

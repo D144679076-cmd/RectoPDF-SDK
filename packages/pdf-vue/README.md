@@ -19,3 +19,9 @@ A full editor UI (viewer, thumbnails, search, save) as a thin wrapper around the
 ```
 
 Props map to attributes, the `ready` / `change` / `save` / `error` / `pagechange` events are re-emitted, and the component instance exposes `load`, `save`, `setTool`, `undo`, `redo`.
+
+## Docs
+
+Guide: <https://recto.lynx-lab.org/docs/frameworks/vue> · Product site: <https://recto.lynx-lab.org>
+
+Pro and Enterprise features need a license key: <https://recto.lynx-lab.org/pricing>.

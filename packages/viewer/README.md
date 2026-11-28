@@ -25,3 +25,7 @@ Limitations: encrypted PDFs cannot be opened (no `crypto` in this build; use `@r
 `parse_with_password`); regex search (`search_text_regex`) and `get_permissions` are SDK-only.
 
 License: Elastic License 2.0 (see `LICENSE`).
+
+## Docs
+
+Guide: <https://recto.lynx-lab.org/docs/guide/viewer> · Product site: <https://recto.lynx-lab.org>
