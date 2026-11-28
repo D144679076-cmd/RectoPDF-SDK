@@ -77,4 +77,4 @@ console.log(xfdf.length);
 - Only AcroForm fields are supported for filling. XFA forms can be detected (`editor.raw.is_xfa_form()`) and their data extracted (Enterprise).
 - The engine can run field JavaScript, but it does not implement the Acrobat `AF*` formatting functions (`AFNumber_Format`, `AFDate_FormatEx`, ...), so number, date and percent formatting scripts do not run, and calculated fields are not recalculated. Values you set are stored as given.
 - Encrypted files whose permissions forbid form filling reject the call with `Document permissions deny '...'`.
-- `<pdf-editor>` has no form-filling UI yet; use the SDK as above.
+- `<pdf-editor>` has a **Forms** tool (Pro) that fills text, checkbox, radio and list fields with `setFormValue`; form JavaScript (formatting, calculations) is not run by the editor yet. See [the editor guide](../guide/pdf-editor).

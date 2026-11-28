@@ -35,7 +35,7 @@ Có. `@rectopdf/react` và `@rectopdf/vue` cung cấp component `PdfEditor` bọ
 
 ## Trình chỉnh sửa hiện làm được gì?
 
-Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có mật khẩu và sửa chữ có sẵn tại chỗ với bảng định dạng (font, cỡ chữ, màu, đậm, nghiêng, gạch chân, gạch ngang, căn lề) và undo/redo. Với khóa Pro, thanh thumbnail xoay, xóa, sắp xếp lại và tách trang được; với khóa Enterprise, công cụ Ký ký tài liệu (PAdES B-B, offline). Giao diện chưa có công cụ chú thích, điền form hay redaction; các tính năng đó có trong SDK. [Hướng dẫn `<pdf-editor>`](./guide/pdf-editor#gioi-han-hien-tai) liệt kê các giới hạn.
+Hiện nay nó mở, hiển thị, tìm kiếm và lưu PDF, xử lý file có mật khẩu và sửa chữ có sẵn tại chỗ với bảng định dạng (font, cỡ chữ, màu, đậm, nghiêng, gạch chân, gạch ngang, căn lề) và undo/redo. Với khóa Pro, thanh thumbnail xoay, xóa, sắp xếp lại và tách trang được; với khóa Enterprise, công cụ Ký ký tài liệu (PAdES B-B, offline). Cũng với khóa Pro: Chú thích (tô sáng, gạch chân, gạch ngang, ghi chú, vẽ tay, hình chữ nhật, elip), Form (ô chữ, checkbox, radio, danh sách) và Che giấu (xóa thật nội dung sau một bước xác nhận). JavaScript của form chưa chạy trong editor. [Hướng dẫn `<pdf-editor>`](./guide/pdf-editor#gioi-han-hien-tai) liệt kê các giới hạn.
 
 ## Mở được PDF có mật khẩu không?
 

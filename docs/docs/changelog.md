@@ -2,7 +2,9 @@
 
 Package names in this log use the final Recto names (`@rectopdf/*`, crate `rectopdf`). Earlier entries were written under the product's former working names and have been updated to the final names.
 
-## Unreleased
+## [0.2.0] — 2026-11-28
+
+First release of the npm packages (`@rectopdf/sdk`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/editor`, `@rectopdf/react`, `@rectopdf/vue`) and of the `rectopdf` crate 0.3.0. The editor ships text editing with a format panel and undo/redo, page tools, Sign, Annotate, Forms and Redact; see the [`<pdf-editor>` guide](./guide/pdf-editor) for the current limitations. It also contains the 2026-11-24 publish-readiness entries below, which were never published on their own.
 
 ### Changed
 
@@ -18,7 +20,7 @@ Package names in this log use the final Recto names (`@rectopdf/*`, crate `recto
 - `@rectopdf/viewer` now exports its API (parse, render, text, search, outline, metadata).
 - Documentation: new guides, recipes (PAdES, PDF/A, PDF/UA, encryption, text editing) and a Vietnamese edition of the key pages.
 
-## [0.2.0] — 2026-11-24
+## 0.2.0 publish-readiness snapshot — 2026-11-24 (not published separately)
 
 npm packages (`@rectopdf/sdk`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/react`, `@rectopdf/vue`) and the `rectopdf` crate (0.3.0) are now publish-ready.
 

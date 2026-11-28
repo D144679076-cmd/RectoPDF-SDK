@@ -35,7 +35,7 @@ Yes. `@rectopdf/react` and `@rectopdf/vue` export a `PdfEditor` component that w
 
 ## What can the editor do today?
 
-Today it opens, renders, searches and saves PDFs, handles password-protected files, and edits existing text in place with a format panel (font, size, colour, bold, italic, underline, strikethrough, alignment) and undo/redo. With a Pro key the thumbnail sidebar can rotate, delete, reorder and extract pages; with an Enterprise key the Sign tool signs the document (offline PAdES B-B). It does not yet have annotation, form-filling or redaction tools in the interface; those exist in the SDK. The [`<pdf-editor>` guide](./guide/pdf-editor#current-limitations) lists the limits.
+Today it opens, renders, searches and saves PDFs, handles password-protected files, and edits existing text in place with a format panel (font, size, colour, bold, italic, underline, strikethrough, alignment) and undo/redo. With a Pro key the thumbnail sidebar can rotate, delete, reorder and extract pages; with an Enterprise key the Sign tool signs the document (offline PAdES B-B). Also with a Pro key: Annotate (highlight, underline, strike-out, notes, ink, rectangles, ellipses), Forms (text, checkbox, radio and list fields) and Redact (true redaction after a confirmation step). Form JavaScript does not run in the editor yet. The [`<pdf-editor>` guide](./guide/pdf-editor#current-limitations) lists the limits.
 
 ## Can it open password-protected PDFs?
 

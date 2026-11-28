@@ -71,4 +71,4 @@ console.log('no matches left');
 - The area that is matched against text uses default ascent and descent, not the font's own, so a rectangle that only just touches a line may miss or catch descenders. Add a small margin and verify.
 - Redaction is permanent and cannot be undone after saving.
 - Scanned pages are images; the box covers the pixels, but there is no OCR.
-- `<pdf-editor>` has no redaction UI yet.
+- `<pdf-editor>` has a **Redact** tool (Pro): mark text or an area, review the marks, confirm, and the editor applies the same engine redaction and reloads the result. See [the editor guide](../guide/pdf-editor).

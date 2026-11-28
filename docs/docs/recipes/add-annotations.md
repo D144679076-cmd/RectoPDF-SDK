@@ -93,4 +93,4 @@ console.log(editor.save().length);
 
 ## Not in the editor UI yet
 
-`<pdf-editor>` has no annotation tools today. Build your own toolbar on the calls above, or use them next to the component through `el.editor`.
+`<pdf-editor>` has an **Annotate** tool (Pro): highlight, underline, strike-out, notes, ink, rectangles and ellipses, with colour, opacity and a Comments list. For a custom toolbar, call the methods above through `el.editor`.
