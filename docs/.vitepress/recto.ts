@@ -35,9 +35,10 @@ export function contactLink(subject?: string): { href: string; external: boolean
   return { href: CONTACT_FORM_URL, external: true };
 }
 /** Recto Free app (/app): a Pro key domain-locked to recto.lynx-lab.org, minted with `keygen`. Empty = view-only, "not configured". */
-export const FREE_APP_LICENSE_KEY = '';
-/** Origin of the quota Worker. Same-origin by default; the Worker is routed on recto.lynx-lab.org/quota/*. The app calls QUOTA_URL + '/quota/claim'. Empty = not configured. */
-export const QUOTA_URL = '/quota';
+/** Pro key domain-locked to recto.lynx-lab.org (expires in 1 year; minted 2026-11-28). Useless on any other host. */
+export const FREE_APP_LICENSE_KEY = 'UERMAgEAAAAAbOtNAB5SZWN0byBGcmVlIHdlYiBhcHAgKEx5bnhMYWJWTikBEnJlY3RvLmx5bngtbGFiLm9yZ91RhHoP_cZgn26nkEzrDovr9h9Jjlz76cyPq9vyp7hrNlxVpcxCTiYeH1pwVzsJRvYYydRUfuiWKf5oNlCWnw8';
+/** Origin of the quota Worker. The Worker is routed on recto.lynx-lab.org/quota/*, so this is the site origin; the app calls QUOTA_URL + '/quota/claim'. Empty = not configured. */
+export const QUOTA_URL = SITE_URL;
 /** Edited files per day per visitor (display only; the Worker enforces its own limit). */
 export const FREE_DAILY_LIMIT = 3;
 /** Where the lazily loaded demo/app assets live (see public/demo/README.md). */
