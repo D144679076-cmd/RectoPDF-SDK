@@ -42,10 +42,10 @@ test.describe('Sign tool (Enterprise)', () => {
 
     // Draw the signature rectangle on page 1 with the mouse.
     const box = (await ed.pages.first().boundingBox())!;
-    await page.mouse.move(box.x + 40, box.y + box.height - 120);
+    await page.mouse.move(box.x + 40, box.y + box.height - 700);
     await page.mouse.down();
-    await page.mouse.move(box.x + 120, box.y + box.height - 90, { steps: 5 });
-    await page.mouse.move(box.x + 240, box.y + box.height - 50, { steps: 5 });
+    await page.mouse.move(box.x + 120, box.y + box.height - 670, { steps: 5 });
+    await page.mouse.move(box.x + 240, box.y + box.height - 630, { steps: 5 });
     await page.mouse.up();
     await expect(page.getByTestId('sign-rect')).toBeVisible();
     await expect(page.getByTestId('sign-hint')).toContainText('Placed on page 1');

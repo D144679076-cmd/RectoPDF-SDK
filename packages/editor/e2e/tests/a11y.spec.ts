@@ -94,6 +94,8 @@ test.describe('keyboard', () => {
     const order = [select, ed.textTool, page.locator('[data-tool="sign"]'), ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ...[0, 1, 2, 3, 4].map((i) => page.locator('.pdfe-pagetools button:not([disabled])').nth(i)), ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
     for (const target of order) {
       await page.keyboard.press('Tab');
+      // Firefox makes an overflowing scroll container a tab stop; step over it.
+      if (await page.locator('.pdfe-side-scroll:focus').count()) await page.keyboard.press('Tab');
       await expect(target).toBeFocused();
     }
   });
