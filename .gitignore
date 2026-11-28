@@ -1,2 +1,4 @@
 /graphify-out
 /packages/sdk/dist
+# npm installs (packages/sdk/node_modules was committed by mistake; pdf-ui-core/node_modules is a local symlink)
+node_modules
