@@ -41,7 +41,7 @@ test.describe('redaction', () => {
     await expect(page.getByTestId('redact-item')).toHaveCount(0);
 
     // The page now has a black box where the text was; the text no longer matches a search.
-    await expect.poll(() => ed.strongInk(0)).toBeGreaterThan(before * 2);
+    await expect.poll(() => ed.strongInk(0)).toBeGreaterThan(before + 250);
     await ed.find('Page 1');
     await expect(ed.searchCount).toHaveText('No results');
     await ed.find('Page 2');
@@ -53,6 +53,6 @@ test.describe('redaction', () => {
     await ed.expectOpen(3);
     await ed.find('Page 1');
     await expect(ed.searchCount).toHaveText('No results');
-    expect(await ed.strongInk(0)).toBeGreaterThan(before * 2);
+    expect(await ed.strongInk(0)).toBeGreaterThan(before + 250);
   });
 });

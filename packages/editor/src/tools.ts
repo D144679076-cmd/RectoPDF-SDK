@@ -21,8 +21,8 @@ const registry: ToolDef[] = [
   { id: 'select', group: 'view', icon: 'select', label: 'toolSelect', title: 'toolSelectTitle', shortcut: 'v' },
   { id: 'text', group: 'text', icon: 'text', label: 'toolText', title: 'toolTextTitle', showLabel: true },
   { id: 'annotate', group: 'annotate', icon: 'annotate', label: 'toolAnnotate', title: 'toolAnnotateTitle', showLabel: true, shortcut: 'a' },
-  { id: 'forms', group: 'forms', icon: 'forms', label: 'toolForms', title: 'toolFormsTitle', showLabel: true },
-  { id: 'redact', group: 'redact', icon: 'redact', label: 'toolRedact', title: 'toolRedactTitle', showLabel: true },
+  { id: 'forms', group: 'forms', icon: 'forms', label: 'toolForms', title: 'toolFormsTitle' },
+  { id: 'redact', group: 'redact', icon: 'redact', label: 'toolRedact', title: 'toolRedactTitle' },
   { id: 'sign', group: 'sign', icon: 'sign', label: 'toolSign', title: 'toolSignTitle', showLabel: true },
 ];
 

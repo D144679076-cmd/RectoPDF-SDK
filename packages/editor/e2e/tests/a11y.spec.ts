@@ -149,7 +149,7 @@ test.describe('keyboard', () => {
     await ed.page.locator('body').click({ position: { x: 1, y: 1 } });
 
     const select = page.getByRole('button', { name: 'Select' });
-    const order = [select, ed.textTool, page.locator('[data-tool="sign"]'), ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ...[0, 1, 2, 3, 4].map((i) => page.locator('.pdfe-pagetools button:not([disabled])').nth(i)), ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
+    const order = [select, ed.textTool, page.locator('[data-tool="annotate"]'), page.locator('[data-tool="forms"]'), page.locator('[data-tool="redact"]'), page.locator('[data-tool="sign"]'), ed.search, ed.matchAccents, ed.openButton, ed.saveButton, ...[0, 1, 2, 3, 4].map((i) => page.locator('.pdfe-pagetools button:not([disabled])').nth(i)), ed.thumbs.nth(0), ed.thumbs.nth(1), ed.thumbs.nth(2), ed.scroller, ed.zoomOutBtn, ed.zoomInBtn, ed.fitWidthBtn];
     for (const target of order) {
       await page.keyboard.press('Tab');
       // Firefox makes an overflowing scroll container a tab stop; step over it.

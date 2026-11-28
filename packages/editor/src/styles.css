@@ -77,12 +77,11 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 
 /* ── Header ───────────────────────────────────────────────────────────── */
 .pdfe-header {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 10px 16px;
   background: var(--_surface);
   border-bottom: 1px solid var(--_border);
-}
-.pdfe-brand {
+}.pdfe-brand {
   display: flex; align-items: center; gap: 10px;
   padding-right: 8px; margin-right: 4px;
   border-right: 1px solid var(--_border-soft);
@@ -103,9 +102,9 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 }
 .pdfe-tools[hidden] { display: none; }
 .pdfe-tool {
-  height: 36px; min-width: 36px; padding: 0 9px; border: none;
+  height: 36px; min-width: 36px; padding: 0 7px; border: none;
   border-radius: var(--_radius);
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
   cursor: pointer; background: transparent; color: var(--_tool);
 }
 .pdfe-tool[aria-pressed="true"] {
@@ -125,21 +124,24 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible, a:focus-vis
 .pdfe-iconbtn:hover:not(:disabled) { background: var(--_hover); }
 .pdfe-iconbtn:disabled { opacity: 0.4; cursor: default; }
 
+/* Fixed width: the match count ("1 / 6", "No results") takes its room from the input instead of
+   growing the chip, so typing a query never re-wraps the toolbar and shifts the document. */
 .pdfe-search {
   display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
+  flex: none; width: 152px;
   background: var(--_chip); border-radius: var(--_radius);
   color: var(--_muted); font-size: 13px;
 }
 .pdfe-search input {
   border: none; background: transparent; outline: none; font: inherit;
-  color: var(--_text); width: 150px; min-width: 0;
+  color: var(--_text); flex: 1 1 0; width: 0; min-width: 0;
 }
 .pdfe-search input::placeholder { color: #6B7280; opacity: 1; }
 .pdfe-search:focus-within { box-shadow: 0 0 0 2px var(--_accent); }
 .pdfe-search input:focus-visible { outline: none; }
 .pdfe-accents { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--_muted); white-space: nowrap; cursor: pointer; }
 .pdfe-accents input { accent-color: var(--_accent); margin: 0; }
-.pdfe-count { font-size: 12px; color: var(--_muted); white-space: nowrap; min-width: 0; }
+.pdfe-count { font-size: 12px; color: var(--_muted); white-space: nowrap; min-width: 0; max-width: 64px; overflow: hidden; text-overflow: ellipsis; flex: none; }
 
 .pdfe-btn {
   height: 36px; padding: 0 16px; border-radius: var(--_radius);

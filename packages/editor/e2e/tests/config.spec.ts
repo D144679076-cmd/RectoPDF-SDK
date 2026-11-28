@@ -9,13 +9,16 @@ test.describe('attributes', () => {
     await expect(page.locator('[data-tool]')).toHaveCount(1);
     await expect(page.locator('[data-tool="select"]')).toBeVisible();
     await ed.goto({ tools: 'annotate' });
+    await expect(page.locator('[data-tool]')).toHaveCount(1);
+    await expect(page.locator('[data-tool="annotate"]')).toBeVisible();
+    await ed.goto({ tools: 'nothing' });
     await expect(page.locator('[data-tool]')).toHaveCount(0);
   });
 
-  test('later-step tools are not rendered yet', async ({ page }) => {
+  test('tools that are not part of the editor are not rendered', async ({ page }) => {
     const ed = new EditorPage(page);
     await ed.goto();
-    for (const name of ['Highlight', 'Draw', 'Note', 'Rectangle', 'Insert image', 'Forms', 'Redact']) {
+    for (const name of ['Highlight', 'Draw', 'Note', 'Rectangle', 'Insert image']) {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
     }
   });
