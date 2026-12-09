@@ -603,6 +603,30 @@ export class WasmDocument {
             wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
         }
     }
+    /**
+     * Return the distinct `/BaseFont` names used without embedded font programs.
+     *
+     * Hosts can use this list to load only the fallback fonts needed by the PDF.
+     * @returns {string}
+     */
+    unembedded_font_names() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.wasmdocument_unembedded_font_names(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
 }
 if (Symbol.dispose) WasmDocument.prototype[Symbol.dispose] = WasmDocument.prototype.free;
 
@@ -891,6 +915,93 @@ export class WasmEditor {
         const ptr0 = passStringToWasm0(options_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.wasmeditor_add_watermark_all_pages(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Add an annotation (`kind`: highlight, underline, strikeout, square, circle, ink, note) as
+     * one undo step and return its object number. `coords` is quad points (text markup),
+     * `[x1,y1,x2,y2]` (shapes), x,y pairs (ink) or `[x,y]` (note). Requires a Pro licence.
+     * @param {number} page_index
+     * @param {string} kind
+     * @param {Float64Array} coords
+     * @param {number} r
+     * @param {number} g
+     * @param {number} b
+     * @param {number} opacity
+     * @param {number} width
+     * @param {string} contents
+     * @returns {number}
+     */
+    annot_add(page_index, kind, coords, r, g, b, opacity, width, contents) {
+        const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF64ToWasm0(coords, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(contents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmeditor_annot_add(this.__wbg_ptr, page_index, ptr0, len0, ptr1, len1, r, g, b, opacity, width, ptr2, len2);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Delete an annotation from a page as one undo step.
+     * @param {number} page_index
+     * @param {number} annot_id
+     */
+    annot_delete(page_index, annot_id) {
+        const ret = wasm.wasmeditor_annot_delete(this.__wbg_ptr, page_index, annot_id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * JSON array of the page's annotations, reflecting pending edits:
+     * `{id, subtype, rect, color, opacity, contents, width}`.
+     * @param {number} page_index
+     * @returns {string}
+     */
+    annot_list(page_index) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.wasmeditor_annot_list(this.__wbg_ptr, page_index);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Edit an annotation as one undo step. Pass empty slices / `None` / a negative opacity for
+     * properties to keep. `translate` is `[dx, dy]`; `rect` (shapes only) is the new bounds.
+     * @param {number} annot_id
+     * @param {Float64Array} color
+     * @param {number} opacity
+     * @param {string | null | undefined} contents
+     * @param {Float64Array} translate
+     * @param {Float64Array} rect
+     */
+    annot_update(annot_id, color, opacity, contents, translate, rect) {
+        const ptr0 = passArrayF64ToWasm0(color, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(contents) ? 0 : passStringToWasm0(contents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF64ToWasm0(translate, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passArrayF64ToWasm0(rect, wasm.__wbindgen_malloc);
+        const len3 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmeditor_annot_update(this.__wbg_ptr, annot_id, ptr0, len0, opacity, ptr1, len1, ptr2, len2, ptr3, len3);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -1295,6 +1406,46 @@ export class WasmEditor {
      */
     flatten_xfa_or_error() {
         const ret = wasm.wasmeditor_flatten_xfa_or_error(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * JSON array of the AcroForm fields as they would be saved (pending edits included):
+     * `{id, name, full_name, field_type, value, checked, readonly, required, multiline,
+     * max_len, page, rect, options, kids}`. `kids` lists the widgets of a radio group as
+     * `{id, rect, state}`.
+     * @returns {string}
+     */
+    form_list() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.wasmeditor_form_list(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Set the value of the field with object number `field_id` as one undo step. Text: the
+     * string; checkbox: `"true"`/`"Yes"` or anything else for off; combo/list: the export
+     * value; radio: the on-state name of the chosen button (`"Off"` clears the group).
+     * @param {number} field_id
+     * @param {string} value
+     */
+    form_set(field_id, value) {
+        const ptr0 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmeditor_form_set(this.__wbg_ptr, field_id, ptr0, len0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -2615,6 +2766,22 @@ export function is_pdf_encrypted(bytes) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return ret[0] !== 0;
+}
+
+/**
+ * Register fallback font bytes for this WASM session.
+ *
+ * Hosts may register a font under its PDF `/BaseFont` name before rendering a
+ * document that does not embed that font program.
+ * @param {string} name
+ * @param {Uint8Array} data
+ */
+export function register_font(name, data) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    wasm.register_font(ptr0, len0, ptr1, len1);
 }
 function __wbg_get_imports() {
     const import0 = {

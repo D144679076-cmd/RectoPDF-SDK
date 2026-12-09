@@ -389,6 +389,30 @@ export class WasmDocument {
             wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
         }
     }
+    /**
+     * Return the distinct `/BaseFont` names used without embedded font programs.
+     *
+     * Hosts can use this list to load only the fallback fonts needed by the PDF.
+     * @returns {string}
+     */
+    unembedded_font_names() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.wasmdocument_unembedded_font_names(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
 }
 if (Symbol.dispose) WasmDocument.prototype[Symbol.dispose] = WasmDocument.prototype.free;
 
@@ -590,6 +614,22 @@ export function is_pdf_encrypted(bytes) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return ret[0] !== 0;
+}
+
+/**
+ * Register fallback font bytes for this WASM session.
+ *
+ * Hosts may register a font under its PDF `/BaseFont` name before rendering a
+ * document that does not embed that font program.
+ * @param {string} name
+ * @param {Uint8Array} data
+ */
+export function register_font(name, data) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    wasm.register_font(ptr0, len0, ptr1, len1);
 }
 function __wbg_get_imports() {
     const import0 = {
