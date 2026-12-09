@@ -8,6 +8,7 @@ First release of the npm packages (`@rectopdf/sdk`, `@rectopdf/viewer`, `@rectop
 
 ### Changed
 
+- Updated the Rust engine's `serde_json` dependency to 1.0.157 to include upstream security fixes.
 - **Breaking: the product is now Recto.** The engine crate is `rectopdf` and the npm packages are `@rectopdf/sdk`, `@rectopdf/editor`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/react` and `@rectopdf/vue`. Nothing was published under the old names, so there is no compatibility layer. The WebAssembly files are now `rectopdf.js` / `rectopdf_bg.wasm` (SDK) and `rectopdf_viewer.js` / `rectopdf_viewer_bg.wasm` (viewer). The build environment variables are `RECTOPDF_LICENSE_PRIVATE_KEY`, `RECTOPDF_REQUIRE_RELEASE_KEY` and `RECTOPDF_LICENSE`. The trial watermark reads "UNLICENSED - Recto trial". License keys already issued keep working.
 - A call that needs a higher tier now fails with a message naming the tier it needs (`requires a Pro license` or `requires an Enterprise license`).
 
