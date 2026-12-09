@@ -57,6 +57,42 @@ test.describe('/app (Recto Free editor)', () => {
     await expect(page.getByTestId('free-not-configured')).toHaveCount(0);
   });
 
+  test('opening a text block claims a free edit from the quota service', async ({ page }) => {
+    test.slow();
+    // The deployed key is accepted on the test host; point the quota call at the
+    // local stub (QUOTA_STUB=1) instead of the production Worker.
+    await page.addInitScript(() => {
+      (window as unknown as { __RECTO_FREE_APP__: object }).__RECTO_FREE_APP__ = { quotaUrl: location.origin };
+    });
+    let claims = 0;
+    page.on('request', (r) => {
+      if (r.url().endsWith('/quota/claim')) claims++;
+    });
+
+    await page.goto('/app');
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    await page.getByTestId('file-input').setInputFiles(SAMPLE);
+    await expect(page.getByTestId('doc-pagecount')).toHaveText('17', { timeout: 90_000 });
+
+    await page.locator('[data-tool="text"]').click();
+    const q = page.getByLabel('Search in document');
+    await q.fill('Việt');
+    await q.press('Enter');
+    const hit = page.locator('.pdfe-hit.is-current');
+    await expect(hit).toBeVisible({ timeout: 30_000 });
+    const hb = await hit.boundingBox();
+    if (!hb) throw new Error('search hit has no box');
+    await q.fill('');
+    await page.mouse.dblclick(hb.x + hb.width / 2, hb.y + hb.height / 2);
+
+    await expect(page.locator('.pdfe-tl-input')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('quota-left')).toBeVisible();
+    await expect(page.getByTestId('quota-left')).toContainText('2');
+    expect(claims).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pdfe-tl-input')).toHaveCount(0);
+  });
+
   test('Vietnamese app page', async ({ page }) => {
     await page.addInitScript(withoutKey);
     await page.goto('/vi/app');

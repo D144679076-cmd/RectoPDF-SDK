@@ -78,6 +78,16 @@ test.describe('demo editor tab (real <pdf-editor>, Free mode)', () => {
     await expect(page.getByTestId('demo-dropzone')).toHaveCount(1);
   });
 
+  test('editor tab is read-only on purpose (tools="view", no text tool)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-editor').click();
+    const ed = page.getByTestId('editor-host').locator('pdf-editor');
+    await expect(ed).toBeVisible({ timeout: 60_000 });
+    await expect(ed).toHaveAttribute('tools', 'view');
+    await expect(ed.locator('[data-tool="text"]')).toHaveCount(0);
+    await expect(page.getByTestId('editor-pane')).toContainText('Free mode');
+  });
+
   test('editor tab is keyboard reachable', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('tab-viewer').focus();
