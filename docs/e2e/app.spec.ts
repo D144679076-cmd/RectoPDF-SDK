@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { SAMPLE } from './helpers';
+import { SAMPLE, unembeddedFontPdf } from './helpers';
 
 /** The production build embeds a key (recto.ts FREE_APP_LICENSE_KEY); these tests remove it to see the unconfigured page. */
 const withoutKey = () => {
@@ -22,6 +22,19 @@ test.describe('/app (Recto Free editor)', () => {
     await page.getByTestId('file-input').setInputFiles(SAMPLE);
     await expect(page.getByTestId('doc-pagecount')).toHaveText('17', { timeout: 60_000 });
     await expect(page.getByTestId('app-loader')).toHaveCount(0);
+  });
+
+  test('loads an on-demand fallback for an unembedded PDF font', async ({ page }) => {
+    await page.goto('/app');
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    const fontRequest = page.waitForRequest('**/fonts/pdf/carlito/Carlito-Regular.ttf');
+    await page.getByTestId('file-input').setInputFiles({
+      name: 'unembedded-font.pdf',
+      mimeType: 'application/pdf',
+      buffer: unembeddedFontPdf(),
+    });
+    await expect(page.getByTestId('doc-pagecount')).toHaveText('1', { timeout: 60_000 });
+    await fontRequest;
   });
 
   test('shows a progress loader while the editor downloads', async ({ page }) => {

@@ -4,7 +4,8 @@
  *
  *   node scripts/docs-sw.mjs [outDir]
  *
- * - Precaches the app shell: every built HTML page (under its clean URL), hashed /assets, /fonts, icons, manifest.
+ * - Precaches the app shell: every built HTML page (under its clean URL), hashed /assets, UI /fonts, icons, manifest.
+ * - PDF fallback fonts under /fonts/pdf are cached on first request, never preloaded as a pack.
  * - Heavy files (/demo/*, /editor/*: WASM, editor bundle, sample PDF) are cached on first fetch (cache-first), so
  *   visitors who never open the demo or the app do not download 12 MB.
  * - Cache names carry a content hash; `activate` deletes every older Recto cache.
@@ -30,11 +31,12 @@ function walk(dir, out = []) {
 const rel = (p) => '/' + relative(OUT, p).split('\\').join('/');
 const files = walk(OUT).map(rel).sort();
 const htmlUrl = (f) => f.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const lazyPdfFont = (f) => f.startsWith('/fonts/pdf/');
 const precache = [];
 for (const f of files) {
   if (f === '/404.html') continue;
   if (f.endsWith('.html')) precache.push(htmlUrl(f));
-  else if (/^\/(assets|fonts|icons)\//.test(f) || f === '/manifest.webmanifest' || f === '/logo.svg') precache.push(f);
+  else if ((/^\/(assets|fonts|icons)\//.test(f) && !lazyPdfFont(f)) || f === '/manifest.webmanifest' || f === '/logo.svg') precache.push(f);
 }
 const hash = (items) => {
   const h = createHash('sha1');

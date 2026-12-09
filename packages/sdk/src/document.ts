@@ -108,6 +108,11 @@ export class PdfDocument {
     return this._wasm.resolve_font_name(pageIndex, resourceKey);
   }
 
+  /** Names of distinct fonts used in the PDF without an embedded font program. */
+  unembeddedFontNames(): string[] {
+    return JSON.parse(this._wasm.unembedded_font_names()) as string[];
+  }
+
   /** Expose raw WASM object for composable integration (web-editor internal use). */
   get raw(): WasmDocument { return this._wasm; }
 

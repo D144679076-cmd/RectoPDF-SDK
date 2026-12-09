@@ -8,6 +8,7 @@ import type { DelayedBusy } from './loader';
 import type { PdfEditorErrorCode } from './errors';
 import type { Store } from './state';
 import type { Stage } from './view/states';
+import { registerMissingFonts } from './font-fallback';
 
 export interface OpenHost {
   t(): Translate;
@@ -80,6 +81,26 @@ export class OpenFlow {
       host.fail(e, 'parse');
       throw e;
     }
+    await this.installWithFallbackFonts(session, name, id);
+  }
+
+  private async installWithFallbackFonts(session: DocSession, name: string, id: number): Promise<void> {
+    const { host } = this;
+    const assetsBase = host.attr('font-assets-url');
+    if (assetsBase) {
+      try {
+        const failed = await registerMissingFonts(session.unembeddedFontNames(), assetsBase);
+        if (failed.length) {
+          host.emitError(new Error(`Could not load fallback fonts: ${failed.join(', ')}`), 'fetch');
+        }
+      } catch (error) {
+        host.emitError(error, 'fetch');
+      }
+    }
+    if (id !== host.loadId()) {
+      session.free();
+      return;
+    }
     host.install(session, name);
   }
 
@@ -95,7 +116,7 @@ export class OpenFlow {
       bytes,
       wrong,
       isStale: () => id !== host.loadId(),
-      onOpened: (session) => host.install(session, name),
+      onOpened: (session) => this.installWithFallbackFonts(session, name, id),
       onFatal: (e) => host.fail(e, 'parse'),
       onWrong: (e) => host.emitError(e, 'password'),
     });

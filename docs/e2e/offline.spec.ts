@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { SAMPLE } from './helpers';
+import { SAMPLE, unembeddedFontPdf } from './helpers';
 
 /** Wait until the service worker is active AND controls this page. */
 async function swControlled(page: Page) {
@@ -64,6 +64,34 @@ test.describe('offline', () => {
     await page.goto('/pricing');
     await expect(page.locator('#pricing .plan')).toHaveCount(3);
     await context.setOffline(false);
+  });
+
+  test('fallback fonts are cached on demand, not during service-worker install', async ({ page }) => {
+    const fontPath = '/fonts/pdf/carlito/Carlito-Regular.ttf';
+    await page.goto('/');
+    await swControlled(page);
+    const cachedBeforeOpen = await page.evaluate(async (path) => {
+      for (const name of await caches.keys()) {
+        if (await (await caches.open(name)).match(path)) return true;
+      }
+      return false;
+    }, fontPath);
+    expect(cachedBeforeOpen).toBe(false);
+
+    const fontRequest = page.waitForRequest(`**${fontPath}`);
+    await page.getByTestId('demo-file-input').setInputFiles({
+      name: 'unembedded-font.pdf',
+      mimeType: 'application/pdf',
+      buffer: unembeddedFontPdf(),
+    });
+    await expect(page.getByTestId('page-count')).toHaveText('1', { timeout: 60_000 });
+    await fontRequest;
+    await expect.poll(() => page.evaluate(async (path) => {
+      for (const name of await caches.keys()) {
+        if (await (await caches.open(name)).match(path)) return true;
+      }
+      return false;
+    }, fontPath)).toBe(true);
   });
 
   test('the manifest is installable-shaped: scope /app, standalone, icons', async ({ page }) => {

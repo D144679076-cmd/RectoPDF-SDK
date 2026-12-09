@@ -33,7 +33,7 @@ import type { PageTools } from './view/page-tools';
 /**
  * `<pdf-editor>` — PDF viewer/editor Web Component.
  *
- * Attributes: `src`, `tools`, `lang`, `theme`, `zoom`, `license-key`, `wasm-url`.
+ * Attributes: `src`, `tools`, `lang`, `theme`, `zoom`, `license-key`, `wasm-url`, `font-assets-url`.
  * Property: `beforeEdit` (host hook awaited before the first edit of each opened document).
  * Events (CustomEvent): `ready`, `change`, `save`, `error`, `pagechange`, `edit-blocked`.
  */

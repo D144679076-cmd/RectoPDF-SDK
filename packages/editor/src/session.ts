@@ -108,6 +108,11 @@ export class DocSession {
     return this.sizes.length;
   }
 
+  /** Names of fonts used without embedded programs, for host-provided fallbacks. */
+  unembeddedFontNames(): string[] {
+    return this.doc.unembeddedFontNames();
+  }
+
   get pdfVersion(): string {
     return readPdfVersion(this.bytes);
   }

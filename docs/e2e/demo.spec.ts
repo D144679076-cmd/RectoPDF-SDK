@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { SAMPLE } from './helpers';
+import { SAMPLE, unembeddedFontPdf } from './helpers';
 
 const ENCRYPTED = join(process.cwd(), 'e2e/fixtures/encrypted_aes256.pdf');
 
@@ -61,6 +61,19 @@ test.describe('demo viewer tab', () => {
     await page.getByTestId('demo-file-input').setInputFiles(SAMPLE);
     await expect(page.getByTestId('page-count')).toHaveText('17', { timeout: 60_000 });
     await expect(page.getByTestId('credit')).toBeHidden();
+  });
+
+  test('loads an on-demand fallback for an unembedded PDF font', async ({ page }) => {
+    await page.goto('/');
+    const fontRequest = page.waitForRequest('**/fonts/pdf/carlito/Carlito-Regular.ttf');
+    await page.getByTestId('demo-file-input').setInputFiles({
+      name: 'unembedded-font.pdf',
+      mimeType: 'application/pdf',
+      buffer: unembeddedFontPdf(),
+    });
+    await expect(page.getByTestId('page-count')).toHaveText('1', { timeout: 60_000 });
+    await fontRequest;
+    expect(await inkRatio(page)).toBeGreaterThan(0.0005);
   });
 
   test('engine load shows a progress bar and compile state, then disappears; page box keeps its size', async ({ page }) => {

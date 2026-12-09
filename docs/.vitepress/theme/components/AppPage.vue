@@ -69,6 +69,7 @@ async function boot() {
   const el = document.createElement('pdf-editor');
   el.setAttribute('lang', code.value);
   el.setAttribute('wasm-url', `${cfg.base}rectopdf_bg.wasm`);
+  el.setAttribute('font-assets-url', '/fonts/pdf');
   if (configured) {
     el.setAttribute('license-key', cfg.licenseKey);
     // Fail-closed: the editor asks before the first edit of every opened file; any error (or being offline) refuses the edit.

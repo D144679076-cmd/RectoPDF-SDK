@@ -20,7 +20,7 @@ export function promptPassword(opts: {
   bytes: Uint8Array;
   wrong: boolean;
   isStale(): boolean;
-  onOpened(session: DocSession): void;
+  onOpened(session: DocSession): void | Promise<void>;
   onFatal(e: unknown): void;
   onWrong(e: unknown): void;
 }): PasswordPrompt {
@@ -37,8 +37,7 @@ export function promptPassword(opts: {
         try {
           const session = openSession(opts.bytes, pw);
           dispose();
-          opts.onOpened(session);
-          resolve();
+          Promise.resolve(opts.onOpened(session)).then(resolve, reject);
         } catch (e) {
           if (e instanceof PasswordIncorrectError || e instanceof PasswordRequiredError) {
             d.setError(opts.t('passwordWrong'));

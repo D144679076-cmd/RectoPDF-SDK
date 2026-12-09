@@ -60,7 +60,7 @@ export class EngineClient {
   private next = 1;
   private pending = new Map<number, { ok: (v: any) => void; err: (e: Error) => void }>();
   constructor() {
-    this.w = new Worker(`${DEMO_BASE}viewer-worker.js`, { type: 'module' });
+    this.w = new Worker(new URL('../workers/viewer-worker.ts', import.meta.url), { type: 'module' });
     this.w.onmessage = (e: MessageEvent) => {
       const m = e.data;
       if (m.type === 'progress') { setState({ loaded: m.loaded, total: m.total, phase: m.phase }); return; }
@@ -78,8 +78,17 @@ export class EngineClient {
       this.w.postMessage({ id, type, low: opts.low, ...args }, opts.transfer ?? []);
     });
   }
-  init(): Promise<unknown> { return this.call('init'); }
-  open(bytes: Uint8Array): Promise<OpenResult> { const copy = bytes.slice(); return this.call('open', { bytes: copy }, { transfer: [copy.buffer] }); }
+  init(): Promise<unknown> {
+    return this.call('init', {
+      moduleUrl: `${DEMO_BASE}rectopdf_viewer.js`,
+      wasmUrl: `${DEMO_BASE}rectopdf_viewer_bg.wasm`,
+      fontsUrl: '/fonts/pdf/manifest.json',
+    });
+  }
+  open(bytes: Uint8Array): Promise<OpenResult> {
+    const copy = bytes.slice();
+    return this.call<OpenResult>('open', { bytes: copy }, { transfer: [copy.buffer] });
+  }
   async render(page: number, scale: number, low = false): Promise<Rendered> {
     const r = await this.call<{ w: number; h: number; buf: ArrayBuffer; ms: number }>('render', { page, scale }, { low });
     return { w: r.w, h: r.h, px: new Uint8ClampedArray(r.buf), ms: r.ms };
@@ -103,7 +112,7 @@ export function loadEngine(): Promise<EngineClient> {
     loading = c.init().then(() => {
       performance.measure('recto:engine-init', { start: t0 });
       setState({ phase: 'ready' });
-      keepOffline([`${DEMO_BASE}viewer-worker.js`, `${DEMO_BASE}rectopdf_viewer.js`, `${DEMO_BASE}rectopdf_viewer_bg.wasm`, SAMPLE_URL]);
+      keepOffline([`${DEMO_BASE}rectopdf_viewer.js`, `${DEMO_BASE}rectopdf_viewer_bg.wasm`, SAMPLE_URL]);
       return c;
     });
     loading.catch(() => { loading = null; current = null; c.terminate(); setState({ phase: 'error' }); });

@@ -38,6 +38,11 @@ export function availableFonts(): string[] {
   return JSON.parse(getWasm().available_fonts()) as string[];
 }
 
+/** Register fallback font bytes under a PDF `/BaseFont` name for this WASM session. */
+export function registerFont(name: string, data: Uint8Array): void {
+  getWasm().register_font(name, data);
+}
+
 /** Initialise the Rust logger. Routes log calls to `console.*` and installs a panic hook. */
 export function initLogging(): void {
   getWasm().init_logging();

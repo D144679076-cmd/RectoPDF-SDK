@@ -40,7 +40,7 @@ export default defineConfig({
       external: ['@rectopdf/sdk/wasm'],
       // The tool modules (annotations, forms, redaction) are separate chunks next to the render worker,
       // so hosts copy one folder: `assets/`. They are fetched the first time a tool is used.
-      output: { paths: { '@rectopdf/sdk/wasm': './rectopdf.js' }, chunkFileNames: 'assets/[name]-[hash].js' },
+      output: { paths: { '@rectopdf/sdk/wasm': '../rectopdf.js' }, chunkFileNames: 'assets/[name]-[hash].js' },
     },
   },
 });

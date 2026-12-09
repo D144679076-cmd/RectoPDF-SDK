@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { unembeddedFontPdf } from './helpers';
 
 test.describe('demo editor tab (real <pdf-editor>, Free mode)', () => {
   test.use({ serviceWorkers: 'block' });
@@ -43,6 +44,20 @@ test.describe('demo editor tab (real <pdf-editor>, Free mode)', () => {
     await page.getByTestId('tab-viewer').click();
     await page.getByTestId('demo-file-input').setInputFiles(path);
     await expect(page.getByTestId('page-count')).toHaveText('17', { timeout: 60_000 });
+  });
+
+  test('loads an on-demand fallback for an unembedded PDF font', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-editor').click();
+    await expect(page.locator('pdf-editor')).toBeVisible({ timeout: 60_000 });
+    const fontRequest = page.waitForRequest('**/fonts/pdf/carlito/Carlito-Regular.ttf');
+    await page.getByTestId('demo-file-input').setInputFiles({
+      name: 'unembedded-font.pdf',
+      mimeType: 'application/pdf',
+      buffer: unembeddedFontPdf(),
+    });
+    await expect(page.getByTestId('editor-host').getByTestId('doc-pagecount')).toHaveText('1', { timeout: 90_000 });
+    await fontRequest;
   });
 
   test('pages render through the SDK render worker (data-render-worker="on")', async ({ page }) => {

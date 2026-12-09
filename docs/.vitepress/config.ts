@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vitepress';
 import type { DefaultTheme, HeadConfig } from 'vitepress';
+import { documentFontsPlugin } from './font-assets';
 import {
   COMPANY_URL, DOCS_URL, LICENSE_NAME, PAYMENT_URL, PKG, PRODUCT, PUBLISHER, REPO_URL, SECTIONS, SITE_URL, SRC_EXCLUDE, VI_PAGES, replaceTokens,
 } from './recto';
@@ -104,6 +105,7 @@ export default defineConfig({
   markdown: { theme: 'github-dark' },
   vite: {
     plugins: [
+      documentFontsPlugin(),
       {
         // Replace %%SITE_URL%%-style tokens in the markdown source before VitePress parses it (locale-aware, site-relative).
         name: 'recto-tokens',

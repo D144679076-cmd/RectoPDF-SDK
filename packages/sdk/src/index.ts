@@ -11,7 +11,7 @@ export { PdfWriter } from './writer';
 export { PdfError, PdfParseError, PdfRenderError, PdfEditError, PdfSearchError, PdfLicenseError } from './errors';
 export type { LicenseErrorKind } from './errors';
 
-export { activateLicense, currentLicenseInfo, currentLicenseTier, isPdfEncrypted, availableFonts, initLogging } from './license';
+export { activateLicense, currentLicenseInfo, currentLicenseTier, isPdfEncrypted, availableFonts, registerFont, initLogging } from './license';
 
 export { openDocument, openEditor } from './memory';
 export { openRemote } from './remote';

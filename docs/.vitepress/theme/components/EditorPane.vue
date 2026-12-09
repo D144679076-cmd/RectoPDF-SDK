@@ -45,6 +45,7 @@ async function boot() {
     e.setAttribute('lang', code.value);
     e.setAttribute('tools', 'view');
     e.setAttribute('wasm-url', `${EDITOR_BASE}rectopdf_bg.wasm`);
+    e.setAttribute('font-assets-url', '/fonts/pdf');
     host.value.append(e);
     el = e;
   }
