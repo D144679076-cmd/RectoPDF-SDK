@@ -138,6 +138,22 @@ describe('TextTool', () => {
     expect(document.activeElement).toBe(s.scroller.querySelector('textarea'));
   });
 
+  it('sizes the edit box from the engine line metrics, not the raw Tf size', () => {
+    s.api.textEditState.mockReturnValue({ ...s.api.textEditState(), ascent: 8, descent: 2.5 });
+    s.mouse('mousedown', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+    const box = s.pages[0]!.querySelector<HTMLElement>('.pdfe-tl-box')!;
+    // 8 + 2.5 line plus 3 px padding above and below.
+    expect(parseFloat(box.style.height)).toBeCloseTo(16.5);
+  });
+
+  it('outlines a scaled block by its page-space font size', () => {
+    s.api.textEditEnter.mockReturnValue([{ ...BLOCK, fontSize: 20, fontSizePage: 10 }, OTHER]);
+    s.mouse('mousemove', s.pages[0]!, s.onBlock.x, s.onBlock.y);
+    const hover = s.pages[0]!.querySelector<HTMLElement>('.pdfe-tl-hover')!;
+    // (0.85 + 0.3) * 10 pt plus 2 px padding above and below.
+    expect(parseFloat(hover.style.height)).toBeCloseTo(15.5);
+  });
+
   it('ignores clicks on empty page area and when the tool is off', () => {
     s.mouse('mousedown', s.pages[0]!, 500, 50);
     expect(s.tool.editing).toBe(false);

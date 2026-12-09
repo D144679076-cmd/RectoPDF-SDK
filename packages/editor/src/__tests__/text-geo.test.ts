@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dimsFromGeometry } from '../geometry';
-import { blockRect, hitBlock, paddedCss, thicken, tileMatrix, tileRect, xPtsAt } from '../text/geo';
+import { blockRect, hitBlock, paddedCss, pageFontSize, thicken, tileMatrix, tileRect, xPtsAt } from '../text/geo';
 
 const block = { x: 100, y: 700, width: 60, fontSize: 12 };
 const upright = dimsFromGeometry([0, 0, 612, 792], 0);
@@ -15,12 +15,31 @@ describe('text geometry', () => {
     expect(blockRect(block, 10)[2]).toBe(110);
   });
 
+  it('sizes the line from the page-space font size, not the raw Tf operand', () => {
+    const scaled = { x: 100, y: 700, width: 60, fontSize: 20, fontSizePage: 10 };
+    expect(pageFontSize(scaled)).toBe(10);
+    const r = blockRect(scaled);
+    expect(r[1]).toBeCloseTo(700 - 3);
+    expect(r[3]).toBeCloseTo(700 + 8.5);
+  });
+
+  it('uses engine ascent/descent when the block is open', () => {
+    const r = blockRect(block, 40, { ascent: 8, descent: 2.5 });
+    expect(r).toEqual([100, 697.5, 140, 708]);
+  });
+
   it('hits blocks in an upright page (css y is flipped)', () => {
     const cssY = 792 - 702; // just above the baseline
     expect(hitBlock([block], upright, 120, cssY, 1)).toBe(block);
     expect(hitBlock([block], upright, 120, cssY + 100, 1)).toBeNull();
     expect(hitBlock([block], upright, 400, cssY, 1)).toBeNull();
     expect(hitBlock([block], upright, 120 * 2, cssY * 2, 2)).toBe(block);
+  });
+
+  it('hit-tests a scaled block by its page-space height', () => {
+    const scaled = { x: 100, y: 700, width: 60, fontSize: 20, fontSizePage: 10 };
+    expect(hitBlock([scaled], upright, 120, 792 - 708, 1)).toBe(scaled);
+    expect(hitBlock([scaled], upright, 120, 792 - 690, 1)).toBeNull();
   });
 
   it('prefers the block whose baseline is nearest when boxes overlap', () => {
@@ -72,6 +91,20 @@ describe('text geometry', () => {
   it('computes the tile rect in user space', () => {
     const r = tileRect(block, 120, 30, 2);
     expect(r[0]).toBeCloseTo(100 - 1.8);
+    expect(r[2] - r[0]).toBeCloseTo(60);
+    expect(r[3] - r[1]).toBeCloseTo(15);
+  });
+
+  it('places the tile from page-space metrics and the engine descent', () => {
+    const scaled = { x: 100, y: 700, width: 60, fontSize: 20, fontSizePage: 10 };
+    const [a, b, c, d, e, f] = tileMatrix(scaled, 30, upright, 2, 2.5);
+    expect([a, b, c, d]).toEqual([1, 0, 0, 1]);
+    expect(e).toBeCloseTo((100 - 1.5) * 2);
+    expect(f).toBeCloseTo((792 - (700 - 2.5 + 15)) * 2);
+
+    const r = tileRect(scaled, 120, 30, 2, 2.5);
+    expect(r[0]).toBeCloseTo(100 - 1.5);
+    expect(r[1]).toBeCloseTo(700 - 2.5);
     expect(r[2] - r[0]).toBeCloseTo(60);
     expect(r[3] - r[1]).toBeCloseTo(15);
   });

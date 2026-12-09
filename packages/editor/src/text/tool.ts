@@ -450,6 +450,7 @@ export class TextTool {
     const s = cur.state;
     layer.paint({
       dims, scale, dpr, block: cur.block, caretX: s.caretX, width: s.width, selStartX: s.selStartX, selEndX: s.selEndX,
+      ascent: s.ascent, descent: s.descent,
       tile: cur.tile, tileW: cur.tile?.width ?? 0, tileH: cur.tile?.height ?? 0,
     });
   }

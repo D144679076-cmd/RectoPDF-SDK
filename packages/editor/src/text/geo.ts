@@ -1,7 +1,12 @@
 import { cssToUser, pdfRectToPageCss, userToDisplay } from '../geometry';
 import type { CssRect, PageDims } from '../geometry';
 
-/** Vertical extent of a text line around its baseline, as fractions of the font size (matches the engine's tile). */
+/**
+ * Fallback vertical extent of a text line around its baseline, as fractions of the
+ * **page-space** font size. The engine reports the real ascent/descent for an open
+ * block; these floors (matching `tile_extent_em`) are only used before that state
+ * exists, e.g. for the hover outline.
+ */
 export const ASCENT = 0.85;
 export const DESCENT = 0.3;
 
@@ -10,12 +15,33 @@ export interface BlockBox {
   x: number;
   y: number;
   width: number;
+  /** Raw `Tf` operand (text space). Use [`pageFontSize`] for on-page heights. */
   fontSize: number;
+  /** On-page font size (`Tf` × vertical scale of `Tm·CTM`). */
+  fontSizePage?: number;
 }
 
-/** User-space rectangle `[x1, y1, x2, y2]` covering a block's line, optionally with another width. */
-export function blockRect(b: BlockBox, width = b.width): [number, number, number, number] {
-  return [b.x, b.y - DESCENT * b.fontSize, b.x + width, b.y + ASCENT * b.fontSize];
+/** Page-space vertical metrics of a line, in PDF points around the baseline. */
+export interface LineMetrics {
+  ascent: number;
+  descent: number;
+}
+
+/** Font size actually used on the page; raw `Tf` when the engine did not report the page size. */
+export function pageFontSize(b: BlockBox): number {
+  return b.fontSizePage ?? b.fontSize;
+}
+
+/** Fallback ascent/descent (page points) when the engine has not reported the block's metrics. */
+export function defaultMetrics(b: BlockBox): LineMetrics {
+  const fs = pageFontSize(b);
+  return { ascent: ASCENT * fs, descent: DESCENT * fs };
+}
+
+/** User-space rectangle `[x1, y1, x2, y2]` covering a block's line, optionally with another width and metrics. */
+export function blockRect(b: BlockBox, width = b.width, metrics?: LineMetrics): [number, number, number, number] {
+  const m = metrics ?? defaultMetrics(b);
+  return [b.x, b.y - m.descent, b.x + width, b.y + m.ascent];
 }
 
 /** The block under a page-relative CSS point, or `null`. `slop` is extra hit margin in points. */
@@ -58,10 +84,10 @@ export type Matrix6 = [number, number, number, number, number, number];
  * left of `block.x - pad`, baseline `descent` above the tile bottom) onto a page canvas,
  * honouring /Rotate and the MediaBox origin. `k` is device px per point (scale x dpr).
  */
-export function tileMatrix(b: BlockBox, tileHeightPx: number, dims: PageDims, k: number): Matrix6 {
-  const pad = Math.max(0.15 * b.fontSize, 1);
+export function tileMatrix(b: BlockBox, tileHeightPx: number, dims: PageDims, k: number, descent = defaultMetrics(b).descent): Matrix6 {
+  const pad = Math.max(0.15 * pageFontSize(b), 1);
   const left = b.x - pad;
-  const top = b.y - DESCENT * b.fontSize + tileHeightPx / k;
+  const top = b.y - descent + tileHeightPx / k;
   const [px, py] = userToDisplay(dims, left, top);
   const [rx, ry] = userToDisplay(dims, left + 1, top);
   const [dx, dy] = userToDisplay(dims, left, top - 1);
@@ -69,8 +95,8 @@ export function tileMatrix(b: BlockBox, tileHeightPx: number, dims: PageDims, k:
 }
 
 /** User-space rect (`[x1,y1,x2,y2]`) the tile of the given pixel size occupies. */
-export function tileRect(b: BlockBox, wPx: number, hPx: number, k: number): [number, number, number, number] {
-  const pad = Math.max(0.15 * b.fontSize, 1);
-  const bottom = b.y - DESCENT * b.fontSize;
+export function tileRect(b: BlockBox, wPx: number, hPx: number, k: number, descent = defaultMetrics(b).descent): [number, number, number, number] {
+  const pad = Math.max(0.15 * pageFontSize(b), 1);
+  const bottom = b.y - descent;
   return [b.x - pad, bottom, b.x - pad + wPx / k, bottom + hPx / k];
 }
