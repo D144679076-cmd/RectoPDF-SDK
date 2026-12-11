@@ -5,8 +5,8 @@ export interface SearchHit { page_index: number; text: string; bounds: [number, 
 export interface LoadState { phase: 'idle' | 'download' | 'compile' | 'ready' | 'error'; loaded: number; total: number }
 
 /** Raw sizes (bytes) used when the server hides Content-Length (compressed transfer). */
-export const VIEWER_RAW_BYTES = 4889640;
-export const EDITOR_RAW_BYTES = 7520975;
+export const VIEWER_RAW_BYTES = 4964210;
+export const EDITOR_RAW_BYTES = 7569589;
 
 export const SAMPLE_URL = `${DEMO_BASE}sample.pdf`;
 export const mb = (n: number): string => (n / 1e6).toFixed(1);

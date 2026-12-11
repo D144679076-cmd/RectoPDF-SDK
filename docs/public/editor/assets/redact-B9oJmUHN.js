@@ -2,7 +2,7 @@ var y = Object.defineProperty;
 var x = (r, t, e) => t in r ? y(r, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : r[t] = e;
 var i = (r, t, e) => x(r, typeof t != "symbol" ? t + "" : t, e);
 import { a as w, c as M } from "./aux-i18n-BfNY3Zi-.js";
-import { h as n, c as u, p as C, P as A } from "./index-CwcHvb5Y.js";
+import { h as n, c as u, p as C, P as A } from "./index-DvihhpZt.js";
 import { W as P, P as T, w as B, a as R, l as S, t as m, b as f } from "./words-C41XvBFk.js";
 const E = '.pdfe-btn-danger{border:none;background:#b91c1c;color:#fff}.pdfe-btn-danger:hover:not(:disabled){background:#991b1b}.pdfe-redact-history{display:flex;gap:6px}.pdfe-redact-history .pdfe-btn{flex:1;padding:0 6px}.pdfe-redact-item{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--_border-soft)}.pdfe-redact-item-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pdfe-redact-item .pdfe-btn{height:28px;padding:0 8px}.pdfe-redact-mark{position:absolute;background:#b91c1c47;border:2px dashed #B91C1C;pointer-events:none}.pdfe-redact-dialog{max-width:440px}.pdfe-redact-ack{display:flex;gap:8px;align-items:center;font-size:13px}.pdfe-scroll[data-redact-on]:not([data-redact-on=""]) .pdfe-page{cursor:crosshair}';
 function L(r) {

@@ -2,7 +2,7 @@ var B = Object.defineProperty;
 var O = (a, t, e) => t in a ? B(a, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : a[t] = e;
 var r = (a, t, e) => O(a, typeof t != "symbol" ? t + "" : t, e);
 import { a as I, c as L } from "./aux-i18n-BfNY3Zi-.js";
-import { c as g, u as S, h, p as D } from "./index-CwcHvb5Y.js";
+import { c as g, u as S, h, p as D } from "./index-DvihhpZt.js";
 import { W as q, P as $, w as H, a as R, q as G, u as U, t as K } from "./words-C41XvBFk.js";
 const N = [
   { id: "select", label: "select", hint: "hintSelect" },

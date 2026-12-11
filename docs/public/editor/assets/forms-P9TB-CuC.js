@@ -2,7 +2,7 @@ var x = Object.defineProperty;
 var k = (n, e, s) => e in n ? x(n, e, { enumerable: !0, configurable: !0, writable: !0, value: s }) : n[e] = s;
 var h = (n, e, s) => k(n, typeof e != "symbol" ? e + "" : e, s);
 import { a as v, c as T } from "./aux-i18n-BfNY3Zi-.js";
-import { h as a, p as w } from "./index-CwcHvb5Y.js";
+import { h as a, p as w } from "./index-DvihhpZt.js";
 const C = ".pdfe-fm-toggle{display:flex;gap:8px;align-items:center;font-size:13px}.pdfe-fm-layer{position:absolute;inset:0;pointer-events:none}.pdfe-fm{position:absolute;pointer-events:auto;margin:0;padding:0 3px;font-family:Helvetica,Arial,sans-serif;color:#111;border:1px solid transparent;background:transparent;border-radius:2px}.pdfe-fm-layer[data-highlight] .pdfe-fm{background:#78a0ff38;border-color:#2f4fd680}.pdfe-fm:focus-visible{outline:2px solid var(--_accent);outline-offset:1px;background:#ffffffe6}.pdfe-fm[disabled]{cursor:not-allowed;opacity:.7}textarea.pdfe-fm{resize:none;padding-top:2px}.pdfe-fm-check{padding:0;accent-color:var(--_accent)}.pdfe-fm-sig{display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.2;border:1px dashed var(--_accent);background:#2f4fd614;color:var(--_accent);cursor:pointer;overflow:hidden}";
 function b(n) {
   switch (n.fieldType) {

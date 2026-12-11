@@ -166,9 +166,12 @@ export class WasmDocument {
     /**
      * Returns a JSON array of text words with position data for the given page.
      *
-     * Each element: `{ "text", "x", "y", "width", "height", "font_size", "font_name" }`.
-     * Coordinates are in PDF user-space (origin bottom-left, y increases upward).
-     * `height` is approximated as `font_size`.
+     * Each element: `{ "text", "x", "y", "width", "height", "font_size",
+     * "font_name", "font_key", "base_font", "display_font" }`. `font_name` and
+     * `font_key` are the page resource key (e.g. `F1`); `base_font` is the raw
+     * `/BaseFont` PostScript name and `display_font` the human-facing family
+     * (`ArialMT` → `Arial`). Coordinates are in PDF user-space (origin
+     * bottom-left, y increases upward). `height` is approximated as `font_size`.
      * @param {number} page_index
      * @returns {string}
      */

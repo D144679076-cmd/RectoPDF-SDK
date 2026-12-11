@@ -1,8 +1,8 @@
-var Nt = Object.defineProperty;
-var Ut = (n, t, e) => t in n ? Nt(n, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : n[t] = e;
-var a = (n, t, e) => Ut(n, typeof t != "symbol" ? t + "" : t, e);
-import * as Ot from "../rectopdf.js";
-const lt = ':host{display:block;height:100%;min-height:400px;--_accent: var(--pdfe-accent, #2F4FD6);--_accent-hover: color-mix(in srgb, var(--_accent) 85%, #000);--_bg: var(--pdfe-bg, #EEF0F3);--_surface: var(--pdfe-surface, #FFFFFF);--_text: var(--pdfe-text, #111827);--_radius: var(--pdfe-radius, 8px);--_font: var(--pdfe-font, Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);--_muted: #4B5563;--_border: #DDE1E7;--_border-soft: #E5E7EB;--_side: #F8F9FB;--_chip: #F3F4F6;--_field-border: #D1D5DB;--_hover: #E5E7EB;--_tool: #374151;--_page-bg: #FFFFFF;--_ok-bg: #F0FDF4;--_ok-border: #BBF7D0;--_ok-text: #166534;--_bad-bg: #FEF2F2;--_bad-border: #FECACA;--_bad-text: #991B1B;--_warn: #B45309;--_hit: rgba(250, 204, 21, .45);--_hit-current: rgba(249, 115, 22, .55);color:var(--_text);font-family:var(--_font)}:host([theme="dark"]){--_accent: var(--pdfe-accent, #6C86F5);--_bg: var(--pdfe-bg, #0F1115);--_surface: var(--pdfe-surface, #171A21);--_text: var(--pdfe-text, #E5E7EB);--_muted: #A3ABB8;--_border: #2A2F3A;--_border-soft: #262B35;--_side: #14171D;--_chip: #232833;--_field-border: #3A4150;--_hover: #2B313D;--_tool: #D1D5DB;--_ok-bg: #0F2A1A;--_ok-border: #14532D;--_ok-text: #86EFAC;--_bad-bg: #2A1213;--_bad-border: #7F1D1D;--_bad-text: #FCA5A5;--_warn: #F59E0B;color-scheme:dark}:host([hidden]){display:none}*,*:before,*:after{box-sizing:border-box}button{font-family:inherit}button:focus-visible,input:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--_accent);outline-offset:2px}.pdfe-root{position:relative;display:flex;flex-direction:column;height:100%;min-height:inherit;background:var(--_bg);color:var(--_text);font-family:var(--_font);font-size:14px;overflow:hidden}.pdfe-spacer{flex:1 1 40px}.pdfe-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:var(--_surface);border-bottom:1px solid var(--_border)}.pdfe-brand{display:flex;align-items:center;gap:10px;padding-right:8px;margin-right:4px;border-right:1px solid var(--_border-soft);min-width:0}.pdfe-logo{width:28px;height:28px;border-radius:7px;flex:none;background:var(--_accent);color:#fff;display:flex;align-items:center;justify-content:center}.pdfe-id{display:flex;flex-direction:column;line-height:1.2;min-width:0}.pdfe-name{font-size:14px;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdfe-status{font-size:12px;color:var(--_muted)}.pdfe-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;background:var(--_chip);border-radius:10px}.pdfe-tools[hidden]{display:none}.pdfe-tool{height:36px;min-width:36px;padding:0 7px;border:none;border-radius:var(--_radius);display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;background:transparent;color:var(--_tool)}.pdfe-tool[aria-pressed=true]{background:var(--_surface);color:var(--_accent);box-shadow:0 1px 2px #11182726}.pdfe-tool:hover:not([aria-pressed=true]){background:var(--_hover)}.pdfe-tool-label{font-size:13px;font-weight:500}.pdfe-sep{width:1px;height:22px;background:var(--_field-border);margin:0 4px}.pdfe-undoredo{display:flex;align-items:center;gap:2px}.pdfe-iconbtn{width:36px;height:36px;border:none;background:transparent;border-radius:var(--_radius);color:var(--_tool);display:flex;align-items:center;justify-content:center;cursor:pointer}.pdfe-iconbtn:hover:not(:disabled){background:var(--_hover)}.pdfe-iconbtn:disabled{opacity:.4;cursor:default}.pdfe-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;flex:none;width:152px;background:var(--_chip);border-radius:var(--_radius);color:var(--_muted);font-size:13px}.pdfe-search input{border:none;background:transparent;outline:none;font:inherit;color:var(--_text);flex:1 1 0;width:0;min-width:0}.pdfe-search input::placeholder{color:#6b7280;opacity:1}.pdfe-search:focus-within{box-shadow:0 0 0 2px var(--_accent)}.pdfe-search input:focus-visible{outline:none}.pdfe-accents{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--_muted);white-space:nowrap;cursor:pointer}.pdfe-accents input{accent-color:var(--_accent);margin:0}.pdfe-count{font-size:12px;color:var(--_muted);white-space:nowrap;min-width:0;max-width:64px;overflow:hidden;text-overflow:ellipsis;flex:none}.pdfe-btn{height:36px;padding:0 16px;border-radius:var(--_radius);font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}.pdfe-btn-primary{border:none;background:var(--_accent);color:#fff}.pdfe-btn-primary:hover:not(:disabled){background:var(--_accent-hover)}.pdfe-btn-ghost{border:1px solid var(--_field-border);background:var(--_surface);color:var(--_tool);font-weight:500}.pdfe-btn-ghost:hover:not(:disabled){background:var(--_chip)}.pdfe-btn:disabled{opacity:.5;cursor:default}.pdfe-body{flex:1 1 auto;display:flex;min-height:0}.pdfe-side{width:168px;flex:0 0 168px;background:var(--_side);border-right:1px solid var(--_border);padding:16px 12px;display:flex;flex-direction:column;gap:14px;min-height:0}.pdfe-side-head{display:flex;align-items:center;justify-content:space-between}.pdfe-side-title{font-size:12px;font-weight:600;color:var(--_muted);letter-spacing:.04em;text-transform:uppercase;margin:0}.pdfe-side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px}.pdfe-thumbs{display:flex;flex-direction:column;gap:14px;padding:2px}.pdfe-thumb{border:none;background:transparent;padding:6px;border-radius:var(--_radius);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;outline:1px solid transparent;outline-offset:-1px}.pdfe-thumb.is-active{outline:2px solid var(--_accent)}.pdfe-thumb-img{display:block;width:100%;background:var(--_page-bg);border-radius:3px;box-shadow:0 1px 2px #1118271f;overflow:hidden}.pdfe-thumb-img canvas{display:block;width:100%;height:auto;background:#fff}.pdfe-thumb-num{font-size:12px;color:var(--_tool)}.pdfe-mainwrap{flex:999 1 560px;min-width:0;position:relative;display:flex}.pdfe-scroll{flex:1;min-width:0;overflow:auto;position:relative}.pdfe-scroll:focus-visible{outline-offset:-3px}.pdfe-pages{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:max-content;padding:32px 24px 48px}.pdfe-page{position:relative;flex:none;background:var(--_page-bg);box-shadow:0 1px 3px #1118271a,0 8px 24px #11182714}.pdfe-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.pdfe-hl{position:absolute;inset:0;pointer-events:none}.pdfe-hit{position:absolute;background:var(--_hit);border-radius:2px;mix-blend-mode:multiply}.pdfe-hit.is-current{background:var(--_hit-current);outline:2px solid #EA580C}.pdfe-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.pdfe-stage:empty{display:none}.pdfe-state{pointer-events:auto;max-width:360px;padding:32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--_surface);border:1.5px dashed var(--_field-border);border-radius:12px}.pdfe-state h2{margin:0;font-size:18px;font-weight:600}.pdfe-state p{margin:0 0 6px;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-state-icon{color:var(--_accent)}.pdfe-state.is-error{border-style:solid;border-color:var(--_bad-border);background:var(--_bad-bg)}.pdfe-state.is-error h2,.pdfe-state.is-error p{color:var(--_bad-text)}.pdfe-panel{width:296px;flex:0 0 296px;background:var(--_surface);border-left:1px solid var(--_border);padding:20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}.pdfe-panel-body{display:flex;flex-direction:column;gap:14px}.pdfe-panel h3{margin:0;font-size:15px;font-weight:600}.pdfe-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;margin:0}.pdfe-facts dt{color:var(--_muted)}.pdfe-facts dd{margin:0}.pdfe-sig{padding:12px;border-radius:var(--_radius);display:flex;flex-direction:column;gap:4px;background:var(--_chip);border:1px solid var(--_border);color:var(--_text)}.pdfe-sig.is-ok{background:var(--_ok-bg);border-color:var(--_ok-border);color:var(--_ok-text)}.pdfe-sig.is-bad{background:var(--_bad-bg);border-color:var(--_bad-border);color:var(--_bad-text)}.pdfe-sig-title{font-size:13px;font-weight:600}.pdfe-sig-detail{font-size:12px}.pdfe-sig-list{margin:6px 0 0;padding-left:16px;font-size:12px}.pdfe-hint{margin:0;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-footer{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:8px 16px;background:var(--_surface);border-top:1px solid var(--_border);font-size:12px;color:var(--_muted)}.pdfe-zoomctl{display:flex;align-items:center;gap:4px}.pdfe-zbtn{width:28px;height:28px;border:none;background:transparent;border-radius:6px;color:var(--_tool);cursor:pointer;display:flex;align-items:center;justify-content:center}.pdfe-zbtn:hover:not(:disabled){background:var(--_hover)}.pdfe-zbtn:disabled,.pdfe-link:disabled{opacity:.4;cursor:default}.pdfe-zoom{min-width:44px;text-align:center;color:var(--_text)}.pdfe-link{border:none;background:transparent;color:var(--_accent);font:inherit;cursor:pointer;padding:4px 6px;border-radius:6px}.pdfe-link[aria-pressed=true]{font-weight:600}.pdfe-link:before{content:"· ";color:var(--_muted)}.pdfe-dirty{display:flex;align-items:center;gap:6px}.pdfe-dirty[hidden]{display:none}.pdfe-dot{width:8px;height:8px;border-radius:50%;background:#d97706}.pdfe-veil{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--_accent) 12%,transparent);border:3px dashed var(--_accent);color:var(--_accent);font-size:18px;font-weight:600;pointer-events:none}.pdfe-veil[hidden]{display:none}.pdfe-modal{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#11182773}.pdfe-dialog{width:min(360px,calc(100% - 32px));padding:24px;border-radius:12px;background:var(--_surface);color:var(--_text);display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px #1118274d}.pdfe-dialog h2{margin:0;font-size:17px}.pdfe-dialog p{margin:0;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--_muted)}.pdfe-field input{height:36px;border:1px solid var(--_field-border);border-radius:var(--_radius);padding:0 10px;font:inherit;font-size:14px;color:var(--_text);background:var(--_surface)}.pdfe-err{color:var(--_bad-text)!important;font-weight:500}.pdfe-err[hidden]{display:none}.pdfe-dialog-actions{display:flex;justify-content:flex-end;gap:8px}.pdfe-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}@media (max-width: 900px){.pdfe-side,.pdfe-panel{display:none!important}}@media (prefers-reduced-motion: no-preference){.pdfe-tool,.pdfe-btn{transition:background .12s ease}}.pdfe-tl{position:absolute;inset:0;pointer-events:none}.pdfe-tl-canvas{position:absolute;inset:0;width:100%;height:100%}.pdfe-tl-hover{position:absolute;border:1px dashed var(--_accent);background:color-mix(in srgb,var(--_accent) 8%,transparent);border-radius:2px;box-sizing:border-box}.pdfe-tl-box{position:absolute;border:1.5px solid var(--_accent);border-radius:2px;box-sizing:border-box}.pdfe-tl-sel{position:absolute;background:#0078ff4d}.pdfe-tl-caret{position:absolute;background:#111;animation:pdfe-blink 1.06s steps(1) infinite}@keyframes pdfe-blink{0%,55%{opacity:1}56%,to{opacity:0}}.pdfe-tl-anchor{position:absolute;overflow:visible}.pdfe-tl-input{position:absolute;left:0;top:0;width:1px;height:1em;padding:0;margin:0;border:0;outline:none;opacity:0;resize:none;overflow:hidden;background:transparent;color:transparent;font-size:16px}.pdfe-root[data-active-tool=text] .pdfe-page{cursor:default}.pdfe-textpanel{display:flex;flex-direction:column;gap:14px}.pdfe-textpanel h3{margin:0}.pdfe-textpanel[hidden],.pdfe-panel-body[hidden]{display:none}.pdfe-busy{position:absolute;left:50%;bottom:56px;transform:translate(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--_surface);color:var(--_text);border:1px solid var(--_border);font-size:13px;box-shadow:0 4px 16px #1118272e}.pdfe-busy[hidden]{display:none}.pdfe-busy-cancel{height:28px;padding:0 10px;font-size:12px}.pdfe-spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--_border);border-top-color:var(--_accent)}@media (prefers-reduced-motion: no-preference){.pdfe-spinner{animation:pdfe-spin .8s linear infinite}.pdfe-page:not([data-rendered]),.pdfe-thumb:not([data-rendered]) .pdfe-thumb-img{background-image:linear-gradient(100deg,transparent 30%,rgba(47,79,214,.08) 50%,transparent 70%);background-size:200% 100%;animation:pdfe-shimmer 1.4s ease-in-out infinite}}@keyframes pdfe-spin{to{transform:rotate(360deg)}}@keyframes pdfe-shimmer{0%{background-position:200% 0}to{background-position:-200% 0}}.pdfe-page:not([data-rendered]){background-color:var(--_page-bg)}.pdfe-fmt{display:flex;flex-direction:column;gap:8px}.pdfe-fmt-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pdfe-fmt-group{display:inline-flex;gap:2px;padding:2px;background:var(--_chip);border-radius:var(--_radius)}.pdfe-fmt-select,.pdfe-fmt-size{height:34px;padding:0 8px;font:inherit;font-size:13px;color:var(--_text);background:var(--_surface);border:1px solid var(--_field-border);border-radius:var(--_radius);min-width:0}.pdfe-fmt-select{width:100%}.pdfe-fmt-size{width:72px}.pdfe-fmt-color{width:40px;height:34px;padding:2px;border:1px solid var(--_field-border);border-radius:var(--_radius);background:var(--_surface);cursor:pointer}.pdfe-fmt-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--_tool);border-radius:6px;font:inherit;font-size:14px;cursor:pointer}.pdfe-fmt-btn:hover:not(:disabled){background:var(--_hover)}.pdfe-fmt-btn[aria-pressed=true]{background:var(--_accent);color:#fff}.pdfe-fmt-btn:disabled,.pdfe-fmt-select:disabled,.pdfe-fmt-size:disabled,.pdfe-fmt-color:disabled{opacity:.5;cursor:not-allowed}.pdfe-fmt-bold{font-weight:700}.pdfe-fmt-italic{font-style:italic}.pdfe-fmt-underline{text-decoration:underline}.pdfe-fmt-strike{text-decoration:line-through}.pdfe-tf-msg{margin:0;padding:10px 12px;font-size:13px;border-radius:var(--_radius);background:var(--_bad-bg);color:var(--_bad-text);border:1px solid var(--_bad-border)}.pdfe-tf-msg[hidden]{display:none}.pdfe-tf-actions{display:flex;gap:8px;justify-content:flex-end}@media (prefers-reduced-motion: reduce){.pdfe-tl-caret{animation:none}}.pdfe-license-notice{padding:8px 14px;font-size:13px;line-height:1.4;color:var(--_bad-text);background:var(--_bad-bg);border-bottom:1px solid var(--_bad-border)}.pdfe-license-notice[hidden]{display:none}.pdfe-pt{display:flex;flex-direction:column;gap:6px}.pdfe-pagetools{display:flex;flex-wrap:wrap;gap:2px}.pdfe-pagetools .pdfe-iconbtn{width:26px;height:26px}.pdfe-upsell{margin:0;font-size:12px;color:var(--_warn);line-height:1.4}.pdfe-upsell[hidden],.pdfe-pagetools[hidden]{display:none}.pdfe-pt-status{margin:0;font-size:11px;color:var(--_muted);min-height:14px}.pdfe-thumb.is-selected{background:color-mix(in srgb,var(--_accent) 12%,transparent)}.pdfe-thumb.is-dragging{opacity:.5}.pdfe-thumbs{position:relative}.pdfe-thumbs.is-reordering{cursor:grabbing;user-select:none}.pdfe-drop{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--_accent);pointer-events:none}.pdfe-sign{display:flex;flex-direction:column;gap:12px}.pdfe-sign[hidden]{display:none}.pdfe-sign h3{margin:0}.pdfe-sign p{margin:0;font-size:12px;color:var(--_muted);line-height:1.5}.pdfe-sign .pdfe-field input[type=file]{height:auto;padding:6px 8px;font-size:12px}.pdfe-sign fieldset{border:1px solid var(--_border);border-radius:var(--_radius);padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin:0}.pdfe-sign legend{font-size:12px;color:var(--_muted);padding:0 4px}.pdfe-sign fieldset label{font-size:13px;color:var(--_text);display:flex;gap:6px;align-items:center}.pdfe-sign-msg{font-weight:500}.pdfe-sign-msg.is-ok{color:var(--_ok-text)}.pdfe-sign-msg.is-bad{color:var(--_bad-text)}.pdfe-sign-rect{position:absolute;box-sizing:border-box;border:2px dashed var(--_accent);background:color-mix(in srgb,var(--_accent) 10%,transparent);pointer-events:none;z-index:5}.pdfe-root[data-sign-draw=on] .pdfe-page{cursor:crosshair}.pdfe-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
+var Ht = Object.defineProperty;
+var Kt = (n, t, e) => t in n ? Ht(n, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : n[t] = e;
+var a = (n, t, e) => Kt(n, typeof t != "symbol" ? t + "" : t, e);
+import * as $t from "../rectopdf.js";
+const ht = ':host{display:block;height:100%;min-height:400px;--_accent: var(--pdfe-accent, #2F4FD6);--_accent-hover: color-mix(in srgb, var(--_accent) 85%, #000);--_bg: var(--pdfe-bg, #EEF0F3);--_surface: var(--pdfe-surface, #FFFFFF);--_text: var(--pdfe-text, #111827);--_radius: var(--pdfe-radius, 8px);--_font: var(--pdfe-font, Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);--_muted: #4B5563;--_border: #DDE1E7;--_border-soft: #E5E7EB;--_side: #F8F9FB;--_chip: #F3F4F6;--_field-border: #D1D5DB;--_hover: #E5E7EB;--_tool: #374151;--_page-bg: #FFFFFF;--_ok-bg: #F0FDF4;--_ok-border: #BBF7D0;--_ok-text: #166534;--_bad-bg: #FEF2F2;--_bad-border: #FECACA;--_bad-text: #991B1B;--_warn: #B45309;--_hit: rgba(250, 204, 21, .45);--_hit-current: rgba(249, 115, 22, .55);color:var(--_text);font-family:var(--_font)}:host([theme="dark"]){--_accent: var(--pdfe-accent, #6C86F5);--_bg: var(--pdfe-bg, #0F1115);--_surface: var(--pdfe-surface, #171A21);--_text: var(--pdfe-text, #E5E7EB);--_muted: #A3ABB8;--_border: #2A2F3A;--_border-soft: #262B35;--_side: #14171D;--_chip: #232833;--_field-border: #3A4150;--_hover: #2B313D;--_tool: #D1D5DB;--_ok-bg: #0F2A1A;--_ok-border: #14532D;--_ok-text: #86EFAC;--_bad-bg: #2A1213;--_bad-border: #7F1D1D;--_bad-text: #FCA5A5;--_warn: #F59E0B;color-scheme:dark}:host([hidden]){display:none}*,*:before,*:after{box-sizing:border-box}button{font-family:inherit}button:focus-visible,input:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--_accent);outline-offset:2px}.pdfe-root{position:relative;display:flex;flex-direction:column;height:100%;min-height:inherit;background:var(--_bg);color:var(--_text);font-family:var(--_font);font-size:14px;overflow:hidden}.pdfe-spacer{flex:1 1 40px}.pdfe-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:var(--_surface);border-bottom:1px solid var(--_border)}.pdfe-brand{display:flex;align-items:center;gap:10px;padding-right:8px;margin-right:4px;border-right:1px solid var(--_border-soft);min-width:0}.pdfe-logo{width:28px;height:28px;border-radius:7px;flex:none;background:var(--_accent);color:#fff;display:flex;align-items:center;justify-content:center}.pdfe-id{display:flex;flex-direction:column;line-height:1.2;min-width:0}.pdfe-name{font-size:14px;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdfe-status{font-size:12px;color:var(--_muted)}.pdfe-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;background:var(--_chip);border-radius:10px}.pdfe-tools[hidden]{display:none}.pdfe-tool{height:36px;min-width:36px;padding:0 7px;border:none;border-radius:var(--_radius);display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;background:transparent;color:var(--_tool)}.pdfe-tool[aria-pressed=true]{background:var(--_surface);color:var(--_accent);box-shadow:0 1px 2px #11182726}.pdfe-tool:hover:not([aria-pressed=true]){background:var(--_hover)}.pdfe-tool-label{font-size:13px;font-weight:500}.pdfe-sep{width:1px;height:22px;background:var(--_field-border);margin:0 4px}.pdfe-undoredo{display:flex;align-items:center;gap:2px}.pdfe-iconbtn{width:36px;height:36px;border:none;background:transparent;border-radius:var(--_radius);color:var(--_tool);display:flex;align-items:center;justify-content:center;cursor:pointer}.pdfe-iconbtn:hover:not(:disabled){background:var(--_hover)}.pdfe-iconbtn:disabled{opacity:.4;cursor:default}.pdfe-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;flex:none;width:152px;background:var(--_chip);border-radius:var(--_radius);color:var(--_muted);font-size:13px}.pdfe-search input{border:none;background:transparent;outline:none;font:inherit;color:var(--_text);flex:1 1 0;width:0;min-width:0}.pdfe-search input::placeholder{color:#6b7280;opacity:1}.pdfe-search:focus-within{box-shadow:0 0 0 2px var(--_accent)}.pdfe-search input:focus-visible{outline:none}.pdfe-accents{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--_muted);white-space:nowrap;cursor:pointer}.pdfe-accents input{accent-color:var(--_accent);margin:0}.pdfe-count{font-size:12px;color:var(--_muted);white-space:nowrap;min-width:0;max-width:64px;overflow:hidden;text-overflow:ellipsis;flex:none}.pdfe-btn{height:36px;padding:0 16px;border-radius:var(--_radius);font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}.pdfe-btn-primary{border:none;background:var(--_accent);color:#fff}.pdfe-btn-primary:hover:not(:disabled){background:var(--_accent-hover)}.pdfe-btn-ghost{border:1px solid var(--_field-border);background:var(--_surface);color:var(--_tool);font-weight:500}.pdfe-btn-ghost:hover:not(:disabled){background:var(--_chip)}.pdfe-btn:disabled{opacity:.5;cursor:default}.pdfe-body{flex:1 1 auto;display:flex;min-height:0}.pdfe-side{width:168px;flex:0 0 168px;background:var(--_side);border-right:1px solid var(--_border);padding:16px 12px;display:flex;flex-direction:column;gap:14px;min-height:0}.pdfe-side-head{display:flex;align-items:center;justify-content:space-between}.pdfe-side-title{font-size:12px;font-weight:600;color:var(--_muted);letter-spacing:.04em;text-transform:uppercase;margin:0}.pdfe-side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px}.pdfe-thumbs{display:flex;flex-direction:column;gap:14px;padding:2px}.pdfe-thumb{border:none;background:transparent;padding:6px;border-radius:var(--_radius);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;outline:1px solid transparent;outline-offset:-1px}.pdfe-thumb.is-active{outline:2px solid var(--_accent)}.pdfe-thumb-img{display:block;width:100%;background:var(--_page-bg);border-radius:3px;box-shadow:0 1px 2px #1118271f;overflow:hidden}.pdfe-thumb-img canvas{display:block;width:100%;height:auto;background:#fff}.pdfe-thumb-num{font-size:12px;color:var(--_tool)}.pdfe-mainwrap{flex:999 1 560px;min-width:0;position:relative;display:flex}.pdfe-scroll{flex:1;min-width:0;overflow:auto;position:relative}.pdfe-scroll:focus-visible{outline-offset:-3px}.pdfe-pages{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:max-content;padding:32px 24px 48px}.pdfe-page{position:relative;flex:none;background:var(--_page-bg);box-shadow:0 1px 3px #1118271a,0 8px 24px #11182714}.pdfe-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.pdfe-hl{position:absolute;inset:0;pointer-events:none}.pdfe-hit{position:absolute;background:var(--_hit);border-radius:2px;mix-blend-mode:multiply}.pdfe-hit.is-current{background:var(--_hit-current);outline:2px solid #EA580C}.pdfe-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.pdfe-stage:empty{display:none}.pdfe-state{pointer-events:auto;max-width:360px;padding:32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--_surface);border:1.5px dashed var(--_field-border);border-radius:12px}.pdfe-state h2{margin:0;font-size:18px;font-weight:600}.pdfe-state p{margin:0 0 6px;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-state-icon{color:var(--_accent)}.pdfe-state.is-error{border-style:solid;border-color:var(--_bad-border);background:var(--_bad-bg)}.pdfe-state.is-error h2,.pdfe-state.is-error p{color:var(--_bad-text)}.pdfe-panel{width:296px;flex:0 0 296px;background:var(--_surface);border-left:1px solid var(--_border);padding:20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}.pdfe-panel-body{display:flex;flex-direction:column;gap:14px}.pdfe-panel h3{margin:0;font-size:15px;font-weight:600}.pdfe-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;margin:0}.pdfe-facts dt{color:var(--_muted)}.pdfe-facts dd{margin:0}.pdfe-sig{padding:12px;border-radius:var(--_radius);display:flex;flex-direction:column;gap:4px;background:var(--_chip);border:1px solid var(--_border);color:var(--_text)}.pdfe-sig.is-ok{background:var(--_ok-bg);border-color:var(--_ok-border);color:var(--_ok-text)}.pdfe-sig.is-bad{background:var(--_bad-bg);border-color:var(--_bad-border);color:var(--_bad-text)}.pdfe-sig-title{font-size:13px;font-weight:600}.pdfe-sig-detail{font-size:12px}.pdfe-sig-list{margin:6px 0 0;padding-left:16px;font-size:12px}.pdfe-hint{margin:0;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-footer{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:8px 16px;background:var(--_surface);border-top:1px solid var(--_border);font-size:12px;color:var(--_muted)}.pdfe-zoomctl{display:flex;align-items:center;gap:4px}.pdfe-zbtn{width:28px;height:28px;border:none;background:transparent;border-radius:6px;color:var(--_tool);cursor:pointer;display:flex;align-items:center;justify-content:center}.pdfe-zbtn:hover:not(:disabled){background:var(--_hover)}.pdfe-zbtn:disabled,.pdfe-link:disabled{opacity:.4;cursor:default}.pdfe-zoom{min-width:44px;text-align:center;color:var(--_text)}.pdfe-link{border:none;background:transparent;color:var(--_accent);font:inherit;cursor:pointer;padding:4px 6px;border-radius:6px}.pdfe-link[aria-pressed=true]{font-weight:600}.pdfe-link:before{content:"· ";color:var(--_muted)}.pdfe-dirty{display:flex;align-items:center;gap:6px}.pdfe-dirty[hidden]{display:none}.pdfe-dot{width:8px;height:8px;border-radius:50%;background:#d97706}.pdfe-veil{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--_accent) 12%,transparent);border:3px dashed var(--_accent);color:var(--_accent);font-size:18px;font-weight:600;pointer-events:none}.pdfe-veil[hidden]{display:none}.pdfe-modal{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#11182773}.pdfe-dialog{width:min(360px,calc(100% - 32px));padding:24px;border-radius:12px;background:var(--_surface);color:var(--_text);display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px #1118274d}.pdfe-dialog h2{margin:0;font-size:17px}.pdfe-dialog p{margin:0;font-size:13px;color:var(--_muted);line-height:1.5}.pdfe-field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--_muted)}.pdfe-field input{height:36px;border:1px solid var(--_field-border);border-radius:var(--_radius);padding:0 10px;font:inherit;font-size:14px;color:var(--_text);background:var(--_surface)}.pdfe-err{color:var(--_bad-text)!important;font-weight:500}.pdfe-err[hidden]{display:none}.pdfe-dialog-actions{display:flex;justify-content:flex-end;gap:8px}.pdfe-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}@media (max-width: 900px){.pdfe-side,.pdfe-panel{display:none!important}}@media (prefers-reduced-motion: no-preference){.pdfe-tool,.pdfe-btn{transition:background .12s ease}}.pdfe-tl{position:absolute;inset:0;pointer-events:none}.pdfe-tl-canvas{position:absolute;inset:0;width:100%;height:100%}.pdfe-tl-hover{position:absolute;border:1px dashed var(--_accent);background:color-mix(in srgb,var(--_accent) 8%,transparent);border-radius:2px;box-sizing:border-box}.pdfe-tl-box{position:absolute;border:1.5px solid var(--_accent);border-radius:2px;box-sizing:border-box}.pdfe-tl-sel{position:absolute;background:#0078ff4d}.pdfe-tl-caret{position:absolute;background:#111;animation:pdfe-blink 1.06s steps(1) infinite}@keyframes pdfe-blink{0%,55%{opacity:1}56%,to{opacity:0}}.pdfe-tl-anchor{position:absolute;overflow:visible}.pdfe-tl-input{position:absolute;left:0;top:0;width:1px;height:1em;padding:0;margin:0;border:0;outline:none;opacity:0;resize:none;overflow:hidden;background:transparent;color:transparent;font-size:16px}.pdfe-root[data-active-tool=text] .pdfe-page{cursor:default}.pdfe-textpanel{display:flex;flex-direction:column;gap:14px}.pdfe-textpanel h3{margin:0}.pdfe-textpanel[hidden],.pdfe-panel-body[hidden]{display:none}.pdfe-busy{position:absolute;left:50%;bottom:56px;transform:translate(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--_surface);color:var(--_text);border:1px solid var(--_border);font-size:13px;box-shadow:0 4px 16px #1118272e}.pdfe-busy[hidden]{display:none}.pdfe-busy-cancel{height:28px;padding:0 10px;font-size:12px}.pdfe-spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--_border);border-top-color:var(--_accent)}@media (prefers-reduced-motion: no-preference){.pdfe-spinner{animation:pdfe-spin .8s linear infinite}.pdfe-page:not([data-rendered]),.pdfe-thumb:not([data-rendered]) .pdfe-thumb-img{background-image:linear-gradient(100deg,transparent 30%,rgba(47,79,214,.08) 50%,transparent 70%);background-size:200% 100%;animation:pdfe-shimmer 1.4s ease-in-out infinite}}@keyframes pdfe-spin{to{transform:rotate(360deg)}}@keyframes pdfe-shimmer{0%{background-position:200% 0}to{background-position:-200% 0}}.pdfe-page:not([data-rendered]){background-color:var(--_page-bg)}.pdfe-fmt{display:flex;flex-direction:column;gap:8px}.pdfe-fmt-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pdfe-fmt-group{display:inline-flex;gap:2px;padding:2px;background:var(--_chip);border-radius:var(--_radius)}.pdfe-fmt-select,.pdfe-fmt-size{height:34px;padding:0 8px;font:inherit;font-size:13px;color:var(--_text);background:var(--_surface);border:1px solid var(--_field-border);border-radius:var(--_radius);min-width:0}.pdfe-fmt-select{width:100%}.pdfe-fmt-size{width:72px}.pdfe-fmt-color{width:40px;height:34px;padding:2px;border:1px solid var(--_field-border);border-radius:var(--_radius);background:var(--_surface);cursor:pointer}.pdfe-fmt-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--_tool);border-radius:6px;font:inherit;font-size:14px;cursor:pointer}.pdfe-fmt-btn:hover:not(:disabled){background:var(--_hover)}.pdfe-fmt-btn[aria-pressed=true]{background:var(--_accent);color:#fff}.pdfe-fmt-btn:disabled,.pdfe-fmt-select:disabled,.pdfe-fmt-size:disabled,.pdfe-fmt-color:disabled{opacity:.5;cursor:not-allowed}.pdfe-fmt-bold{font-weight:700}.pdfe-fmt-italic{font-style:italic}.pdfe-fmt-underline{text-decoration:underline}.pdfe-fmt-strike{text-decoration:line-through}.pdfe-tf-msg{margin:0;padding:10px 12px;font-size:13px;border-radius:var(--_radius);background:var(--_bad-bg);color:var(--_bad-text);border:1px solid var(--_bad-border)}.pdfe-tf-msg[hidden]{display:none}.pdfe-tf-actions{display:flex;gap:8px;justify-content:flex-end}@media (prefers-reduced-motion: reduce){.pdfe-tl-caret{animation:none}}.pdfe-license-notice{padding:8px 14px;font-size:13px;line-height:1.4;color:var(--_bad-text);background:var(--_bad-bg);border-bottom:1px solid var(--_bad-border)}.pdfe-license-notice[hidden]{display:none}.pdfe-pt{display:flex;flex-direction:column;gap:6px}.pdfe-pagetools{display:flex;flex-wrap:wrap;gap:2px}.pdfe-pagetools .pdfe-iconbtn{width:26px;height:26px}.pdfe-upsell{margin:0;font-size:12px;color:var(--_warn);line-height:1.4}.pdfe-upsell[hidden],.pdfe-pagetools[hidden]{display:none}.pdfe-pt-status{margin:0;font-size:11px;color:var(--_muted);min-height:14px}.pdfe-thumb.is-selected{background:color-mix(in srgb,var(--_accent) 12%,transparent)}.pdfe-thumb.is-dragging{opacity:.5}.pdfe-thumbs{position:relative}.pdfe-thumbs.is-reordering{cursor:grabbing;user-select:none}.pdfe-drop{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--_accent);pointer-events:none}.pdfe-sign{display:flex;flex-direction:column;gap:12px}.pdfe-sign[hidden]{display:none}.pdfe-sign h3{margin:0}.pdfe-sign p{margin:0;font-size:12px;color:var(--_muted);line-height:1.5}.pdfe-sign .pdfe-field input[type=file]{height:auto;padding:6px 8px;font-size:12px}.pdfe-sign fieldset{border:1px solid var(--_border);border-radius:var(--_radius);padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin:0}.pdfe-sign legend{font-size:12px;color:var(--_muted);padding:0 4px}.pdfe-sign fieldset label{font-size:13px;color:var(--_text);display:flex;gap:6px;align-items:center}.pdfe-sign-msg{font-weight:500}.pdfe-sign-msg.is-ok{color:var(--_ok-text)}.pdfe-sign-msg.is-bad{color:var(--_bad-text)}.pdfe-sign-rect{position:absolute;box-sizing:border-box;border:2px dashed var(--_accent);background:color-mix(in srgb,var(--_accent) 10%,transparent);pointer-events:none;z-index:5}.pdfe-root[data-sign-draw=on] .pdfe-page{cursor:crosshair}.pdfe-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
 function l(n, t = {}, ...e) {
   const s = document.createElement(n);
   if (t.class && (s.className = t.class), t.attrs)
@@ -14,10 +14,10 @@ function l(n, t = {}, ...e) {
     i == null || i === !1 || s.append(i);
   return s;
 }
-function xt(n) {
+function wt(n) {
   for (; n.firstChild; ) n.removeChild(n.firstChild);
 }
-const Y = {
+const tt = {
   tools: "Tools",
   toolbarLabel: "Editor toolbar",
   toolSelect: "Select",
@@ -27,6 +27,7 @@ const Y = {
   textFormat: "Text format",
   fmtFont: "Font",
   fmtFontOriginal: "Original font",
+  fmtFontOriginalNamed: "{name} (original)",
   fmtSize: "Font size",
   fmtColor: "Text colour",
   fmtStyle: "Character style",
@@ -166,7 +167,7 @@ const Y = {
   signFailed: "Signing failed: {msg}",
   signNeedInputs: "Choose a key and a certificate, and place the signature.",
   signRectLabel: "Signature rectangle on page {n}"
-}, Ht = {
+}, Wt = {
   tools: "Công cụ",
   toolbarLabel: "Thanh công cụ",
   toolSelect: "Chọn",
@@ -176,6 +177,7 @@ const Y = {
   textFormat: "Định dạng chữ",
   fmtFont: "Phông chữ",
   fmtFontOriginal: "Phông gốc",
+  fmtFontOriginalNamed: "{name} (gốc)",
   fmtSize: "Cỡ chữ",
   fmtColor: "Màu chữ",
   fmtStyle: "Kiểu chữ",
@@ -314,16 +316,16 @@ const Y = {
   signFailed: "Ký không thành công: {msg}",
   signNeedInputs: "Chọn khóa và chứng thư, rồi đặt vị trí chữ ký.",
   signRectLabel: "Khung chữ ký trên trang {n}"
-}, wt = { en: Y, vi: Ht }, Os = Object.keys(wt);
-function _t(n, t = {}) {
-  const e = (n ?? "en").toLowerCase().split("-")[0] ?? "en", s = wt[e] ?? Y;
+}, _t = { en: tt, vi: Wt }, Ws = Object.keys(_t);
+function kt(n, t = {}) {
+  const e = (n ?? "en").toLowerCase().split("-")[0] ?? "en", s = _t[e] ?? tt;
   return (i, o) => {
-    let r = t[i] ?? s[i] ?? Y[i];
+    let r = t[i] ?? s[i] ?? tt[i];
     if (o) for (const [h, c] of Object.entries(o)) r = r.split(`{${h}}`).join(String(c));
     return r;
   };
 }
-function ht() {
+function ct() {
   return {
     loading: !1,
     hasDoc: !1,
@@ -344,9 +346,9 @@ function ht() {
     matchAccents: !0
   };
 }
-class Kt {
+class qt {
   constructor() {
-    a(this, "s", ht());
+    a(this, "s", ct());
     a(this, "listeners", /* @__PURE__ */ new Set());
   }
   get state() {
@@ -364,7 +366,7 @@ class Kt {
   }
   /** Reset to the initial state (keeps `tool` and `zoom` preferences). */
   reset(t = {}) {
-    const e = ht();
+    const e = ct();
     this.set({ ...e, tool: this.s.tool, zoom: this.s.zoom, fitWidth: this.s.fitWidth, matchAccents: this.s.matchAccents, ...t });
   }
   /** Subscribe; returns an unsubscribe function. */
@@ -372,7 +374,7 @@ class Kt {
     return this.listeners.add(t), () => this.listeners.delete(t);
   }
 }
-const $t = {
+const jt = {
   expired: "licenseExpired",
   wrong_domain: "licenseWrongDomain",
   domain_unavailable: "licenseDomainUnavailable",
@@ -380,33 +382,33 @@ const $t = {
   bad_signature: "licenseBadSignature",
   no_release_key: "licenseNoReleaseKey"
 };
-function Wt(n, t, e) {
+function Xt(n, t, e) {
   if (n) {
     if (e === null) {
       n.hidden = !0, n.textContent = "";
       return;
     }
-    n.textContent = `${t("licenseTitle")} ${t($t[e] ?? "licenseInvalid")}`, n.dataset.kind = e, n.hidden = !1;
+    n.textContent = `${t("licenseTitle")} ${t(jt[e] ?? "licenseInvalid")}`, n.dataset.kind = e, n.hidden = !1;
   }
 }
-function qt(n, t, e, s, i) {
+function Vt(n, t, e, s, i) {
   return e / n;
 }
-function jt(n, t, e) {
+function Jt(n, t, e) {
   return {
     cssWidth: n * e,
     cssHeight: t * e
   };
 }
-function Xt(n, t) {
+function Gt(n, t) {
   const e = Math.abs(n[2] - n[0]), s = Math.abs(n[3] - n[1]), i = t === 90 || t === 270;
   return { widthPt: i ? s : e, heightPt: i ? e : s, box: n, rotate: t };
 }
-function kt(n) {
+function Et(n) {
   return { box: n.box ?? [0, 0, n.widthPt, n.heightPt], rotate: n.rotate ?? 0 };
 }
-function F(n, t, e) {
-  const { box: s, rotate: i } = kt(n), [o, r, h, c] = s;
+function A(n, t, e) {
+  const { box: s, rotate: i } = Et(n), [o, r, h, c] = s;
   switch (i) {
     case 90:
       return [e - r, t - o];
@@ -418,8 +420,8 @@ function F(n, t, e) {
       return [t - o, c - e];
   }
 }
-function Vt(n, t, e) {
-  const { box: s, rotate: i } = kt(n), [o, r, h, c] = s;
+function Zt(n, t, e) {
+  const { box: s, rotate: i } = Et(n), [o, r, h, c] = s;
   switch (i) {
     case 90:
       return [e + o, t + r];
@@ -432,40 +434,40 @@ function Vt(n, t, e) {
   }
 }
 function j(n, t, e, s) {
-  return Vt(n, t / s, e / s);
+  return Zt(n, t / s, e / s);
 }
-const Q = 32, ct = 48, Jt = 24, tt = 16, C = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4], Gt = 0.1, Zt = 6;
-function it(n) {
-  return Number.isFinite(n) ? Math.min(Zt, Math.max(Gt, n)) : 1;
+const et = 32, dt = 48, Yt = 24, st = 16, P = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4], Qt = 0.1, te = 6;
+function ot(n) {
+  return Number.isFinite(n) ? Math.min(te, Math.max(Qt, n)) : 1;
 }
-function Yt(n, t) {
+function ee(n, t) {
   if (t === 1)
-    return C.find((i) => i > n + 1e-3) ?? C[C.length - 1];
-  for (let s = C.length - 1; s >= 0; s--) {
-    const i = C[s];
+    return P.find((i) => i > n + 1e-3) ?? P[P.length - 1];
+  for (let s = P.length - 1; s >= 0; s--) {
+    const i = P[s];
     if (i < n - 1e-3) return i;
   }
-  return C[0];
+  return P[0];
 }
-function Qt(n, t) {
+function se(n, t) {
   if (n <= 0 || t <= 0) return 1;
-  const e = Math.max(1, t - Jt * 2);
-  return it(qt(n, 1, e));
+  const e = Math.max(1, t - Yt * 2);
+  return ot(Vt(n, 1, e));
 }
-function te(n) {
+function ie(n) {
   return `${Math.round(n * 100)}%`;
 }
-function dt(n, t) {
+function pt(n, t) {
   const e = [], s = [], i = [];
-  let o = Q;
+  let o = et;
   for (const h of n) {
-    const { cssWidth: c, cssHeight: d } = jt(h.widthPt, h.heightPt, t);
-    e.push(o), s.push(d), i.push(c), o += d + tt;
+    const { cssWidth: c, cssHeight: d } = Jt(h.widthPt, h.heightPt, t);
+    e.push(o), s.push(d), i.push(c), o += d + st;
   }
-  const r = n.length ? o - tt + ct : Q + ct;
+  const r = n.length ? o - st + dt : et + dt;
   return { tops: e, heights: s, widths: i, total: r };
 }
-function ee(n, t, e) {
+function ne(n, t, e) {
   const s = n.tops.length;
   if (s === 0) return [0, -1];
   const i = t + e;
@@ -482,21 +484,21 @@ function ee(n, t, e) {
   }
   return [o, r];
 }
-function pt(n, t, e) {
+function ut(n, t, e) {
   const s = n.tops.length;
   if (s === 0) return 0;
   if (t + e >= n.total - 2 && t > 0) return s - 1;
   const i = t + e / 3;
   for (let o = 0; o < s; o++)
-    if (i < n.tops[o] + n.heights[o] + tt / 2) return o;
+    if (i < n.tops[o] + n.heights[o] + st / 2) return o;
   return s - 1;
 }
-function se(n, t) {
+function oe(n, t) {
   const e = n.tops[Math.max(0, Math.min(t, n.tops.length - 1))] ?? 0;
-  return Math.max(0, e - Q / 2);
+  return Math.max(0, e - et / 2);
 }
 function X(n, t, e) {
-  const [s, i] = F(t, n[0], n[1]), [o, r] = F(t, n[2], n[3]);
+  const [s, i] = A(t, n[0], n[1]), [o, r] = A(t, n[2], n[3]);
   return {
     left: Math.min(s, o) * e,
     top: Math.min(i, r) * e,
@@ -504,23 +506,23 @@ function X(n, t, e) {
     height: Math.abs(r - i) * e
   };
 }
-function ie(n) {
+function re(n) {
   const t = (n ?? "1").trim().toLowerCase();
   if (t === "fit-width" || t === "fit") return { fit: !0, zoom: 1 };
   const e = Number.parseFloat(t);
-  return { fit: !1, zoom: it(Number.isFinite(e) ? e : 1) };
+  return { fit: !1, zoom: ot(Number.isFinite(e) ? e : 1) };
 }
-class ne {
+class ae {
   constructor(t) {
     this.host = t;
   }
   fitScale() {
     const t = Math.max(...this.host.session()?.sizes.map((e) => e.widthPt) ?? [0]);
-    return Qt(t, this.host.viewport().scroller.clientWidth);
+    return se(t, this.host.viewport().scroller.clientWidth);
   }
   /** Apply the `zoom` attribute to a newly opened document (`apply`: also scroll/resize the view). */
   applyInitial(t = !0) {
-    const e = ie(this.host.attr());
+    const e = re(this.host.attr());
     e.fit ? (this.host.store.set({ fitWidth: !0 }), t && this.refit()) : (this.host.store.set({ fitWidth: !1, zoom: e.zoom }), t && this.host.viewport().setScale(e.zoom));
   }
   refit() {
@@ -531,24 +533,24 @@ class ne {
     this.host.session() && (this.host.store.set({ zoom: t, fitWidth: e }), this.host.viewport().setScale(t));
   }
   setClamped(t) {
-    this.set(it(t));
+    this.set(ot(t));
   }
   step(t) {
-    this.set(Yt(this.host.store.state.zoom, t));
+    this.set(ee(this.host.store.state.zoom, t));
   }
   fitWidth() {
     this.host.session() && this.set(this.fitScale(), !0);
   }
 }
-class oe extends HTMLElement {
+class le extends HTMLElement {
   constructor() {
     super();
-    a(this, "store", new Kt());
-    a(this, "t", _t("en"));
+    a(this, "store", new qt());
+    a(this, "t", kt("en"));
     a(this, "overrides", {});
     a(this, "session", null);
     a(this, "viewport");
-    a(this, "zoom", new ne({
+    a(this, "zoom", new ae({
       store: this.store,
       viewport: () => this.viewport,
       session: () => this.session,
@@ -566,9 +568,9 @@ class oe extends HTMLElement {
     const e = this.attachShadow({ mode: "open" });
     if (typeof CSSStyleSheet < "u" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in e) {
       const s = new CSSStyleSheet();
-      s.replaceSync(lt), e.adoptedStyleSheets = [s];
+      s.replaceSync(ht), e.adoptedStyleSheets = [s];
     } else
-      e.append(l("style", { text: lt }));
+      e.append(l("style", { text: ht }));
   }
   /** The underlying `@rectopdf/sdk` editor for advanced operations (null before a document is open). */
   get editor() {
@@ -627,10 +629,10 @@ class oe extends HTMLElement {
   }
   /** Show (or hide) the licence banner for the last activation result. */
   renderLicenseNotice() {
-    Wt(this.licenseNotice, this.t, this.licenseFailure);
+    Xt(this.licenseNotice, this.t, this.licenseFailure);
   }
 }
-function re(n, t, e, s) {
+function he(n, t, e, s) {
   if (n.altKey) return null;
   const i = n.key.toLowerCase();
   if (!(n.ctrlKey || n.metaKey)) {
@@ -641,7 +643,7 @@ function re(n, t, e, s) {
   return i === "s" ? { kind: "save" } : i === "f" && e ? { kind: "find" } : (i === "z" || i === "y") && e && !t ? i === "y" || n.shiftKey ? { kind: "redo" } : { kind: "undo" } : null;
 }
 let B = null;
-class ae {
+class ce {
   constructor(t, e) {
     /** Remember that the user last worked in this editor (so page-level shortcuts go to it). */
     a(this, "markActive", () => {
@@ -649,7 +651,7 @@ class ae {
     });
     /** Key press inside the editor. */
     a(this, "onKey", (t) => {
-      const e = t.composedPath().some((i) => i instanceof HTMLTextAreaElement || i instanceof HTMLSelectElement || i instanceof HTMLInputElement && i.type !== "file"), s = re(t, e, this.host.hasDoc(), this.host.tools());
+      const e = t.composedPath().some((i) => i instanceof HTMLTextAreaElement || i instanceof HTMLSelectElement || i instanceof HTMLInputElement && i.type !== "file"), s = he(t, e, this.host.hasDoc(), this.host.tools());
       s && (t.preventDefault(), s.kind === "tool" ? this.host.setTool(s.tool) : s.kind === "save" ? this.host.save() : s.kind === "find" ? this.host.find() : s.kind === "redo" ? this.host.redo() : this.host.undo());
     });
     /** Key press on the page: handled when nothing has focus (body) and this editor was last used. */
@@ -661,35 +663,35 @@ class ae {
     this.owner = t, this.host = e;
   }
 }
-let et = null, Et;
-function le() {
-  return Et;
+let it = null, St;
+function de() {
+  return St;
 }
-function k() {
-  if (!et) throw new Error("Recto WASM not initialized — call initPdfSdk() first");
-  return et;
+function E() {
+  if (!it) throw new Error("Recto WASM not initialized — call initPdfSdk() first");
+  return it;
 }
-async function he(n) {
-  Et = n;
-  const t = Ot;
-  t.default && await t.default(n ? { module_or_path: n } : void 0), et = t;
+async function pe(n) {
+  St = n;
+  const t = $t;
+  t.default && await t.default(n ? { module_or_path: n } : void 0), it = t;
 }
-class I extends Error {
+class R extends Error {
   constructor(t, e) {
     super(t), this.cause = e, this.name = "PdfError";
   }
 }
-class ut extends I {
+class ft extends R {
   constructor(t, e) {
     super(t, e), this.name = "PdfParseError";
   }
 }
-class g extends I {
+class m extends R {
   constructor(t, e) {
     super(t, e), this.name = "PdfEditError";
   }
 }
-class ce extends I {
+class ue extends R {
   constructor(e, s) {
     super(e, s);
     /** Machine-readable failure kind. */
@@ -699,7 +701,7 @@ class ce extends I {
     this.name = "PdfSearchError";
   }
 }
-const de = /* @__PURE__ */ new Set([
+const fe = /* @__PURE__ */ new Set([
   "malformed",
   "v1_format",
   "bad_signature",
@@ -709,7 +711,7 @@ const de = /* @__PURE__ */ new Set([
   "already_activated",
   "no_release_key"
 ]);
-class V extends I {
+class G extends R {
   constructor(e, s, i) {
     super(s, i);
     /** Machine-readable rejection reason. */
@@ -719,37 +721,37 @@ class V extends I {
     this.name = "PdfLicenseError", this.kind = e, this.code = `license_${e}`;
   }
 }
-function pe(n) {
-  if (n instanceof V) return n;
+function ge(n) {
+  if (n instanceof G) return n;
   const t = n instanceof Error ? n.message : String(n), e = /^\s*(?:Error:\s*)?\[license:([a-z0-9_]+)\]\s*([\s\S]*)$/.exec(t);
-  return e && de.has(e[1]) ? new V(e[1], e[2].trim(), n) : new V("unknown", t, n);
+  return e && fe.has(e[1]) ? new G(e[1], e[2].trim(), n) : new G("unknown", t, n);
 }
-function b(n, t = I) {
+function b(n, t = R) {
   const e = n instanceof Error ? n.message : String(n);
   throw new t(e, n);
 }
-class z {
+class L {
   /** Do not call directly — use `PdfDocument.open()` or `PdfDocument.openWithPassword()`. */
   constructor(t) {
     this._wasm = t;
   }
   /** Parse PDF bytes and return a `PdfDocument`. */
   static open(t) {
-    const { WasmDocument: e } = k();
+    const { WasmDocument: e } = E();
     try {
-      return new z(e.parse(t));
+      return new L(e.parse(t));
     } catch (s) {
-      b(s, ut);
+      b(s, ft);
     }
   }
   /** Parse a password-protected PDF. */
   static openWithPassword(t, e) {
-    const { WasmDocument: s } = k();
+    const { WasmDocument: s } = E();
     try {
       const i = new TextEncoder().encode(e);
-      return new z(s.parse_with_password(t, i));
+      return new L(s.parse_with_password(t, i));
     } catch (i) {
-      b(i, ut);
+      b(i, ft);
     }
   }
   /** Total number of pages. */
@@ -781,7 +783,21 @@ class z {
   }
   /** Detailed text spans with position data for one page. Coordinates are PDF user-space (origin bottom-left). */
   extractTextSpans(t) {
-    return JSON.parse(this._wasm.extract_text_spans(t));
+    return JSON.parse(this._wasm.extract_text_spans(t)).map((s) => {
+      const i = s.font_key ?? s.font_name ?? "", o = s.display_font || s.font_name || i;
+      return {
+        text: s.text,
+        x: s.x,
+        y: s.y,
+        width: s.width,
+        height: s.height,
+        fontSize: s.font_size,
+        fontName: o,
+        fontKey: i,
+        baseFont: s.base_font ?? s.font_name ?? i,
+        displayFont: o
+      };
+    });
   }
   /** Document-level metadata (title, author, etc.). */
   getMetadata() {
@@ -810,7 +826,7 @@ class z {
       r = JSON.parse(this._wasm.search_text_opts(t, i, o));
     } catch (h) {
       const c = h instanceof Error ? h.message : String(h);
-      throw new ce(`search failed: ${c}`, h);
+      throw new ue(`search failed: ${c}`, h);
     }
     return r.map((h) => ({ pageIndex: h.page_index, text: h.text, bounds: h.bounds }));
   }
@@ -834,7 +850,7 @@ class z {
   }
 }
 const N = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function ue(n) {
+function me(n) {
   let t = "";
   for (let e = 0; e < n.length; e += 3) {
     const s = n[e], i = e + 1 < n.length ? n[e + 1] : void 0, o = e + 2 < n.length ? n[e + 2] : void 0;
@@ -842,37 +858,37 @@ function ue(n) {
   }
   return t;
 }
-function J(n) {
-  return typeof n == "string" ? n : ue(n);
+function Z(n) {
+  return typeof n == "string" ? n : me(n);
 }
-function fe(n) {
+function be(n) {
   const { rect: t } = n;
   if (!Array.isArray(t) || t.length !== 4 || t.some((s) => typeof s != "number" || Number.isNaN(s)))
     throw new Error("SignOptions.rect must be [x1, y1, x2, y2] (numbers)");
   const e = [`"rect":[${t.join(",")}]`];
-  return n.fieldName !== void 0 && e.push(`"field_name":${JSON.stringify(n.fieldName)}`), n.pageIndex !== void 0 && e.push(`"page_index":${n.pageIndex}`), n.reason !== void 0 && e.push(`"reason":${JSON.stringify(n.reason)}`), n.location !== void 0 && e.push(`"location":${JSON.stringify(n.location)}`), n.contactInfo !== void 0 && e.push(`"contact_info":${JSON.stringify(n.contactInfo)}`), n.ltv !== void 0 && e.push(`"ltv":${n.ltv}`), n.ltvCrls?.length && e.push(`"ltv_crls":[${n.ltvCrls.map((s) => JSON.stringify(J(s))).join(",")}]`), n.ltvOcsps?.length && e.push(`"ltv_ocsps":[${n.ltvOcsps.map((s) => JSON.stringify(J(s))).join(",")}]`), n.chainCerts?.length && e.push(`"chain_certs":[${n.chainCerts.map((s) => JSON.stringify(J(s))).join(",")}]`), n.tsaUrl !== void 0 && e.push(`"tsa_url":${JSON.stringify(n.tsaUrl)}`), n.padesLevel !== void 0 && e.push(`"pades_level":${JSON.stringify(n.padesLevel)}`), `{${e.join(",")}}`;
+  return n.fieldName !== void 0 && e.push(`"field_name":${JSON.stringify(n.fieldName)}`), n.pageIndex !== void 0 && e.push(`"page_index":${n.pageIndex}`), n.reason !== void 0 && e.push(`"reason":${JSON.stringify(n.reason)}`), n.location !== void 0 && e.push(`"location":${JSON.stringify(n.location)}`), n.contactInfo !== void 0 && e.push(`"contact_info":${JSON.stringify(n.contactInfo)}`), n.ltv !== void 0 && e.push(`"ltv":${n.ltv}`), n.ltvCrls?.length && e.push(`"ltv_crls":[${n.ltvCrls.map((s) => JSON.stringify(Z(s))).join(",")}]`), n.ltvOcsps?.length && e.push(`"ltv_ocsps":[${n.ltvOcsps.map((s) => JSON.stringify(Z(s))).join(",")}]`), n.chainCerts?.length && e.push(`"chain_certs":[${n.chainCerts.map((s) => JSON.stringify(Z(s))).join(",")}]`), n.tsaUrl !== void 0 && e.push(`"tsa_url":${JSON.stringify(n.tsaUrl)}`), n.padesLevel !== void 0 && e.push(`"pades_level":${JSON.stringify(n.padesLevel)}`), `{${e.join(",")}}`;
 }
 const U = "signing APIs unavailable: build Recto with `--features wasm-render-no-js,signatures` (or wasm,signatures)";
-class S {
+class C {
   constructor(t) {
     this._wasm = t;
   }
   /** Open a PDF for editing. */
   static open(t) {
-    const { WasmEditor: e } = k();
+    const { WasmEditor: e } = E();
     try {
-      return new S(e.open(t));
+      return new C(e.open(t));
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   /** Open a password-protected PDF for editing. */
   static openWithPassword(t, e) {
-    const { WasmEditor: s } = k();
+    const { WasmEditor: s } = E();
     try {
-      return new S(s.open_with_password(t, e));
+      return new C(s.open_with_password(t, e));
     } catch (i) {
-      b(i, g);
+      b(i, m);
     }
   }
   /** Return the current page count. */
@@ -884,14 +900,14 @@ class S {
    * Does not share state with the editor — safe to use alongside active edits.
    */
   document() {
-    return new z(this._wasm.borrow_doc());
+    return new L(this._wasm.borrow_doc());
   }
   /**
    * Return a document that reflects every committed edit without serialising.
    * Cheaper than `save()` + `PdfDocument.open()` for render-after-edit.
    */
   committedDocument() {
-    return new z(this._wasm.make_committed_doc());
+    return new L(this._wasm.make_committed_doc());
   }
   /**
    * Serialise the committed state (original bytes + edits) WITHOUT the trial watermark and
@@ -904,7 +920,7 @@ class S {
     try {
       return t.committed_snapshot();
     } catch (e) {
-      b(e, g);
+      b(e, m);
     }
   }
   /** Save and return updated PDF bytes. */
@@ -912,7 +928,7 @@ class S {
     try {
       return this._wasm.save();
     } catch (t) {
-      b(t, g);
+      b(t, m);
     }
   }
   // ── Page management ──────────────────────────────────────────────────────
@@ -944,7 +960,7 @@ class S {
     try {
       return this._wasm.extract_pages(t, e);
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   // ── Annotations ──────────────────────────────────────────────────────────
@@ -1021,7 +1037,7 @@ class S {
     try {
       return this.ui.annot_add(t, e, new Float64Array(s), o, r, h, i.opacity ?? 1, i.width ?? 2, i.contents ?? "");
     } catch (c) {
-      b(c, g);
+      b(c, m);
     }
   }
   /** Annotations of a page, including edits not yet saved. */
@@ -1029,7 +1045,7 @@ class S {
     try {
       return JSON.parse(this.ui.annot_list(t));
     } catch (e) {
-      b(e, g);
+      b(e, m);
     }
   }
   /** Change colour, opacity, text, position or size of an annotation (one undo step). */
@@ -1044,7 +1060,7 @@ class S {
         new Float64Array(e.rect ?? [])
       );
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   /** Delete an annotation (one undo step). */
@@ -1052,7 +1068,7 @@ class S {
     try {
       this.ui.annot_delete(t, e);
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   /** Form fields with their current values (pending edits included), page and radio buttons. */
@@ -1075,7 +1091,7 @@ class S {
         kids: t.kids
       }));
     } catch (t) {
-      b(t, g);
+      b(t, m);
     }
   }
   /** Set a field by id as one undo step (text value, `true`/`false`, option, or radio state / `Off`). */
@@ -1083,7 +1099,7 @@ class S {
     try {
       this.ui.form_set(t, e);
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   // ── Drawing ───────────────────────────────────────────────────────────────
@@ -1110,8 +1126,8 @@ class S {
    * Colors are 0.0–1.0.
    */
   drawEllipse(t, e, s, i, o, r = null, h = null, c = 1) {
-    const [d, p, u] = r ?? [-1, -1, -1], [f, m, y] = h ?? [-1, -1, -1];
-    this._wasm.draw_ellipse(t, e, s, i, o, d, p, u, f, m, y, c);
+    const [d, p, u] = r ?? [-1, -1, -1], [g, f, S] = h ?? [-1, -1, -1];
+    this._wasm.draw_ellipse(t, e, s, i, o, d, p, u, g, f, S, c);
   }
   /** Place a JPEG image on a page. `pixelWidth`/`pixelHeight` are the JPEG dimensions. */
   placeJpeg(t, e, s, i, o, r, h, c) {
@@ -1179,17 +1195,17 @@ class S {
   signWithTransport(t, e, s, i) {
     const o = this._wasm;
     try {
-      const r = fe(s);
+      const r = be(s);
       if (i) {
         if (typeof o.sign_pdf_with_options_and_transport != "function")
-          throw new g(U);
+          throw new m(U);
         return o.sign_pdf_with_options_and_transport(t, e, r, i);
       }
       if (typeof o.sign_pdf_with_options != "function")
-        throw new g(U);
+        throw new m(U);
       return o.sign_pdf_with_options(t, e, r);
     } catch (r) {
-      b(r, g);
+      b(r, m);
     }
   }
   /**
@@ -1213,16 +1229,16 @@ class S {
       let s;
       if (t) {
         if (typeof e.verify_signatures_with_transport != "function")
-          throw new g(U);
+          throw new m(U);
         s = e.verify_signatures_with_transport(t);
       } else {
         if (typeof e.verify_signatures != "function")
-          throw new g(U);
+          throw new m(U);
         s = e.verify_signatures();
       }
       return JSON.parse(s);
     } catch (s) {
-      b(s, g);
+      b(s, m);
     }
   }
   // ── Undo / redo ──────────────────────────────────────────────────────────
@@ -1267,6 +1283,7 @@ class S {
       fontSize: s.font_size,
       fontSizePage: s.font_size_page,
       fontName: s.font_name,
+      displayFont: s.display_font ?? s.font_name,
       fontKey: s.font_key,
       frameIds: s.frame_ids
     }));
@@ -1391,19 +1408,19 @@ class S {
     this.free();
   }
 }
-class ge extends Error {
+class ye extends Error {
   constructor() {
     super("render cancelled"), this.name = "RenderCancelledError";
   }
 }
-class nt {
+class rt {
   constructor(t) {
     a(this, "seq", 0);
     a(this, "pending", /* @__PURE__ */ new Map());
     a(this, "worker");
     a(this, "_broken", null);
     a(this, "wasmUrl");
-    this.worker = t, t.onmessage = (e) => this.onMessage(e.data), t.onerror = (e) => this.fail(new Error(me(e))), t.onmessageerror = () => this.fail(new Error("render worker message error"));
+    this.worker = t, t.onmessage = (e) => this.onMessage(e.data), t.onerror = (e) => this.fail(new Error(ve(e))), t.onmessageerror = () => this.fail(new Error("render worker message error"));
   }
   /**
    * Start a render worker, or return `null` when workers (or module workers) are
@@ -1422,8 +1439,8 @@ class nt {
           import.meta.url
         ), { type: "module" });
       }
-      const s = new nt(e), i = t.wasmUrl ?? le();
-      return s.wasmUrl = i ? be(i) : void 0, s;
+      const s = new rt(e), i = t.wasmUrl ?? de();
+      return s.wasmUrl = i ? xe(i) : void 0, s;
     } catch {
       return null;
     }
@@ -1448,7 +1465,7 @@ class nt {
   render(t, e) {
     const s = ++this.seq;
     return { promise: this.request({ type: "render", page: t, scale: e }, void 0, s).then((o) => {
-      if (o.type === "cancelled") throw new ge();
+      if (o.type === "cancelled") throw new ye();
       if (o.type !== "rendered") throw new Error("unexpected render worker response");
       return { width: o.width, height: o.height, data: new Uint8ClampedArray(o.buffer) };
     }), cancel: () => this.cancel(s) };
@@ -1498,11 +1515,11 @@ class nt {
     for (const s of e) s.reject(t);
   }
 }
-function me(n) {
+function ve(n) {
   const t = n;
   return t?.message ? `render worker error: ${t.message}` : "render worker failed to start";
 }
-function be(n) {
+function xe(n) {
   try {
     const t = typeof document < "u" ? document.baseURI : void 0;
     return new URL(n, t).href;
@@ -1510,57 +1527,57 @@ function be(n) {
     return n;
   }
 }
-function ve(n, t = Math.floor(Date.now() / 1e3)) {
+function we(n, t = Math.floor(Date.now() / 1e3)) {
   try {
-    k().activate_license(n, t);
+    E().activate_license(n, t);
   } catch (e) {
-    throw pe(e);
+    throw ge(e);
   }
 }
-function ye() {
-  return k().current_license_tier();
+function _e() {
+  return E().current_license_tier();
 }
-function xe(n) {
-  return k().is_pdf_encrypted(n);
+function ke(n) {
+  return E().is_pdf_encrypted(n);
 }
-function we() {
-  return JSON.parse(k().available_fonts());
+function Ee() {
+  return JSON.parse(E().available_fonts());
 }
-function ft(n, t) {
-  k().register_font(n, t);
+function gt(n, t) {
+  E().register_font(n, t);
 }
-class ot extends Error {
+class at extends Error {
   constructor() {
     super("PDF requires a password"), this.name = "PasswordRequiredError";
   }
 }
-class L extends Error {
+class I extends Error {
   constructor() {
     super("Incorrect PDF password"), this.name = "PasswordIncorrectError";
   }
 }
 let O = null;
-function _e(n) {
-  return O || (O = he(n).catch((t) => {
+function Se(n) {
+  return O || (O = pe(n).catch((t) => {
     throw O = null, t;
   })), O;
 }
-function ke(n) {
+function Te(n) {
   try {
-    return ve(n), null;
+    return we(n), null;
   } catch (t) {
     const e = t?.kind;
     return { message: t instanceof Error ? t.message : String(t), kind: typeof e == "string" ? e : "unknown" };
   }
 }
-function Ee(n) {
+function Ce(n) {
   const t = new TextDecoder("latin1").decode(n.subarray(0, 1024)), e = /%PDF-(\d+\.\d+)/.exec(t);
   return e ? e[1] : "?";
 }
-function Se(n) {
+function Pe(n) {
   return typeof ImageData > "u" || n instanceof ImageData ? n : new ImageData(n.data, n.width, n.height);
 }
-class Te {
+class Fe {
   constructor(t, e, s) {
     a(this, "sizes");
     a(this, "doc");
@@ -1577,7 +1594,7 @@ class Te {
     return Array.from({ length: t }, (e, s) => {
       if (typeof this.doc.pageGeometry != "function") return this.doc.pageSize(s);
       const i = this.doc.pageGeometry(s);
-      return Xt(i.box, i.rotate);
+      return Gt(i.box, i.rotate);
     });
   }
   get pageCount() {
@@ -1588,7 +1605,7 @@ class Te {
     return this.doc.unembeddedFontNames();
   }
   get pdfVersion() {
-    return Ee(this.bytes);
+    return Ce(this.bytes);
   }
   /** Render a page at `scale` device px per PDF pt. Reflects committed edits. */
   render(t, e) {
@@ -1603,7 +1620,7 @@ class Te {
    */
   enableWorker(t) {
     if (this.worker || this.encrypted) return;
-    const e = t ? t() : nt.spawn();
+    const e = t ? t() : rt.spawn();
     e && (this.worker = e, e.open(this.bytes).catch(() => this.dropWorker(e)));
   }
   /** Whether renders currently go to a healthy worker. */
@@ -1619,7 +1636,7 @@ class Te {
    */
   renderAsync(t, e) {
     const s = this.worker;
-    return !s || s.broken ? Promise.resolve(this.render(t, e)) : s.render(t, e).promise.then(Se).catch((i) => {
+    return !s || s.broken ? Promise.resolve(this.render(t, e)) : s.render(t, e).promise.then(Pe).catch((i) => {
       if (s.broken || this.worker !== s)
         return this.dropWorker(s), this.render(t, e);
       throw i;
@@ -1666,7 +1683,7 @@ class Te {
   }
   /** Extract the pages (0-based indices) of the current state into a new PDF. */
   extractPages(t) {
-    return De(this.committedBytes(), t, this.pageCount);
+    return Ae(this.committedBytes(), t, this.pageCount);
   }
   /** Serialise the current state to PDF bytes. */
   save() {
@@ -1712,19 +1729,19 @@ class Te {
     }
   }
 }
-function Ce(n) {
+function Me(n) {
   try {
-    return xe(n);
+    return ke(n);
   } catch {
     return !1;
   }
 }
-function St(n, t) {
-  const e = Ce(n);
+function Tt(n, t) {
+  const e = Me(n);
   try {
-    const s = e && t !== void 0 ? S.openWithPassword(n, t) : S.open(n);
+    const s = e && t !== void 0 ? C.openWithPassword(n, t) : C.open(n);
     try {
-      return new Te(s, n, e);
+      return new Fe(s, n, e);
     } catch (i) {
       try {
         s.free();
@@ -1733,22 +1750,22 @@ function St(n, t) {
       throw i;
     }
   } catch (s) {
-    throw e ? t === void 0 ? new ot() : new L() : s;
+    throw e ? t === void 0 ? new at() : new I() : s;
   }
 }
-const gt = ["Helvetica", "Times-Roman", "Courier"];
-function Pe() {
+const mt = ["Helvetica", "Times-Roman", "Courier"];
+function De() {
   try {
-    const n = we();
-    return n.length ? n : [...gt];
+    const n = Ee();
+    return n.length ? n : [...mt];
   } catch {
-    return [...gt];
+    return [...mt];
   }
 }
-function De(n, t, e) {
+function Ae(n, t, e) {
   const s = [...new Set(t)].filter((o) => o >= 0 && o < e).sort((o, r) => o - r);
   if (s.length === 0) throw new Error("No pages selected");
-  const i = S.open(n);
+  const i = C.open(n);
   try {
     if (s[s.length - 1] - s[0] + 1 === s.length) return i.extractPages(s[0], s[s.length - 1] + 1);
     const o = new Set(s);
@@ -1758,30 +1775,30 @@ function De(n, t, e) {
     i.free();
   }
 }
-function Me(n, t) {
+function ze(n, t) {
   let e = null;
   try {
-    e = S.open(n);
+    e = C.open(n);
     const s = { rect: t.rect ?? [0, 0, 0, 0], pageIndex: t.pageIndex, fieldName: "Signature1" };
     return t.reason && (s.reason = t.reason), t.location && (s.location = t.location), e.signPdf(t.key, t.cert, s);
   } finally {
     t.key.fill(0), t.cert.fill(0), e?.free();
   }
 }
-function Tt() {
+function Ct() {
   try {
-    const n = ye();
+    const n = _e();
     return n === "Pro" || n === "Enterprise" ? n : "Free";
   } catch {
     return "Free";
   }
 }
-async function Fe(n) {
+async function Le(n) {
   const t = await fetch(n);
   if (!t.ok) throw new Error(`HTTP ${t.status} while fetching ${n}`);
   return new Uint8Array(await t.arrayBuffer());
 }
-function Ae(n) {
+function Ie(n) {
   try {
     const e = new URL(n, typeof location < "u" ? location.href : "http://localhost/").pathname.split("/").filter(Boolean).pop() ?? "";
     return decodeURIComponent(e);
@@ -1789,17 +1806,17 @@ function Ae(n) {
     return "";
   }
 }
-function st(n) {
+function nt(n) {
   return typeof n.arrayBuffer == "function" ? n.arrayBuffer().then((t) => new Uint8Array(t)) : new Promise((t, e) => {
     const s = new FileReader();
     s.onload = () => t(new Uint8Array(s.result)), s.onerror = () => e(s.error), s.readAsArrayBuffer(n);
   });
 }
-function mt(n, t, e) {
+function bt(n, t, e) {
   const s = new Blob([n], { type: "application/pdf" }), i = URL.createObjectURL(s), o = l("a", { attrs: { href: i, download: t, hidden: !0 } });
   e.append(o), o.click(), o.remove(), setTimeout(() => URL.revokeObjectURL(i), 1e4);
 }
-const ze = {
+const Re = {
   logo: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
   select: '<path d="M5 3l14 8-6 2-3 6z"/>',
   text: '<path d="M5 7V5h14v2"/><path d="M12 5v14"/><path d="M9 19h6"/>',
@@ -1822,28 +1839,28 @@ const ze = {
   forms: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/>',
   redact: '<rect x="3" y="9" width="18" height="6" fill="currentColor"/><path d="M6 5h12M6 19h12"/>',
   sign: '<path d="M4 20h16"/><path d="M5 16c3 0 3-8 6-8s0 8 3 8 2-4 5-4"/>'
-}, Ct = { ...ze };
-function rt(n, t) {
-  Ct[n] = t;
+}, Pt = { ...Re };
+function lt(n, t) {
+  Pt[n] = t;
 }
-function x(n, t = 18, e = 1.8) {
-  const s = Ct[n] ?? "";
+function y(n, t = 18, e = 1.8) {
+  const s = Pt[n] ?? "";
   return `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
 }
-function Le(n, t) {
+function Be(n, t) {
   return l(
     "div",
     { class: "pdfe-state", attrs: { "data-testid": "empty-state" } },
-    l("div", { class: "pdfe-state-icon", html: x("open", 28) }),
+    l("div", { class: "pdfe-state-icon", html: y("open", 28) }),
     l("h2", { text: n("emptyTitle") }),
     l("p", { text: n("emptyHint") }),
     l("button", { class: "pdfe-btn pdfe-btn-primary", text: n("open"), attrs: { type: "button" }, on: { click: t } })
   );
 }
-function Ie(n) {
+function Ne(n) {
   return l("div", { class: "pdfe-state", attrs: { "data-testid": "loading-state", role: "status", "aria-busy": "true" } }, l("p", { text: n("loading") }));
 }
-function Re(n, t, e) {
+function Ue(n, t, e) {
   return l(
     "div",
     { class: "pdfe-state is-error", attrs: { "data-testid": "error-state", role: "alert" } },
@@ -1852,7 +1869,7 @@ function Re(n, t, e) {
     l("button", { class: "pdfe-btn pdfe-btn-ghost", text: n("open"), attrs: { type: "button" }, on: { click: e } })
   );
 }
-function Be(n, t, e) {
+function Oe(n, t, e) {
   const s = l("input", {
     attrs: { type: "password", id: "pdfe-pw", autocomplete: "off", "aria-describedby": "pdfe-pw-err pdfe-pw-hint", required: !0 }
   }), i = l("p", { class: "pdfe-err", attrs: { id: "pdfe-pw-err", role: "alert" } });
@@ -1876,8 +1893,8 @@ function Be(n, t, e) {
           if (p.key === "Escape")
             p.stopPropagation(), e();
           else if (p.key === "Tab") {
-            const u = [s, o, r], f = u.indexOf(h.getRootNode().activeElement), m = u[(f + (p.shiftKey ? u.length - 1 : 1)) % u.length];
-            p.preventDefault(), m.focus();
+            const u = [s, o, r], g = u.indexOf(h.getRootNode().activeElement), f = u[(g + (p.shiftKey ? u.length - 1 : 1)) % u.length];
+            p.preventDefault(), f.focus();
           }
         }
       }
@@ -1898,77 +1915,77 @@ function Be(n, t, e) {
     }
   };
 }
-function Ne(n, t, e, s) {
-  xt(n), e.kind === "empty" ? n.append(Le(t, s)) : e.kind === "loading" ? n.append(Ie(t)) : e.kind === "error" && n.append(Re(t, e.message, s));
+function He(n, t, e, s) {
+  wt(n), e.kind === "empty" ? n.append(Be(t, s)) : e.kind === "loading" ? n.append(Ne(t)) : e.kind === "error" && n.append(Ue(t, e.message, s));
 }
-function Ue(n) {
+function Ke(n) {
   let t = null;
   const e = () => {
     t?.el.remove(), t = null;
   };
   return { promise: new Promise((i, o) => {
-    const r = Be(
+    const r = Oe(
       n.t,
       (h) => {
         if (n.isStale()) return e();
         try {
-          const c = St(n.bytes, h);
+          const c = Tt(n.bytes, h);
           e(), Promise.resolve(n.onOpened(c)).then(i, o);
         } catch (c) {
-          c instanceof L || c instanceof ot ? (r.setError(n.t("passwordWrong")), n.onWrong(c)) : (e(), n.onFatal(c), o(c));
+          c instanceof I || c instanceof at ? (r.setError(n.t("passwordWrong")), n.onWrong(c)) : (e(), n.onFatal(c), o(c));
         }
       },
       () => {
         e(), o(new Error("Password entry cancelled"));
       }
     );
-    t = r, n.host.append(r.el), n.wrong && (r.setError(n.t("passwordWrong")), n.onWrong(new L())), r.focus();
+    t = r, n.host.append(r.el), n.wrong && (r.setError(n.t("passwordWrong")), n.onWrong(new I())), r.focus();
   }), dispose: e };
 }
-const G = /* @__PURE__ */ new Map(), Z = /* @__PURE__ */ new Map();
-function Pt(n) {
+const Y = /* @__PURE__ */ new Map(), Q = /* @__PURE__ */ new Map();
+function Ft(n) {
   return n.replace(/^[A-Z]{6}\+/, "");
 }
-function Oe(n) {
-  const t = Pt(n).replace(/[,_]/g, "-"), e = /italic|oblique/i.test(t), s = /bold|black|heavy|demi/i.test(t);
+function $e(n) {
+  const t = Ft(n).replace(/[,_]/g, "-"), e = /italic|oblique/i.test(t), s = /bold|black|heavy|demi/i.test(t);
   return { family: t.replace(/[- ]?(bold|black|heavy|demi|italic|oblique|regular|medium|light).*$/i, "").replace(/[^a-z\d]/gi, "").toLowerCase(), style: s ? e ? "boldItalic" : "bold" : e ? "italic" : "regular" };
 }
-async function He(n) {
-  let t = G.get(n);
+async function We(n) {
+  let t = Y.get(n);
   return t || (t = fetch(n).then(async (e) => {
     if (!e.ok) throw new Error(`Font manifest request failed: HTTP ${e.status}`);
     return await e.json();
-  }), G.set(n, t), t.catch(() => G.delete(n))), t;
+  }), Y.set(n, t), t.catch(() => Y.delete(n))), t;
 }
-async function Ke(n) {
-  let t = Z.get(n);
+async function qe(n) {
+  let t = Q.get(n);
   return t || (t = fetch(n).then(async (e) => {
     if (!e.ok) throw new Error(`Font request failed: HTTP ${e.status}`);
     return new Uint8Array(await e.arrayBuffer());
-  }), Z.set(n, t), t.catch(() => Z.delete(n))), t;
+  }), Q.set(n, t), t.catch(() => Q.delete(n))), t;
 }
-async function $e(n, t) {
+async function je(n, t) {
   if (!n.length) return [];
-  const e = new URL(`${t.replace(/\/+$/, "")}/`, document.baseURI), s = new URL("manifest.json", e).href, i = await He(s), o = [];
+  const e = new URL(`${t.replace(/\/+$/, "")}/`, document.baseURI), s = new URL("manifest.json", e).href, i = await We(s), o = [];
   for (const r of n) {
-    const { family: h, style: c } = Oe(r), d = i.families.find(
-      (u) => u.aliases.some((f) => f.replace(/[^a-z\d]/gi, "").toLowerCase() === h)
+    const { family: h, style: c } = $e(r), d = i.families.find(
+      (u) => u.aliases.some((g) => g.replace(/[^a-z\d]/gi, "").toLowerCase() === h)
     );
     if (!d) continue;
     const p = d.variants[c] ?? d.variants.regular;
     if (p)
       try {
-        const u = await Ke(new URL(p, e).href);
-        ft(r, u);
-        const f = Pt(r);
-        f !== r && ft(f, u);
+        const u = await qe(new URL(p, e).href);
+        gt(r, u);
+        const g = Ft(r);
+        g !== r && gt(g, u);
       } catch (u) {
         console.warn(`[recto] fallback font "${r}" could not be loaded`, u), o.push(r);
       }
   }
   return o;
 }
-class We {
+class Xe {
   constructor(t) {
     a(this, "licenseApplied", null);
     a(this, "dialog", null);
@@ -1977,7 +1994,7 @@ class We {
   async run(t, e, s, i) {
     let o, r = s ?? "";
     try {
-      typeof t == "string" ? (o = await Fe(t), r = r || Ae(t)) : o = t instanceof Uint8Array ? t : new Uint8Array(t);
+      typeof t == "string" ? (o = await Le(t), r = r || Ie(t)) : o = t instanceof Uint8Array ? t : new Uint8Array(t);
     } catch (h) {
       throw i === this.host.loadId() && this.host.fail(h, "fetch"), h;
     }
@@ -1986,7 +2003,7 @@ class We {
   async openBytes(t, e, s, i) {
     const { host: o } = this;
     try {
-      o.busy().relabel("open", o.t()("loaderEngine")), await _e(o.attr("wasm-url") ?? void 0), o.busy().relabel("open", o.t()("loaderOpening")), await new Promise((c) => setTimeout(c, 0));
+      o.busy().relabel("open", o.t()("loaderEngine")), await Se(o.attr("wasm-url") ?? void 0), o.busy().relabel("open", o.t()("loaderOpening")), await new Promise((c) => setTimeout(c, 0));
     } catch (c) {
       throw i === o.loadId() && o.fail(c, "engine"), c;
     }
@@ -1994,15 +2011,15 @@ class We {
     const r = o.attr("license-key");
     if (r && r !== this.licenseApplied) {
       this.licenseApplied = r;
-      const c = ke(r);
+      const c = Te(r);
       o.onLicense(c ? c.kind : null), c && o.emitError(new Error(c.message), "license", c.kind);
     }
     let h;
     try {
-      h = St(t, s);
+      h = Tt(t, s);
     } catch (c) {
-      if (c instanceof ot || c instanceof L)
-        return this.askPassword(t, e, i, c instanceof L);
+      if (c instanceof at || c instanceof I)
+        return this.askPassword(t, e, i, c instanceof I);
       throw o.fail(c, "parse"), c;
     }
     await this.installWithFallbackFonts(h, e, i);
@@ -2011,7 +2028,7 @@ class We {
     const { host: i } = this, o = i.attr("font-assets-url");
     if (o)
       try {
-        const r = await $e(t.unembeddedFontNames(), o);
+        const r = await je(t.unembeddedFontNames(), o);
         r.length && i.emitError(new Error(`Could not load fallback fonts: ${r.join(", ")}`), "fetch");
       } catch (r) {
         i.emitError(r, "fetch");
@@ -2025,7 +2042,7 @@ class We {
   askPassword(t, e, s, i) {
     const { host: o } = this;
     o.busy().end("open"), o.store.set({ loading: !1 }), o.setStage(o.hasSession() ? { kind: "none" } : { kind: "empty" }), this.dialog?.dispose();
-    const r = Ue({
+    const r = Ke({
       t: o.t(),
       host: o.root(),
       bytes: t,
@@ -2041,15 +2058,15 @@ class We {
     this.dialog?.dispose(), this.dialog = null;
   }
 }
-const Dt = {
-  annotate: () => import("./annot-BCTqPcTw.js"),
-  forms: () => import("./forms-Bx6uVuhq.js"),
-  redact: () => import("./redact-CsaK0345.js")
+const Mt = {
+  annotate: () => import("./annot-C6kCvC3E.js"),
+  forms: () => import("./forms-P9TB-CuC.js"),
+  redact: () => import("./redact-B9oJmUHN.js")
 };
-function qe(n) {
-  return n in Dt;
+function Ve(n) {
+  return n in Mt;
 }
-class je {
+class Je {
   constructor(t, e, s, i = {}) {
     a(this, "features", /* @__PURE__ */ new Map());
     a(this, "pending", /* @__PURE__ */ new Map());
@@ -2059,7 +2076,7 @@ class je {
   /** Switch to `tool` (any id); loads its module when it is a lazy tool. */
   async select(t) {
     const e = this.active;
-    if (this.active = qe(t) ? t : null, e && e !== this.active && this.features.get(e)?.setActive(!1), !this.active) return;
+    if (this.active = Ve(t) ? t : null, e && e !== this.active && this.features.get(e)?.setActive(!1), !this.active) return;
     const s = this.active, i = await this.load(s);
     !i || this.active !== s || i.setActive(!0);
   }
@@ -2073,7 +2090,7 @@ class je {
     const e = this.features.get(t);
     if (e) return Promise.resolve(e);
     let s = this.pending.get(t);
-    return s || (this.host.busy.begin(`feature-${t}`, this.loadingLabel()), s = (this.override[t] ?? Dt[t])().then((o) => {
+    return s || (this.host.busy.begin(`feature-${t}`, this.loadingLabel()), s = (this.override[t] ?? Mt[t])().then((o) => {
       const r = o.create(this.host);
       return this.features.set(t, r), this.mount(t, r.panel), r.documentChanged(), r;
     }).catch((o) => (this.host.onError(o), null)).finally(() => {
@@ -2101,7 +2118,7 @@ class je {
     this.features.clear(), this.active = null;
   }
 }
-function Xe(n) {
+function Ge(n) {
   return {
     lang: n.attr("lang") ?? "en",
     get overrides() {
@@ -2110,7 +2127,7 @@ function Xe(n) {
     root: n.root,
     viewport: n.viewport,
     session: n.session,
-    tier: () => Tt(),
+    tier: () => Ct(),
     announce: n.announce,
     changed: n.changed,
     touched: n.touched,
@@ -2126,7 +2143,7 @@ function Xe(n) {
     addStyles: n.addStyles
   };
 }
-class Ve {
+class Ze {
   constructor() {
     a(this, "matches", []);
     a(this, "index", -1);
@@ -2148,7 +2165,7 @@ class Ve {
     this.matches = [], this.index = -1, this.query = "";
   }
 }
-class Je {
+class Ye {
   constructor(t) {
     this.host = t;
   }
@@ -2184,7 +2201,7 @@ class Je {
     h && r.scrollToRect(h.pageIndex, h.bounds);
   }
 }
-function Ge(n, t, e) {
+function Qe(n, t, e) {
   const s = (i) => Array.from(i.dataTransfer?.types ?? []).includes("Files");
   n.addEventListener("dragenter", (i) => {
     s(i) && (i.preventDefault(), t.hidden = !1);
@@ -2198,7 +2215,7 @@ function Ge(n, t, e) {
     r && e(r);
   });
 }
-class Ze {
+class ts {
   constructor(t) {
     a(this, "el");
     a(this, "label", l("span", { class: "pdfe-busy-label" }));
@@ -2218,7 +2235,7 @@ class Ze {
     this.el.hidden = !0, this.label.textContent = "";
   }
 }
-class Ye {
+class es {
   constructor(t, e) {
     a(this, "el");
     a(this, "pageEl");
@@ -2229,12 +2246,12 @@ class Ye {
     a(this, "zout");
     this.t = t, this.pageEl = l("span", { class: "pdfe-pageind", attrs: { "data-testid": "page-indicator" } }), this.zout = l("button", {
       class: "pdfe-zbtn",
-      html: x("minus", 14, 2),
+      html: y("minus", 14, 2),
       attrs: { type: "button", "aria-label": t("zoomOut"), title: t("zoomOut") },
       on: { click: e.onZoomOut }
     }), this.zoomEl = l("span", { class: "pdfe-zoom", attrs: { "data-testid": "zoom-level", role: "status", "aria-label": t("zoomLevel") } }), this.zin = l("button", {
       class: "pdfe-zbtn",
-      html: x("plus", 14, 2),
+      html: y("plus", 14, 2),
       attrs: { type: "button", "aria-label": t("zoomIn"), title: t("zoomIn") },
       on: { click: e.onZoomIn }
     }), this.fitBtn = l("button", {
@@ -2258,19 +2275,19 @@ class Ye {
     );
   }
   update(t) {
-    this.pageEl.textContent = t.hasDoc ? this.t("pageOf", { n: t.currentPage + 1, total: t.pageCount }) : "", this.zoomEl.textContent = te(t.zoom), this.dirtyEl.hidden = !t.dirty, this.fitBtn.setAttribute("aria-pressed", String(t.fitWidth));
+    this.pageEl.textContent = t.hasDoc ? this.t("pageOf", { n: t.currentPage + 1, total: t.pageCount }) : "", this.zoomEl.textContent = ie(t.zoom), this.dirtyEl.hidden = !t.dirty, this.fitBtn.setAttribute("aria-pressed", String(t.fitWidth));
     for (const e of [this.zin, this.zout, this.fitBtn]) e.disabled = !t.hasDoc;
   }
 }
-const Mt = 1, Ft = 400;
-function Qe(n) {
+const Dt = 1, At = 400;
+function ss(n) {
   const t = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(n.trim());
   return t ? [parseInt(t[1], 16) / 255, parseInt(t[2], 16) / 255, parseInt(t[3], 16) / 255] : null;
 }
-function ts(n) {
+function is(n) {
   return n ? "#" + n.map((t) => Math.round(Math.min(1, Math.max(0, t)) * 255).toString(16).padStart(2, "0")).join("") : "#000000";
 }
-function At(n, t) {
+function zt(n, t) {
   switch (t.type) {
     case "bold":
       return n.textEditToggleBold(), !0;
@@ -2283,29 +2300,29 @@ function At(n, t) {
     case "font":
       return t.family ? (n.textEditSetFont(t.family), !0) : !1;
     case "size":
-      return !Number.isFinite(t.size) || t.size < Mt || t.size > Ft ? !1 : (n.textEditSetSize(t.size), !0);
+      return !Number.isFinite(t.size) || t.size < Dt || t.size > At ? !1 : (n.textEditSetSize(t.size), !0);
     case "color": {
-      const e = Qe(t.hex);
+      const e = ss(t.hex);
       return e ? (n.textEditApplyColor(...e), !0) : !1;
     }
     case "align":
       return n.textEditSetAlign(t.align), !0;
   }
 }
-rt("alignLeft", '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>');
-rt("alignCenter", '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>');
-rt("alignRight", '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>');
-const es = [
+lt("alignLeft", '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>');
+lt("alignCenter", '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>');
+lt("alignRight", '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>');
+const ns = [
   { align: "left", icon: "alignLeft", label: "alignLeft" },
   { align: "center", icon: "alignCenter", label: "alignCenter" },
   { align: "right", icon: "alignRight", label: "alignRight" }
-], bt = [
+], yt = [
   { id: "bold", glyph: "B", label: "fmtBold", key: "B" },
   { id: "italic", glyph: "I", label: "fmtItalic", key: "I" },
   { id: "underline", glyph: "U", label: "fmtUnderline", key: "U" },
   { id: "strike", glyph: "S", label: "fmtStrike", key: "" }
 ];
-class ss {
+class os {
   constructor(t, e, s) {
     a(this, "el");
     a(this, "toggles", /* @__PURE__ */ new Map());
@@ -2314,7 +2331,7 @@ class ss {
     a(this, "size");
     a(this, "color");
     a(this, "originalOpt");
-    this.onFormat = s, this.originalOpt = l("option", { text: t("fmtFontOriginal"), attrs: { value: "" } }), this.font = l(
+    this.t = t, this.onFormat = s, this.originalOpt = l("option", { text: t("fmtFontOriginal"), attrs: { value: "" } }), this.font = l(
       "select",
       {
         class: "pdfe-fmt-select",
@@ -2325,7 +2342,7 @@ class ss {
       ...e.map((r) => l("option", { text: r, attrs: { value: r } }))
     ), this.size = l("input", {
       class: "pdfe-fmt-size",
-      attrs: { type: "number", min: Mt, max: Ft, step: 0.5, "aria-label": t("fmtSize"), "data-testid": "fmt-size" },
+      attrs: { type: "number", min: Dt, max: At, step: 0.5, "aria-label": t("fmtSize"), "data-testid": "fmt-size" },
       on: {
         change: () => this.onFormat({ type: "size", size: this.size.valueAsNumber }),
         keydown: (r) => {
@@ -2338,7 +2355,7 @@ class ss {
       on: { change: () => this.onFormat({ type: "color", hex: this.color.value }) }
     });
     const i = l("div", { class: "pdfe-fmt-group", attrs: { role: "group", "aria-label": t("fmtStyle") } });
-    for (const r of bt) {
+    for (const r of yt) {
       const h = t(r.label), c = l("button", {
         class: `pdfe-fmt-btn pdfe-fmt-${r.id}`,
         text: r.glyph,
@@ -2354,10 +2371,10 @@ class ss {
       this.toggles.set(r.id, c), i.append(c);
     }
     const o = l("div", { class: "pdfe-fmt-group", attrs: { role: "group", "aria-label": t("fmtAlign") } });
-    for (const r of es) {
+    for (const r of ns) {
       const h = t(r.label), c = l("button", {
         class: "pdfe-fmt-btn",
-        html: x(r.icon, 16),
+        html: y(r.icon, 16),
         attrs: { type: "button", "aria-pressed": "false", "aria-label": h, title: h, "data-align": r.align },
         on: { click: () => this.onFormat({ type: "align", align: r.align }) }
       });
@@ -2376,18 +2393,24 @@ class ss {
     const e = this.font.value;
     this.font.replaceChildren(this.originalOpt, ...t.map((s) => l("option", { text: s, attrs: { value: s } }))), this.font.value = e;
   }
-  /** Mirror the engine's active style; `null` = no block open (controls disabled). */
-  setStyle(t) {
-    const e = this.el.querySelectorAll("button, select, input");
-    for (const s of e) s.disabled = t === null;
-    if (t) {
-      for (const s of bt) this.toggles.get(s.id)?.setAttribute("aria-pressed", String(t[s.id] === !0));
-      for (const [s, i] of this.aligns) i.setAttribute("aria-pressed", String(t.align === s));
-      this.font.value = t.font ?? "", this.font.value !== (t.font ?? "") && (this.font.value = ""), this.size.value = t.size === null ? "" : String(Math.round(t.size * 10) / 10), this.color.value = ts(t.color);
+  /**
+   * Mirror the engine's active style; `null` = no block open (controls disabled).
+   * `originalFamily` names the block's own font (`Arial`), shown as "Arial
+   * (original)" so it is not confused with the bundled `Arial` substitute the
+   * list also offers; empty keeps the generic "Original font" label.
+   */
+  setStyle(t, e = "") {
+    const s = this.el.querySelectorAll("button, select, input");
+    for (const o of s) o.disabled = t === null;
+    const i = t ? e.trim() : "";
+    if (this.originalOpt.textContent = i ? this.t("fmtFontOriginalNamed", { name: i }) : this.t("fmtFontOriginal"), !!t) {
+      for (const o of yt) this.toggles.get(o.id)?.setAttribute("aria-pressed", String(t[o.id] === !0));
+      for (const [o, r] of this.aligns) r.setAttribute("aria-pressed", String(t.align === o));
+      this.font.value = t.font ?? "", this.font.value !== (t.font ?? "") && (this.font.value = ""), this.size.value = t.size === null ? "" : String(Math.round(t.size * 10) / 10), this.color.value = is(t.color);
     }
   }
 }
-class is {
+class rs {
   constructor(t, e) {
     a(this, "el");
     /** Container for the formatting controls. */
@@ -2397,7 +2420,7 @@ class is {
     a(this, "msg");
     a(this, "doneBtn");
     a(this, "cancelBtn");
-    this.t = t, this.formatSlot = l("div", { class: "pdfe-tf-format", attrs: { "data-testid": "text-format-slot" } }), this.format = new ss(t, e.fonts ?? [], e.onFormat), this.formatSlot.append(this.format.el), this.hint = l("p", { class: "pdfe-hint", attrs: { "data-testid": "text-hint" } }), this.msg = l("p", { class: "pdfe-tf-msg", attrs: { role: "status", "aria-live": "polite", "data-testid": "text-message" } }), this.cancelBtn = l("button", {
+    this.t = t, this.formatSlot = l("div", { class: "pdfe-tf-format", attrs: { "data-testid": "text-format-slot" } }), this.format = new os(t, e.fonts ?? [], e.onFormat), this.formatSlot.append(this.format.el), this.hint = l("p", { class: "pdfe-hint", attrs: { "data-testid": "text-hint" } }), this.msg = l("p", { class: "pdfe-tf-msg", attrs: { role: "status", "aria-live": "polite", "data-testid": "text-message" } }), this.cancelBtn = l("button", {
       class: "pdfe-btn pdfe-btn-ghost",
       text: t("textCancel"),
       attrs: { type: "button", "data-action": "text-cancel", title: `${t("textCancel")} (Esc)`, disabled: !0 },
@@ -2418,11 +2441,11 @@ class is {
     ), this.el.hidden = !0, this.update(!1, null);
   }
   /** Reflect whether a block is open and any warning to show. */
-  update(t, e, s = null) {
-    this.format.setStyle(t ? s : null), this.hint.textContent = this.t(t ? "textHintEditing" : "textHintIdle"), this.msg.textContent = e ?? "", this.msg.hidden = !e, this.doneBtn.disabled = !t, this.cancelBtn.disabled = !t;
+  update(t, e, s = null, i = "") {
+    this.format.setStyle(t ? s : null, t ? i : ""), this.hint.textContent = this.t(t ? "textHintEditing" : "textHintIdle"), this.msg.textContent = e ?? "", this.msg.hidden = !e, this.doneBtn.disabled = !t, this.cancelBtn.disabled = !t;
   }
 }
-class ns {
+class as {
   constructor(t, e) {
     a(this, "el");
     a(this, "form");
@@ -2495,13 +2518,13 @@ class ns {
     this.btn.disabled = this.working || !t || !e, this.hint.hidden = this.placement === "invisible";
   }
 }
-function os(n, t) {
+function ls(n, t) {
   if (n === null) return { tone: "none", title: t("sigUnavailable"), detail: "" };
   if (n.length === 0) return { tone: "none", title: t("sigNone"), detail: "" };
   const e = n.filter((i) => !i.valid).length, s = [...new Set(n.map((i) => i.pades_level).filter(Boolean))].join(" · ");
   return e > 0 ? { tone: "bad", title: t("sigInvalid", { n: e }), detail: s } : { tone: "ok", title: t("sigValid", { n: n.length }), detail: s };
 }
-class rs {
+class hs {
   constructor(t, e = { onDone() {
   }, onCancel() {
   }, onFormat() {
@@ -2517,7 +2540,7 @@ class rs {
     /** Mount point of lazily loaded tool panels (annotations, forms, redaction). */
     a(this, "features");
     a(this, "featurePanels", /* @__PURE__ */ new Map());
-    this.t = t, this.body = l("div", { class: "pdfe-panel-body" }), this.text = new is(t, e), this.sign = new ns(t, s), this.features = l("div", { class: "pdfe-features" }), this.features.hidden = !0, this.el = l("aside", { class: "pdfe-panel", attrs: { "aria-label": t("properties") } }, this.body, this.text.el, this.sign.el, this.features), this.setInfo(null);
+    this.t = t, this.body = l("div", { class: "pdfe-panel-body" }), this.text = new rs(t, e), this.sign = new as(t, s), this.features = l("div", { class: "pdfe-features" }), this.features.hidden = !0, this.el = l("aside", { class: "pdfe-panel", attrs: { "aria-label": t("properties") } }, this.body, this.text.el, this.sign.el, this.features), this.setInfo(null);
   }
   /** Show the Document facts (`false`) or the text-tool panel (`true`). */
   showText(t) {
@@ -2547,7 +2570,7 @@ class rs {
       ])
     ), o = [l("h3", { text: e("panelDocument") }), i];
     if (t) {
-      const r = os(t.signatures, e);
+      const r = ls(t.signatures, e);
       o.push(
         l(
           "div",
@@ -2571,7 +2594,7 @@ class rs {
     this.body.replaceChildren(...o);
   }
 }
-function as(n, t, e, s) {
+function cs(n, t, e, s) {
   if (s) {
     const i = Math.min(n.anchor, t), o = Math.max(n.anchor, t);
     return { selected: new Set(Array.from({ length: o - i + 1 }, (r, h) => i + h)), anchor: n.anchor };
@@ -2582,20 +2605,20 @@ function as(n, t, e, s) {
   }
   return { selected: /* @__PURE__ */ new Set([t]), anchor: t };
 }
-function ls(n, t) {
+function ds(n, t) {
   const e = t > n ? t - 1 : t;
   return e === n ? null : e;
 }
-function hs(n, t) {
+function ps(n, t) {
   let e = 0;
   for (; e < n.length && t > n[e]; ) e++;
   return e;
 }
-function cs(n, t) {
+function us(n, t) {
   return t <= 0 ? [] : [Math.max(0, Math.min(n[0] ?? 0, t - 1))];
 }
-const ds = 132;
-class ps {
+const fs = 132;
+class gs {
   constructor(t, e) {
     a(this, "thumbs", []);
     a(this, "io", null);
@@ -2630,7 +2653,7 @@ class ps {
       return;
     }
     const s = e.ctrlKey || e.metaKey;
-    this.sel = as(this.sel, t, s, e.shiftKey), this.paintSelection(), this.cb.onSelect?.(this.selection), !s && !e.shiftKey && this.cb.onPick(t);
+    this.sel = cs(this.sel, t, s, e.shiftKey), this.paintSelection(), this.cb.onSelect?.(this.selection), !s && !e.shiftKey && this.cb.onPick(t);
   }
   onThumbKey(t, e) {
     if (!e.altKey || e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
@@ -2657,7 +2680,7 @@ class ps {
       const o = i.button.getBoundingClientRect();
       return o.top + o.height / 2;
     });
-    e.slot = hs(s, t.clientY), this.showIndicator(e.slot);
+    e.slot = ps(s, t.clientY), this.showIndicator(e.slot);
   }
   showIndicator(t) {
     this.indicator || (this.indicator = l("div", { class: "pdfe-drop", attrs: { "aria-hidden": "true", "data-testid": "drop-indicator" } }), this.list.append(this.indicator));
@@ -2668,7 +2691,7 @@ class ps {
     const e = this.drag;
     if (this.drag = null, this.indicator?.remove(), this.indicator = null, this.list.classList.remove("is-reordering"), !e || (this.thumbs[e.from]?.button.classList.remove("is-dragging"), !e.active)) return;
     this.suppressClick = !0, setTimeout(() => this.suppressClick = !1, 0);
-    const s = t ? ls(e.from, e.slot) : null;
+    const s = t ? ds(e.from, e.slot) : null;
     s !== null && this.cb.onMove?.(e.from, s);
   }
   get count() {
@@ -2725,7 +2748,7 @@ class ps {
     const e = this.thumbs[t], s = this.sizes[t], i = this.queue;
     if (!e || !s || !i || e.painted) return;
     e.painted = !0;
-    const o = this.cb.getDpr?.() ?? (window.devicePixelRatio || 1), r = ds * o / s.widthPt, h = this.gen;
+    const o = this.cb.getDpr?.() ?? (window.devicePixelRatio || 1), r = fs * o / s.widthPt, h = this.gen;
     i.enqueue(t, r, "BACKGROUND").then((c) => {
       h === this.gen && (e.canvas.width = c.width, e.canvas.height = c.height, e.canvas.getContext("2d")?.putImageData(c, 0, 0), e.button.setAttribute("data-rendered", "true"));
     }).catch(() => {
@@ -2733,7 +2756,7 @@ class ps {
     });
   }
 }
-const us = [
+const ms = [
   { id: "rotateLeft", icon: "rotateLeft", label: "ptRotateL" },
   { id: "rotateRight", icon: "rotateRight", label: "ptRotateR" },
   { id: "moveUp", icon: "arrowUp", label: "ptMoveUp" },
@@ -2741,7 +2764,7 @@ const us = [
   { id: "delete", icon: "trash", label: "ptDelete" },
   { id: "extract", icon: "extract", label: "ptExtract" }
 ];
-function zt(n, t) {
+function Lt(n, t) {
   if (!t.allowed || !t.hasDoc || t.selection.length === 0) return !1;
   const e = t.selection[0], s = t.selection[t.selection.length - 1];
   switch (n) {
@@ -2755,7 +2778,7 @@ function zt(n, t) {
       return !0;
   }
 }
-class fs {
+class bs {
   constructor(t, e) {
     a(this, "el");
     a(this, "bar");
@@ -2763,10 +2786,10 @@ class fs {
     a(this, "status");
     a(this, "buttons", /* @__PURE__ */ new Map());
     this.bar = l("div", { class: "pdfe-pagetools", attrs: { role: "toolbar", "aria-label": t("pageTools"), "data-testid": "page-tools" } });
-    for (const s of us) {
+    for (const s of ms) {
       const i = l("button", {
         class: "pdfe-iconbtn",
-        html: x(s.icon, 16),
+        html: y(s.icon, 16),
         attrs: { type: "button", "aria-label": t(s.label), title: t(s.label), "data-action": s.id, disabled: !0 },
         on: { click: () => e.onAction(s.id, i) }
       });
@@ -2777,7 +2800,7 @@ class fs {
   /** Enable/disable buttons for the current selection. */
   update(t) {
     this.bar.hidden = !t.allowed, this.upsell.hidden = t.allowed || !t.hasDoc;
-    for (const [e, s] of this.buttons) s.disabled = !zt(e, t);
+    for (const [e, s] of this.buttons) s.disabled = !Lt(e, t);
   }
   /** Announce the result of an operation (polite live region). */
   announce(t) {
@@ -2787,12 +2810,12 @@ class fs {
 function vt(n, t, e, s, i, o) {
   return l("button", {
     class: t,
-    html: x(e),
+    html: y(e),
     attrs: { type: "button", "aria-label": n(s), title: n(i), disabled: !0 },
     on: { click: o }
   });
 }
-class gs {
+class ys {
   constructor(t, e) {
     a(this, "el");
     a(this, "nav");
@@ -2809,7 +2832,7 @@ class gs {
     const s = l(
       "div",
       { class: "pdfe-brand" },
-      l("div", { class: "pdfe-logo", html: x("logo", 16, 2) }),
+      l("div", { class: "pdfe-logo", html: y("logo", 16, 2) }),
       l("div", { class: "pdfe-id" }, this.nameEl, this.statusEl)
     );
     this.nav = l("nav", { class: "pdfe-tools", attrs: { "aria-label": t("tools") } }), this.undoBtn = vt(t, "pdfe-iconbtn", "undo", "undo", "undoTitle", e.onUndo), this.redoBtn = vt(t, "pdfe-iconbtn", "redo", "redo", "redoTitle", e.onRedo), this.search = l("input", {
@@ -2825,7 +2848,7 @@ class gs {
     const i = l(
       "label",
       { class: "pdfe-search" },
-      l("span", { html: x("search", 16) }),
+      l("span", { html: y("search", 16) }),
       this.search,
       this.count
     );
@@ -2840,7 +2863,7 @@ class gs {
         attrs: { type: "button", title: t("openTitle"), "data-action": "open" },
         on: { click: e.onOpen }
       },
-      l("span", { html: x("open", 16, 2) }),
+      l("span", { html: y("open", 16, 2) }),
       t("open")
     );
     this.saveBtn = l(
@@ -2850,7 +2873,7 @@ class gs {
         attrs: { type: "button", title: t("saveTitle"), "data-action": "save", disabled: !0 },
         on: { click: e.onSave }
       },
-      l("span", { html: x("download", 16, 2) }),
+      l("span", { html: y("download", 16, 2) }),
       t("save")
     ), this.el = l(
       "div",
@@ -2867,7 +2890,7 @@ class gs {
   }
   /** Rebuild the tool buttons from the enabled tool list. */
   setTools(t, e) {
-    xt(this.nav), this.toolButtons.clear(), t.forEach((s, i) => {
+    wt(this.nav), this.toolButtons.clear(), t.forEach((s, i) => {
       s.separatorBefore && i > 0 && this.nav.append(l("span", { class: "pdfe-sep", attrs: { "aria-hidden": "true" } }));
       const o = this.t(s.label), r = l(
         "button",
@@ -2880,7 +2903,7 @@ class gs {
             title: this.t(s.title),
             "aria-pressed": String(s.id === e)
           },
-          html: x(s.icon) + (s.showLabel ? '<span class="pdfe-tool-label"></span>' : ""),
+          html: y(s.icon) + (s.showLabel ? '<span class="pdfe-tool-label"></span>' : ""),
           on: { click: () => this.cb.onTool(s.id) }
         }
       ), h = r.querySelector(".pdfe-tool-label");
@@ -2908,11 +2931,11 @@ class gs {
   }
 }
 const H = 4;
-class ms {
+class vs {
   constructor(t, e, s, i = () => window.devicePixelRatio || 1) {
     a(this, "slots", []);
     a(this, "sizes", []);
-    a(this, "_layout", dt([], 1));
+    a(this, "_layout", pt([], 1));
     a(this, "_scale", 1);
     a(this, "raf", 0);
     a(this, "gen", 0);
@@ -2947,7 +2970,7 @@ class ms {
   /** Change the scale, keeping the page at the top of the viewport anchored. */
   setScale(t) {
     if (t === this._scale) return;
-    const e = this.viewHeight(), s = pt(this._layout, this.scroller.scrollTop, e), i = this._layout.heights[s] ? (this.scroller.scrollTop - this._layout.tops[s]) / this._layout.heights[s] : 0;
+    const e = this.viewHeight(), s = ut(this._layout, this.scroller.scrollTop, e), i = this._layout.heights[s] ? (this.scroller.scrollTop - this._layout.tops[s]) / this._layout.heights[s] : 0;
     this._scale = t, this.applyLayout(), this.slots.length && (this.scroller.scrollTop = Math.max(0, this._layout.tops[s] + i * this._layout.heights[s])), this.renderHits(), this.update(), this.cb.onScale?.();
   }
   /** The element of page `index` (child overlays may be appended to it). */
@@ -2958,7 +2981,7 @@ class ms {
   scrollToPage(t) {
     if (!this.slots.length) return;
     const e = Math.max(0, Math.min(t, this.slots.length - 1));
-    this.scroller.scrollTop = se(this._layout, e), this.update();
+    this.scroller.scrollTop = oe(this._layout, e), this.update();
   }
   /** Scroll so a PDF rect on `pageIndex` sits in the upper third of the viewport. */
   scrollToRect(t, e) {
@@ -2981,7 +3004,7 @@ class ms {
   /** Recompute current page and kick off renders for the visible window. */
   update() {
     if (this.raf && (cancelAnimationFrame(this.raf), this.raf = 0), !this.slots.length) return;
-    const t = this.scroller.scrollTop, e = this.viewHeight(), [s, i] = ee(this._layout, t, e), o = pt(this._layout, t, e);
+    const t = this.scroller.scrollTop, e = this.viewHeight(), [s, i] = ne(this._layout, t, e), o = ut(this._layout, t, e);
     o !== this.lastPage && (this.lastPage = o, this.cb.onPageChange(o)), this.queue?.prune((r) => r >= s - H && r <= i + H);
     for (let r = s; r <= i; r++) this.ensure(r, "IMMEDIATE");
     for (let r = i + 1; r <= i + 2; r++) this.ensure(r, "PREFETCH");
@@ -3002,7 +3025,7 @@ class ms {
     }));
   }
   applyLayout() {
-    this._layout = dt(this.sizes, this._scale), this.slots.forEach((t, e) => {
+    this._layout = pt(this.sizes, this._scale), this.slots.forEach((t, e) => {
       t.el.style.width = `${this._layout.widths[e]}px`, t.el.style.height = `${this._layout.heights[e]}px`;
     });
   }
@@ -3048,72 +3071,80 @@ class ms {
     });
   }
 }
-function bs(n, t) {
-  const e = new gs(n, t.toolbar), s = l("div", { class: "pdfe-thumbs" }), i = new ps(s, { onPick: t.onPickPage, label: (E) => n("pageN", { n: E }), onSelect: t.pages.onSelect, onMove: t.pages.onMove }), o = new fs(n, { onAction: t.pages.onAction }), r = l(
+function xs(n, t) {
+  const e = new ys(n, t.toolbar), s = l("div", { class: "pdfe-thumbs" }), i = new gs(s, { onPick: t.onPickPage, label: (x) => n("pageN", { n: x }), onSelect: t.pages.onSelect, onMove: t.pages.onMove }), o = new bs(n, { onAction: t.pages.onAction }), r = l(
     "aside",
     { class: "pdfe-side", attrs: { "aria-label": n("pages") } },
     l("div", { class: "pdfe-side-head" }, l("h2", { class: "pdfe-side-title", text: n("pages") })),
     o.el,
     l("div", { class: "pdfe-side-scroll" }, s)
-  ), h = l("div", { class: "pdfe-pages" }), c = l("div", { class: "pdfe-scroll", attrs: { role: "region", "aria-label": n("documentLabel"), tabindex: 0 } }, h), d = new ms(c, h, { ...t.viewport, pageLabel: (E) => n("pageN", { n: E }) }), p = l("div", { class: "pdfe-stage" }), u = l("div", { class: "pdfe-mainwrap" }, c, p), f = new rs(n, t.text, t.sign), m = new Ye(n, t.footer), y = l("div", { class: "pdfe-veil", text: n("dropHere"), attrs: { "aria-hidden": "true" } });
-  y.hidden = !0;
-  const v = l("input", {
+  ), h = l("div", { class: "pdfe-pages" }), c = l("div", { class: "pdfe-scroll", attrs: { role: "region", "aria-label": n("documentLabel"), tabindex: 0 } }, h), d = new vs(c, h, { ...t.viewport, pageLabel: (x) => n("pageN", { n: x }) }), p = l("div", { class: "pdfe-stage" }), u = l("div", { class: "pdfe-mainwrap" }, c, p), g = new hs(n, t.text, t.sign), f = new es(n, t.footer), S = l("div", { class: "pdfe-veil", text: n("dropHere"), attrs: { "aria-hidden": "true" } });
+  S.hidden = !0;
+  const _ = l("input", {
     class: "pdfe-file",
     attrs: { type: "file", accept: "application/pdf,.pdf", "aria-label": n("openTitle"), tabindex: -1, "data-testid": "file-input" },
     on: {
       change: () => {
-        const E = v.files?.[0];
-        v.value = "", E && t.onFile(E);
+        const x = _.files?.[0];
+        _.value = "", x && t.onFile(x);
       }
     }
-  }), w = l("div", { class: "pdfe-license-notice", attrs: { role: "alert", "data-testid": "license-error" } });
-  w.hidden = !0;
-  const T = new Ze(n), R = l(
+  }), T = l("div", { class: "pdfe-license-notice", attrs: { role: "alert", "data-testid": "license-error" } });
+  T.hidden = !0;
+  const v = new ts(n), k = l(
     "div",
     { class: "pdfe-root", attrs: { "data-pdfe": "dropzone", "data-testid": "dropzone" } },
     e.el,
-    w,
-    l("div", { class: "pdfe-body" }, r, u, f.el),
-    m.el,
-    y,
-    v,
-    T.el
+    T,
+    l("div", { class: "pdfe-body" }, r, u, g.el),
+    f.el,
+    S,
+    _,
+    v.el
   );
-  return Ge(R, y, t.onFile), { root: R, toolbar: e, thumbs: i, pageTools: o, viewport: d, panel: f, footer: m, stageEl: p, veil: y, fileInput: v, scroller: c, licenseNotice: w, busy: T };
+  return Qe(k, S, t.onFile), { root: k, toolbar: e, thumbs: i, pageTools: o, viewport: d, panel: g, footer: f, stageEl: p, veil: S, fileInput: _, scroller: c, licenseNotice: T, busy: v };
 }
-const vs = 0.85, at = 0.3;
-function D(n, t = n.width) {
-  return [n.x, n.y - at * n.fontSize, n.x + t, n.y + vs * n.fontSize];
+const ws = 0.85, _s = 0.3;
+function V(n) {
+  return n.fontSizePage ?? n.fontSize;
 }
-function M(n, t, e, s, i, o = 2) {
+function J(n) {
+  const t = V(n);
+  return { ascent: ws * t, descent: _s * t };
+}
+function M(n, t = n.width, e) {
+  const s = e ?? J(n);
+  return [n.x, n.y - s.descent, n.x + t, n.y + s.ascent];
+}
+function D(n, t, e, s, i, o = 2) {
   const [r, h] = j(t, e, s, i);
   let c = null;
   for (const d of n) {
-    const [p, u, f, m] = D(d);
-    r >= p - o && r <= f + o && h >= u - o && h <= m + o && (!c || Math.abs(h - d.y) < Math.abs(h - c.y)) && (c = d);
+    const [p, u, g, f] = M(d);
+    r >= p - o && r <= g + o && h >= u - o && h <= f + o && (!c || Math.abs(h - d.y) < Math.abs(h - c.y)) && (c = d);
   }
   return c;
 }
 function K(n, t, e, s, i) {
   return j(t, e, s, i)[0] - n.x;
 }
-function P(n, t, e, s = 0) {
+function F(n, t, e, s = 0) {
   const i = X(n, t, e);
   return { left: i.left - s, top: i.top - s, width: i.width + 2 * s, height: i.height + 2 * s };
 }
-function ys(n, t = 1.5) {
+function ks(n, t = 1.5) {
   const e = Math.max(n.width, t), s = Math.max(n.height, t);
   return { left: n.left - (e - n.width) / 2, top: n.top - (s - n.height) / 2, width: e, height: s };
 }
-function xs(n, t, e, s) {
-  const i = Math.max(0.15 * n.fontSize, 1), o = n.x - i, r = n.y - at * n.fontSize + t / s, [h, c] = F(e, o, r), [d, p] = F(e, o + 1, r), [u, f] = F(e, o, r - 1);
-  return [d - h, p - c, u - h, f - c, h * s, c * s];
+function Es(n, t, e, s, i = J(n).descent) {
+  const o = Math.max(0.15 * V(n), 1), r = n.x - o, h = n.y - i + t / s, [c, d] = A(e, r, h), [p, u] = A(e, r + 1, h), [g, f] = A(e, r, h - 1);
+  return [p - c, u - d, g - c, f - d, c * s, d * s];
 }
-function ws(n, t, e, s) {
-  const i = Math.max(0.15 * n.fontSize, 1), o = n.y - at * n.fontSize;
-  return [n.x - i, o, n.x - i + t / s, o + e / s];
+function Ss(n, t, e, s, i = J(n).descent) {
+  const o = Math.max(0.15 * V(n), 1), r = n.y - i;
+  return [n.x - o, r, n.x - o + t / s, r + e / s];
 }
-function _s(n) {
+function Ts(n) {
   if (n.ctrlKey || n.metaKey)
     switch (n.key.toLowerCase()) {
       case "a":
@@ -3156,7 +3187,7 @@ function _s(n) {
       return null;
   }
 }
-function ks(n, t) {
+function Cs(n, t) {
   switch (t.type) {
     case "insert":
       return n.textEditInsert(t.text), "text";
@@ -3175,12 +3206,12 @@ function ks(n, t) {
     case "selectAll":
       return n.textEditSelectAll(), "caret";
     case "format":
-      return At(n, t.cmd) ? "text" : "none";
+      return zt(n, t.cmd) ? "text" : "none";
     default:
       return "none";
   }
 }
-class Es {
+class Ps {
   constructor(t, e) {
     a(this, "el");
     a(this, "composing", !1);
@@ -3207,7 +3238,7 @@ class Es {
   }
   onKeyDown(t) {
     if (this.composing || t.isComposing || t.keyCode === 229) return;
-    const e = _s(t);
+    const e = Ts(t);
     e && (t.preventDefault(), t.stopPropagation(), this.cb.onAction(e));
   }
   onInput(t) {
@@ -3219,10 +3250,10 @@ class Es {
     this.composing = !1, this.el.value = "", this.cb.onCompose(""), t.data && this.cb.onInsert(t.data);
   }
 }
-function _(n, t) {
+function w(n, t) {
   n.hidden = t === null, t && (n.style.cssText = `left:${t.left}px;top:${t.top}px;width:${t.width}px;height:${t.height}px`);
 }
-class Ss {
+class Fs {
   constructor(t) {
     a(this, "el");
     a(this, "hover", l("div", { class: "pdfe-tl-hover", attrs: { "aria-hidden": "true" } }));
@@ -3231,18 +3262,18 @@ class Ss {
     a(this, "sel", l("div", { class: "pdfe-tl-sel", attrs: { "aria-hidden": "true" } }));
     a(this, "caret", l("div", { class: "pdfe-tl-caret", attrs: { "aria-hidden": "true" } }));
     a(this, "anchor", l("div", { class: "pdfe-tl-anchor" }));
-    this.pageEl = t, this.el = l("div", { class: "pdfe-tl" }, this.hover, this.canvas, this.sel, this.box, this.caret, this.anchor), this.clearEdit(), _(this.hover, null), t.append(this.el);
+    this.pageEl = t, this.el = l("div", { class: "pdfe-tl" }, this.hover, this.canvas, this.sel, this.box, this.caret, this.anchor), this.clearEdit(), w(this.hover, null), t.append(this.el);
   }
   /** Element the hidden textarea is placed in (follows the caret). */
   get inputHost() {
     return this.anchor;
   }
   setHover(t) {
-    _(this.hover, t);
+    w(this.hover, t);
   }
   /** Remove the edit chrome (box, selection, caret) but keep the painted canvas (ghost until repaint). */
   hideChrome() {
-    _(this.box, null), _(this.sel, null), _(this.caret, null);
+    w(this.box, null), w(this.sel, null), w(this.caret, null);
   }
   /** Remove everything shown for an edit, including the preview canvas. */
   clearEdit() {
@@ -3253,29 +3284,29 @@ class Ss {
   }
   /** Paint the cover + tile and position selection, caret and outline. */
   paint(t) {
-    const { dims: e, scale: s, dpr: i, block: o } = t, r = s * i, h = e.widthPt * s, c = e.heightPt * s, d = Math.max(1, Math.round(h * i)), p = Math.max(1, Math.round(c * i));
-    (this.canvas.width !== d || this.canvas.height !== p) && (this.canvas.width = d, this.canvas.height = p);
-    const u = this.canvas.getContext("2d");
-    if (u) {
-      u.setTransform(1, 0, 0, 1, 0, 0), u.clearRect(0, 0, d, p);
-      const v = P(D(o, Math.max(o.width, t.width)), e, s, 3);
-      if (u.fillStyle = "#ffffff", u.fillRect(v.left * i, v.top * i, v.width * i, v.height * i), t.tile && t.tileW > 0) {
-        const w = P(ws(o, t.tileW, t.tileH, r), e, s);
-        u.fillStyle = "#ffffff", u.fillRect(w.left * i, w.top * i, w.width * i, w.height * i);
-        const [T, R, E, It, Rt, Bt] = xs(o, t.tileH, e, r);
-        u.setTransform(T, R, E, It, Rt, Bt), u.drawImage(t.tile, 0, 0), u.setTransform(1, 0, 0, 1, 0, 0);
+    const { dims: e, scale: s, dpr: i, block: o } = t, r = s * i, h = V(o), c = t.ascent > 0 && t.descent > 0 ? { ascent: t.ascent, descent: t.descent } : J(o), d = e.widthPt * s, p = e.heightPt * s, u = Math.max(1, Math.round(d * i)), g = Math.max(1, Math.round(p * i));
+    (this.canvas.width !== u || this.canvas.height !== g) && (this.canvas.width = u, this.canvas.height = g);
+    const f = this.canvas.getContext("2d");
+    if (f) {
+      f.setTransform(1, 0, 0, 1, 0, 0), f.clearRect(0, 0, u, g);
+      const v = F(M(o, Math.max(o.width, t.width), c), e, s, 3);
+      if (f.fillStyle = "#ffffff", f.fillRect(v.left * i, v.top * i, v.width * i, v.height * i), t.tile && t.tileW > 0) {
+        const k = F(Ss(o, t.tileW, t.tileH, r, c.descent), e, s);
+        f.fillStyle = "#ffffff", f.fillRect(k.left * i, k.top * i, k.width * i, k.height * i);
+        const [x, Rt, Bt, Nt, Ut, Ot] = Es(o, t.tileH, e, r, c.descent);
+        f.setTransform(x, Rt, Bt, Nt, Ut, Ot), f.drawImage(t.tile, 0, 0), f.setTransform(1, 0, 0, 1, 0, 0);
       }
     }
-    const f = Math.max(t.width, 0);
-    if (_(this.box, P(D(o, Math.max(o.width, f)), e, s, 3)), t.selStartX !== null && t.selEndX !== null && t.selStartX !== t.selEndX) {
-      const [v, w] = t.selStartX < t.selEndX ? [t.selStartX, t.selEndX] : [t.selEndX, t.selStartX], T = D({ ...o, x: o.x + v }, w - v);
-      _(this.sel, P(T, e, s));
-    } else _(this.sel, null);
-    const m = D({ ...o, x: o.x + t.caretX }, 0), y = ys(P([m[0], m[1] + 0.05 * o.fontSize, m[2], m[3] - 0.1 * o.fontSize], e, s));
-    _(this.caret, y), _(this.anchor, { left: y.left, top: y.top, width: 1, height: y.height }), this.anchor.hidden = !1;
+    const S = Math.max(t.width, 0);
+    if (w(this.box, F(M(o, Math.max(o.width, S), c), e, s, 3)), t.selStartX !== null && t.selEndX !== null && t.selStartX !== t.selEndX) {
+      const [v, k] = t.selStartX < t.selEndX ? [t.selStartX, t.selEndX] : [t.selEndX, t.selStartX], x = M({ ...o, x: o.x + v }, k - v, c);
+      w(this.sel, F(x, e, s));
+    } else w(this.sel, null);
+    const _ = M({ ...o, x: o.x + t.caretX }, 0, c), T = ks(F([_[0], _[1] + 0.05 * h, _[2], _[3] - 0.1 * h], e, s));
+    w(this.caret, T), w(this.anchor, { left: T.left, top: T.top, width: 1, height: T.height }), this.anchor.hidden = !1;
   }
 }
-class Ts {
+class Ms {
   constructor(t) {
     a(this, "on", !1);
     a(this, "entered", -1);
@@ -3296,10 +3327,10 @@ class Ts {
       try {
         const s = this.host.dims(e.page);
         if (!s) return;
-        const i = this.host.viewport.scale, o = M(this.blocksOf(e.page), s, e.x, e.y, i);
+        const i = this.host.viewport.scale, o = D(this.blocksOf(e.page), s, e.x, e.y, i);
         e.page !== this.hoverPage && this.clearHover(), this.hoverPage = e.page;
         const r = !!o && this.edit?.page === e.page && this.edit.block.id === o.id;
-        this.layer(e.page)?.setHover(o && !r ? P(D(o), s, i, 2) : null), e.el.style.cursor = o ? "text" : "";
+        this.layer(e.page)?.setHover(o && !r ? F(M(o), s, i, 2) : null), e.el.style.cursor = o ? "text" : "";
       } catch (s) {
         this.host.onError(s);
       }
@@ -3316,12 +3347,12 @@ class Ts {
             return;
           }
           const r = this.edit;
-          if (r && r.page === e.page && M([r.block], i, e.x, e.y, o, 4)) {
+          if (r && r.page === e.page && D([r.block], i, e.x, e.y, o, 4)) {
             this.api()?.textEditClick(K(r.block, i, e.x, e.y, o), t.shiftKey), this.refresh("caret"), this.drag = { page: e.page }, window.addEventListener("mousemove", this.onDrag), window.addEventListener("mouseup", this.onUp);
             return;
           }
           if (r && !this.commit()) return;
-          const h = M(this.blocksOf(e.page), i, e.x, e.y, o);
+          const h = D(this.blocksOf(e.page), i, e.x, e.y, o);
           h && (this.open(e.page, h), this.edit ? (this.api()?.textEditClick(K(h, i, e.x, e.y, o), !1), this.refresh("caret"), t.preventDefault()) : this.gating && t.preventDefault());
         } catch (i) {
           this.host.onError(i);
@@ -3345,10 +3376,10 @@ class Ts {
         try {
           let o = this.edit;
           if (!o || o.page !== e.page) {
-            const r = M(this.blocksOf(e.page), s, e.x, e.y, this.host.viewport.scale);
+            const r = D(this.blocksOf(e.page), s, e.x, e.y, this.host.viewport.scale);
             r && this.open(e.page, r), o = this.edit;
           }
-          if (!o || !M([o.block], s, e.x, e.y, this.host.viewport.scale, 4)) return;
+          if (!o || !D([o.block], s, e.x, e.y, this.host.viewport.scale, 4)) return;
           i.textEditSelectWord(K(o.block, s, e.x, e.y, this.host.viewport.scale)), this.refresh("caret");
         } catch (o) {
           this.host.onError(o);
@@ -3377,7 +3408,7 @@ class Ts {
   /** Forget everything without touching the engine (document closed/replaced). */
   reset() {
     for (const t of this.layers.values()) t.destroy();
-    this.layers.clear(), this.ghosts.clear(), this.edit = null, this.composeLen = 0, this.entered = -1, this.blocks.clear(), this.hoverPage = -1, this.drag = null, this.gating = !1, this.message = null, this.host.onStatus({ editing: !1, message: null, style: null });
+    this.layers.clear(), this.ghosts.clear(), this.edit = null, this.composeLen = 0, this.entered = -1, this.blocks.clear(), this.hoverPage = -1, this.drag = null, this.gating = !1, this.message = null, this.host.onStatus({ editing: !1, message: null, style: null, fontName: "" });
   }
   /** Apply the Done button / click-outside: commit, or cancel when nothing changed. */
   done() {
@@ -3408,7 +3439,7 @@ class Ts {
     if (!e) {
       const s = this.host.viewport.pageEl(t);
       if (!s) return null;
-      e = new Ss(s), this.layers.set(t, e);
+      e = new Fs(s), this.layers.set(t, e);
     }
     return e;
   }
@@ -3430,14 +3461,19 @@ class Ts {
   /** Push editing state, warning and active style to the panel. */
   publish() {
     const t = this.edit;
-    this.host.onStatus({ editing: t !== null, message: this.message, style: t ? t.state.style : null });
+    this.host.onStatus({
+      editing: t !== null,
+      message: this.message,
+      style: t ? t.state.style : null,
+      fontName: t ? t.block.displayFont : ""
+    });
   }
   /** Apply a formatting command to the open block's selection (or typing style) and repaint. */
   format(t) {
     const e = this.api(), s = this.edit;
     if (!(!e || !s))
       try {
-        if (!At(e, t)) return;
+        if (!zt(e, t)) return;
         s.formatTick++, this.refresh("text"), s.input.focus();
       } catch (i) {
         this.host.onError(i);
@@ -3462,7 +3498,7 @@ class Ts {
     this.entered = t, this.blocks.set(t, o);
     const r = o.find((c) => c.id === e.id) ?? o.find((c) => c.text === e.text && c.x === e.x && c.y === e.y);
     if (!r || !s.textEditOpen(r.id)) return;
-    const h = new Es(this.host.t("textEditorLabel"), {
+    const h = new Ps(this.host.t("textEditorLabel"), {
       onAction: (c) => this.onAction(c),
       onInsert: (c) => this.onAction({ type: "insert", text: c }),
       onCompose: (c) => this.compose(c)
@@ -3478,7 +3514,7 @@ class Ts {
         if (t.type === "undo" || t.type === "redo") return this.host.onHistory(t.type);
         if (t.type === "format") return this.format(t.cmd);
         if (t.type === "copy" || t.type === "cut") return this.clipboard(t.type === "cut");
-        this.refresh(ks(e, t));
+        this.refresh(Cs(e, t));
       } catch (i) {
         this.host.onError(i);
       }
@@ -3531,6 +3567,8 @@ class Ts {
       width: d.width,
       selStartX: d.selStartX,
       selEndX: d.selEndX,
+      ascent: d.ascent,
+      descent: d.descent,
       tile: e.tile,
       tileW: e.tile?.width ?? 0,
       tileH: e.tile?.height ?? 0
@@ -3562,7 +3600,7 @@ class Ts {
     s && (t ? s.hideChrome() : s.clearEdit()), this.status(null);
   }
 }
-const A = [
+const z = [
   { id: "select", group: "view", icon: "select", label: "toolSelect", title: "toolSelectTitle", shortcut: "v" },
   { id: "text", group: "text", icon: "text", label: "toolText", title: "toolTextTitle", showLabel: !0 },
   { id: "annotate", group: "annotate", icon: "annotate", label: "toolAnnotate", title: "toolAnnotateTitle", showLabel: !0, shortcut: "a" },
@@ -3570,12 +3608,12 @@ const A = [
   { id: "redact", group: "redact", icon: "redact", label: "toolRedact", title: "toolRedactTitle" },
   { id: "sign", group: "sign", icon: "sign", label: "toolSign", title: "toolSignTitle", showLabel: !0 }
 ];
-function Hs(n) {
-  const t = A.findIndex((e) => e.id === n.id);
-  t >= 0 ? A[t] = n : A.push(n);
+function qs(n) {
+  const t = z.findIndex((e) => e.id === n.id);
+  t >= 0 ? z[t] = n : z.push(n);
 }
-function Ks() {
-  return A;
+function js() {
+  return z;
 }
 function $(n) {
   return !n || !n.trim() ? null : new Set(
@@ -3583,16 +3621,16 @@ function $(n) {
   );
 }
 function W(n) {
-  return A.filter((t) => n === null || n.has(t.group) || n.has(t.id));
+  return z.filter((t) => n === null || n.has(t.group) || n.has(t.id));
 }
 const q = ["IMMEDIATE", "PREFETCH", "BACKGROUND"];
-class Cs extends Error {
+class Ds extends Error {
   constructor() {
     super("stale render"), this.name = "StaleRenderError";
   }
 }
-const Ps = () => new Promise((n) => setTimeout(n, 0));
-class Ds {
+const As = () => new Promise((n) => setTimeout(n, 0));
+class zs {
   constructor(t, e = {}) {
     a(this, "cache", /* @__PURE__ */ new Map());
     a(this, "cacheBytes", 0);
@@ -3648,7 +3686,7 @@ class Ds {
   }
   failJob(t) {
     this.jobs.delete(t.key);
-    for (const e of t.waiters) e.reject(new Cs());
+    for (const e of t.waiters) e.reject(new Ds());
   }
   insert(t, e) {
     const s = e.width * e.height * 4;
@@ -3668,7 +3706,7 @@ class Ds {
       this.draining = !0;
       try {
         for (; ; ) {
-          await Ps();
+          await As();
           const t = this.next();
           if (!t) break;
           if (t.running = !0, t.epoch !== this.epoch) {
@@ -3694,9 +3732,9 @@ class Ds {
     }
   }
 }
-const Ms = 150;
-class Fs {
-  constructor(t, e = Ms) {
+const Ls = 150;
+class Is {
+  constructor(t, e = Ls) {
     a(this, "ops", []);
     a(this, "timer", null);
     a(this, "visible", !1);
@@ -3735,13 +3773,13 @@ class Fs {
     this.visible = !0, this.view.show(t.label, t.onCancel ? () => void this.cancel() : void 0);
   }
 }
-async function As(n) {
+async function Rs(n) {
   const t = globalThis.crypto?.subtle;
   if (!t) throw new Error("crypto.subtle is unavailable (secure context required)");
   const e = await t.digest("SHA-256", n);
   return [...new Uint8Array(e)].map((s) => s.toString(16).padStart(2, "0")).join("");
 }
-class zs {
+class Bs {
   constructor(t, e, s, i) {
     a(this, "state", "idle");
     a(this, "pending", null);
@@ -3758,7 +3796,7 @@ class zs {
   async ask(t) {
     const e = this.fileName() || void 0;
     try {
-      this.hash ?? (this.hash = await As(this.bytes));
+      this.hash ?? (this.hash = await Rs(this.bytes));
       const s = await t({ docHash: this.hash, fileName: e }) === !0;
       return this.state = s ? "allowed" : "blocked", s || this.onBlocked({ reason: "denied", docHash: this.hash, fileName: e }), s;
     } catch (s) {
@@ -3766,7 +3804,7 @@ class zs {
     }
   }
 }
-function Ls(n) {
+function Ns(n) {
   return new Promise((t) => {
     const e = `pdfe-cf-${Math.random().toString(36).slice(2, 8)}`, s = l("button", { class: "pdfe-btn pdfe-btn-ghost", text: n.cancelLabel, attrs: { type: "button", "data-action": "confirm-cancel" } }), i = l("button", { class: "pdfe-btn pdfe-btn-primary", text: n.confirmLabel, attrs: { type: "button", "data-action": "confirm-ok" } }), o = (c) => {
       h.remove(), n.returnFocus?.focus(), t(c);
@@ -3791,7 +3829,7 @@ function Ls(n) {
     n.host.append(h), s.focus();
   });
 }
-class Is {
+class Us {
   constructor(t) {
     this.host = t;
   }
@@ -3800,14 +3838,14 @@ class Is {
     const s = this.host, i = s.session(), o = s.selection();
     if (!i || !s.allowed()) return;
     const r = { allowed: !0, hasDoc: !0, pageCount: i.pageCount, selection: o };
-    if (zt(t, r))
+    if (Lt(t, r))
       try {
         if (t === "rotateLeft" || t === "rotateRight")
           this.apply(() => i.rotatePages(o, t === "rotateLeft" ? -90 : 90), o, o[0], s.t("ptRotated", { n: o.length }));
         else if (t === "moveUp" || t === "moveDown")
           this.move(o[0], o[0] + (t === "moveUp" ? -1 : 1));
         else if (t === "delete") {
-          if (!await Ls({
+          if (!await Ns({
             title: s.t("delTitle", { n: o.length }),
             message: s.t("delBody"),
             confirmLabel: s.t("delConfirm"),
@@ -3815,7 +3853,7 @@ class Is {
             host: s.root,
             returnFocus: e
           })) return;
-          const c = cs(o, i.pageCount - o.length);
+          const c = us(o, i.pageCount - o.length);
           this.apply(() => i.deletePages(o), c, c[0] ?? 0, s.t("ptDeleted", { n: o.length }));
         } else
           await this.extract(i, o);
@@ -3849,7 +3887,7 @@ class Is {
     }
   }
 }
-class Rs {
+class Os {
   constructor(t) {
     this.host = t;
   }
@@ -3866,9 +3904,9 @@ class Rs {
     t.setBusy(!0), t.setMessage("", ""), e.begin("sign", i("loaderSigning"));
     try {
       this.host.flushText();
-      const p = await st(r), u = await st(h);
-      await new Promise((m) => setTimeout(m, 0));
-      const f = Me(o.committedBytes(), {
+      const p = await nt(r), u = await nt(h);
+      await new Promise((f) => setTimeout(f, 0));
+      const g = ze(o.committedBytes(), {
         key: p,
         cert: u,
         reason: t.reason.value.trim(),
@@ -3876,7 +3914,7 @@ class Rs {
         rect: d || !c ? null : c.rect,
         pageIndex: d || !c ? 0 : c.page
       });
-      t.clearSecrets(), s.clear(), await this.host.replaceDocument(f), t.setMessage(i("signDone"), "ok"), this.host.announce(i("signDone"));
+      t.clearSecrets(), s.clear(), await this.host.replaceDocument(g), t.setMessage(i("signDone"), "ok"), this.host.announce(i("signDone"));
     } catch (p) {
       const u = i("signFailed", { msg: p instanceof Error ? p.message : String(p) });
       t.setMessage(u, "bad"), this.host.announce(u), this.host.onError(p);
@@ -3885,8 +3923,8 @@ class Rs {
     }
   }
 }
-const yt = 12;
-class Bs {
+const xt = 12;
+class Hs {
   constructor(t, e, s) {
     a(this, "active", !1);
     a(this, "rect", null);
@@ -3912,7 +3950,7 @@ class Bs {
       const [s, i] = this.local(t, e.el);
       this.cancelDrag();
       const o = this.surface.dims(e.page);
-      if (!o || Math.abs(s - e.x0) < yt || Math.abs(i - e.y0) < yt) return this.paint();
+      if (!o || Math.abs(s - e.x0) < xt || Math.abs(i - e.y0) < xt) return this.paint();
       const r = this.surface.scale, [h, c] = j(o, e.x0, e.y0, r), [d, p] = j(o, s, i, r);
       this.rect = { page: e.page, rect: [Math.min(h, d), Math.min(c, p), Math.max(h, d), Math.max(c, p)] }, this.paint(), this.onRect(this.rect);
     });
@@ -3949,13 +3987,13 @@ class Bs {
     this.cancelDrag(), this.surface.scroller.removeEventListener("pointerdown", this.down);
   }
 }
-class Lt extends oe {
+class It extends le {
   constructor() {
     super(...arguments);
     a(this, "built", !1);
     a(this, "queue", null);
-    a(this, "search", new Ve());
-    a(this, "searchFlow", new Je({
+    a(this, "search", new Ze());
+    a(this, "searchFlow", new Ye({
       session: () => this.session,
       search: this.search,
       viewport: () => this.viewport,
@@ -3970,7 +4008,7 @@ class Lt extends oe {
     a(this, "unsub", null);
     a(this, "ro", null);
     a(this, "features");
-    a(this, "keys", new ae(this, {
+    a(this, "keys", new ce(this, {
       hasDoc: () => !!this.session,
       tools: () => W($(this.getAttribute("tools"))),
       setTool: (e) => this.setTool(e),
@@ -3979,7 +4017,7 @@ class Lt extends oe {
       undo: () => this.undo(),
       redo: () => this.redo()
     }));
-    a(this, "opener", new We({
+    a(this, "opener", new Xe({
       t: () => this.t,
       attr: (e) => this.getAttribute(e),
       busy: () => this.busy,
@@ -4091,9 +4129,9 @@ class Lt extends oe {
   buildUI() {
     this.unsub?.(), this.viewport?.destroy(), this.ro?.disconnect();
     const e = this.shadowRoot;
-    this.t = _t(this.getAttribute("lang") ?? "en", this.overrides);
+    this.t = kt(this.getAttribute("lang") ?? "en", this.overrides);
     const s = (o) => void this.loadFile(o).catch(() => {
-    }), i = bs(this.t, {
+    }), i = xs(this.t, {
       toolbar: {
         onTool: (o) => this.setTool(o),
         onUndo: () => this.undo(),
@@ -4123,19 +4161,19 @@ class Lt extends oe {
       onFile: s,
       onPickPage: (o) => this.viewport.scrollToPage(o)
     });
-    ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport, pageTools: this.pageTools } = i), { panel: this.panel, footer: this.footer, stageEl: this.stageEl, fileInput: this.fileInput } = i, this.toolbar.setTools(W($(this.getAttribute("tools"))), this.store.state.tool), this.text = new Ts({
+    ({ root: this.root, toolbar: this.toolbar, thumbs: this.thumbs, viewport: this.viewport, pageTools: this.pageTools } = i), { panel: this.panel, footer: this.footer, stageEl: this.stageEl, fileInput: this.fileInput } = i, this.toolbar.setTools(W($(this.getAttribute("tools"))), this.store.state.tool), this.text = new Ms({
       viewport: this.viewport,
       t: this.t,
       api: () => this.session?.editor ?? null,
       dims: (o) => this.session?.sizes[o],
       canEdit: () => this.gate?.check() ?? !0,
       onCommitted: (o) => this.afterTextCommit(o),
-      onStatus: (o) => this.panel.text.update(o.editing, o.message, o.style),
+      onStatus: (o) => this.panel.text.update(o.editing, o.message, o.style, o.fontName),
       onHistory: (o) => this.step(o),
       onError: (o) => this.emitError(o, "render")
     }), this.root.addEventListener("keydown", this.keys.onKey), this.root.addEventListener("pointerdown", this.keys.markActive), this.root.addEventListener("focusin", this.keys.markActive);
     for (const o of [...e.childNodes]) o.nodeName !== "STYLE" && e.removeChild(o);
-    e.append(this.root), this.licenseNotice = i.licenseNotice, this.announcer = l("div", { class: "pdfe-sr", attrs: { role: "status", "aria-live": "polite", "data-testid": "announcer" } }), this.root.append(this.announcer), this.busy = new Fs(i.busy), this.renderLicenseNotice(), this.pages = new Is({
+    e.append(this.root), this.licenseNotice = i.licenseNotice, this.announcer = l("div", { class: "pdfe-sr", attrs: { role: "status", "aria-live": "polite", "data-testid": "announcer" } }), this.root.append(this.announcer), this.busy = new Is(i.busy), this.renderLicenseNotice(), this.pages = new Us({
       t: this.t,
       root: this.root,
       tools: this.pageTools,
@@ -4145,16 +4183,16 @@ class Lt extends oe {
       allowed: () => this.pagesAllowed,
       flushText: () => this.text.flush(),
       rebuilt: (o, r) => this.rebuildPages(o, r, !0),
-      download: (o, r) => mt(o, r, this.shadowRoot),
+      download: (o, r) => bt(o, r, this.shadowRoot),
       fileName: () => this.store.state.fileName,
       onError: (o) => this.emitError(o, "pages")
-    }), this.draw = new Bs(
+    }), this.draw = new Hs(
       { scroller: i.scroller, get scale() {
         return i.viewport.scale;
       }, pageEl: (o) => i.viewport.pageEl(o), dims: (o) => this.session?.sizes[o] },
       (o) => this.panel.sign.setRect(o ? { page: o.page + 1, w: Math.abs(o.rect[2] - o.rect[0]), h: Math.abs(o.rect[3] - o.rect[1]) } : null),
       (o) => this.t("signRectLabel", { n: o })
-    ), this.signer = new Rs({
+    ), this.signer = new Os({
       t: this.t,
       panel: this.panel.sign,
       draw: this.draw,
@@ -4164,7 +4202,7 @@ class Lt extends oe {
       replaceDocument: (o) => this.replaceWithSigned(o),
       announce: (o) => this.announce(o),
       onError: (o) => this.emitError(o, "sign")
-    }), this.features?.dispose(), this.features = new je(
+    }), this.features?.dispose(), this.features = new Je(
       this.featureHost(),
       (o, r) => {
         this.panel.mountFeature(o, r), this.store.state.tool === o && this.panel.showMode(o);
@@ -4203,14 +4241,14 @@ class Lt extends oe {
     this.built && this.buildUI();
   }
   setStage(e) {
-    this.stage = e, Ne(this.stageEl, this.t, e, () => this.fileInput.click());
+    this.stage = e, He(this.stageEl, this.t, e, () => this.fileInput.click());
   }
   // ── Loading ─────────────────────────────────────────────────────────────
   async loadFile(e) {
-    return this.load(await st(e), void 0, e.name);
+    return this.load(await nt(e), void 0, e.name);
   }
   install(e, s) {
-    this.text.reset(), this.queue?.clear(), this.session?.free(), this.session = e, this.gate = new zs(e.bytes, () => this.store.state.fileName, () => this.beforeEdit, (i) => this.emitBlocked(i)), this.search.clear(), this.store.set({
+    this.text.reset(), this.queue?.clear(), this.session?.free(), this.session = e, this.gate = new Bs(e.bytes, () => this.store.state.fileName, () => this.beforeEdit, (i) => this.emitBlocked(i)), this.search.clear(), this.store.set({
       hasDoc: !0,
       loading: !1,
       fileName: s || "document.pdf",
@@ -4225,11 +4263,11 @@ class Lt extends oe {
     }), this.syncUndo(), this.attachSession(e, !0), this.dispatchEvent(new CustomEvent("ready", { detail: { pageCount: e.pageCount }, bubbles: !0, composed: !0 }));
   }
   attachSession(e, s) {
-    (s || !this.queue) && (this.getAttribute("render-worker") !== "off" && e.enableWorker(), this.queue = new Ds((o, r) => {
+    (s || !this.queue) && (this.getAttribute("render-worker") !== "off" && e.enableWorker(), this.queue = new zs((o, r) => {
       const h = e.renderAsync(o, r);
       return this.root.dataset.renderWorker = e.workerActive ? "on" : "off", h;
-    })), this.setStage({ kind: "none" }), s && this.zoom.applyInitial(!1), this.viewport.setDocument(e.sizes, this.queue, this.store.state.zoom), this.thumbs.setDocument(e.sizes, this.queue), this.thumbs.setActive(this.store.state.currentPage), this.panel.text.format.setFonts(Pe()), this.panel.setInfo(e.info());
-    const i = Tt();
+    })), this.setStage({ kind: "none" }), s && this.zoom.applyInitial(!1), this.viewport.setDocument(e.sizes, this.queue, this.store.state.zoom), this.thumbs.setDocument(e.sizes, this.queue), this.thumbs.setActive(this.store.state.currentPage), this.panel.text.format.setFonts(De()), this.panel.setInfo(e.info());
+    const i = Ct();
     this.pagesAllowed = i !== "Free", this.pagesTouched = !1, this.draw.clear(), this.panel.sign.setAvailability(i !== "Enterprise" ? "upsell" : e.verifySignatures() === null ? "unsupported" : "ok"), this.refreshPageTools(), s && this.store.state.fitWidth && this.zoom.refit(), this.syncAll(), this.features.documentChanged();
   }
   refreshPageTools() {
@@ -4259,7 +4297,7 @@ class Lt extends oe {
   }
   // ── Tool modules ────────────────────────────────────────────────────────
   featureHost() {
-    return Xe({
+    return Ge({
       attr: (e) => this.getAttribute(e),
       overrides: () => this.overrides,
       root: this.root,
@@ -4288,7 +4326,7 @@ class Lt extends oe {
     if (this.session)
       try {
         const e = await this.save(), s = this.store.state.fileName || "document.pdf";
-        mt(e, /\.pdf$/i.test(s) ? s : `${s}.pdf`, this.shadowRoot);
+        bt(e, /\.pdf$/i.test(s) ? s : `${s}.pdf`, this.shadowRoot);
       } catch {
       }
   }
@@ -4299,22 +4337,22 @@ class Lt extends oe {
     i && this.pagesTouched ? (this.rebuildPages(this.thumbs.selection, this.store.state.currentPage, !1), this.store.set({ dirty: !0 })) : i && (s.refresh(), this.queue?.clear(), this.viewport.invalidate(), this.searchFlow.reset(), this.store.set({ dirty: !0 })), i && this.features.historyChanged(), this.syncUndo();
   }
 }
-a(Lt, "observedAttributes", ["src", "tools", "lang", "theme", "zoom", "license-key", "wasm-url"]);
-function Ns(n = "pdf-editor") {
-  typeof customElements < "u" && !customElements.get(n) && customElements.define(n, Lt);
+a(It, "observedAttributes", ["src", "tools", "lang", "theme", "zoom", "license-key", "wasm-url"]);
+function Ks(n = "pdf-editor") {
+  typeof customElements < "u" && !customElements.get(n) && customElements.define(n, It);
 }
-Ns();
+Ks();
 export {
-  S as P,
-  Os as S,
-  Lt as a,
-  _t as b,
+  C as P,
+  Ws as S,
+  It as a,
+  kt as b,
   j as c,
-  Ns as d,
-  Hs as e,
-  Ks as f,
+  Ks as d,
+  qs as e,
+  js as f,
   l as h,
   X as p,
-  rt as r,
-  F as u
+  lt as r,
+  A as u
 };
