@@ -173,6 +173,27 @@ describe('<pdf-editor> text tool', () => {
       expect(opts).toEqual(['', 'Helvetica', 'Times-Roman', 'Courier']);
     });
 
+    it('names the block’s own font in the picker as “<family> (original)”, reset on close', async () => {
+      const el = await openBlock();
+      const font = q<HTMLSelectElement>(el, '[data-testid="fmt-font"]');
+      expect(font.options[0]?.textContent).toBe('Arial (original)');
+      expect(font.value).toBe('');
+      q<HTMLButtonElement>(el, '[data-action="text-cancel"]').click();
+      expect(font.options[0]?.textContent).toBe('Original font');
+    });
+
+    it('keeps the generic “Original font” label when the block font has no name', async () => {
+      const block = sdk.state.blocks[0]!;
+      const saved = block.displayFont;
+      block.displayFont = '';
+      try {
+        const el = await openBlock();
+        expect(q<HTMLSelectElement>(el, '[data-testid="fmt-font"]').options[0]?.textContent).toBe('Original font');
+      } finally {
+        block.displayFont = saved;
+      }
+    });
+
     it('B / I / U / S buttons call the engine and mirror the style as aria-pressed', async () => {
       const el = await openBlock();
       const bold = q<HTMLButtonElement>(el, '[data-fmt="bold"]');

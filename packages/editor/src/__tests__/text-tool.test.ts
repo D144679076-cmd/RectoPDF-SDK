@@ -175,7 +175,7 @@ describe('TextTool', () => {
     expect(s.log).toEqual(['commit(7)', 'exit']);
     expect(s.host.onCommitted).toHaveBeenCalledWith(0);
     expect(s.tool.editing).toBe(false);
-    expect(s.statuses.at(-1)).toEqual({ editing: false, message: null, style: null });
+    expect(s.statuses.at(-1)).toEqual({ editing: false, message: null, style: null, fontName: '' });
     expect(s.scroller.querySelector('textarea')).toBeNull();
   });
 

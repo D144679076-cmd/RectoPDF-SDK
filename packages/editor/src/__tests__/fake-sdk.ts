@@ -17,7 +17,7 @@ export const sdk = (() => {
     undoStack: 0,
     redoStack: 0,
     editors: [] as unknown[],
-    blocks: [{ id: 1, text: 'Hello', x: 10, y: 700, width: 50, fontSize: 12, fontName: 'F', fontKey: 'F1', frameIds: [0] }],
+    blocks: [{ id: 1, text: 'Hello', x: 10, y: 700, width: 50, fontSize: 12, fontName: 'F', displayFont: 'Arial', fontKey: 'F1', frameIds: [0] }],
     editText: '',
     textCalls: [] as string[],
     searchError: null as string | null,

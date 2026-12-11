@@ -38,7 +38,14 @@ export interface TextSpanData {
   width: number
   height: number
   font_size: number
+  /** Page resource key (e.g. `F1`). */
   font_name: string
+  /** Page resource key (same as `font_name`, explicit). */
+  font_key?: string
+  /** Raw `/BaseFont` PostScript name (e.g. `ArialMT`). */
+  base_font?: string
+  /** Human-facing family name (e.g. `Arial`). */
+  display_font?: string
 }
 
 export interface EditFrameData {
@@ -84,6 +91,8 @@ export interface EditBlockData {
   width: number
   font_size: number
   font_name: string
+  /** Human-facing family name (e.g. `Arial`); falls back to `font_name`. */
+  display_font?: string
   font_key: string
   /** True for Type0/CID fonts: the pixel-exact WASM preview can't re-encode them
    *  yet, so the host previews typed text via Canvas2D (decoded Unicode). */

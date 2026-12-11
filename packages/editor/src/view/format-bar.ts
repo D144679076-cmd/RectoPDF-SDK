@@ -36,7 +36,11 @@ export class FormatBar {
   private color: HTMLInputElement;
   private originalOpt: HTMLOptionElement;
 
-  constructor(t: Translate, fonts: readonly string[], private readonly onFormat: (cmd: FormatCmd) => void) {
+  constructor(
+    private readonly t: Translate,
+    fonts: readonly string[],
+    private readonly onFormat: (cmd: FormatCmd) => void,
+  ) {
     this.originalOpt = h('option', { text: t('fmtFontOriginal'), attrs: { value: '' } });
     this.font = h(
       'select',
@@ -115,10 +119,17 @@ export class FormatBar {
     this.font.value = keep;
   }
 
-  /** Mirror the engine's active style; `null` = no block open (controls disabled). */
-  setStyle(style: EditStyle | null): void {
+  /**
+   * Mirror the engine's active style; `null` = no block open (controls disabled).
+   * `originalFamily` names the block's own font (`Arial`), shown as "Arial
+   * (original)" so it is not confused with the bundled `Arial` substitute the
+   * list also offers; empty keeps the generic "Original font" label.
+   */
+  setStyle(style: EditStyle | null, originalFamily = ''): void {
     const all = this.el.querySelectorAll<HTMLElement>('button, select, input');
     for (const c of all) (c as HTMLButtonElement).disabled = style === null;
+    const family = style ? originalFamily.trim() : '';
+    this.originalOpt.textContent = family ? this.t('fmtFontOriginalNamed', { name: family }) : this.t('fmtFontOriginal');
     if (!style) return;
     for (const d of TOGGLES) this.toggles.get(d.id)?.setAttribute('aria-pressed', String(style[d.id] === true));
     for (const [a, btn] of this.aligns) btn.setAttribute('aria-pressed', String(style.align === a));

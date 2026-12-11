@@ -252,7 +252,7 @@ export class PdfEditorElement extends EditorBase {
       dims: (p) => this.session?.sizes[p],
       canEdit: () => this.gate?.check() ?? true,
       onCommitted: (p) => this.afterTextCommit(p),
-      onStatus: (st) => this.panel.text.update(st.editing, st.message, st.style),
+      onStatus: (st) => this.panel.text.update(st.editing, st.message, st.style, st.fontName),
       onHistory: (k) => this.step(k),
       onError: (e) => this.emitError(e, 'render'),
     });

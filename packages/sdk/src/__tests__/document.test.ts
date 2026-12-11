@@ -76,6 +76,19 @@ describe('PdfDocument', () => {
     expect(Array.isArray(doc.extractTextSpans(0))).toBe(true);
   });
 
+  it('extractTextSpans maps spans to camelCase with key, raw and display font names', () => {
+    // Unit_1.pdf (Word export) names every font `CIDFont+Fn`; the real family
+    // comes from the embedded font program.
+    using doc = PdfDocument.open(fixture('Unit_1.pdf'));
+    const span = doc.extractTextSpans(0).find((s) => s.fontKey === 'F1');
+    expect(span).toBeDefined();
+    expect(span!.fontSize).toBeGreaterThan(0);
+    expect(span!.baseFont).toBe('CIDFont+F1');
+    expect(span!.displayFont).toBe('Calibri');
+    expect(span!.fontName).toBe('Calibri');
+    expect(span).not.toHaveProperty('font_size');
+  });
+
   it('pageCount matches on multipage.pdf', () => {
     using doc = PdfDocument.open(fixture('multipage.pdf'));
     expect(doc.pageCount()).toBeGreaterThan(1);

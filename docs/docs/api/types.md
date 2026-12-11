@@ -25,7 +25,7 @@ console.log(meta, note, hit, sign);
 | `OutlineItem` | `title`, `destPage` (0-based), `open`, `children: OutlineItem[]` |
 | `PageSize` | `widthPt`, `heightPt` |
 | `PageGeometry` | `box: [x1, y1, x2, y2]`, `rotate: 0 \| 90 \| 180 \| 270` |
-| `TextSpan` | `text`, `x`, `y`, `width`, `height`, `fontSize`, `fontName` |
+| `TextSpan` | `text`, `x`, `y`, `width`, `height`, `fontSize`, `fontName` (the family name, e.g. `Arial`; same as `displayFont`), `fontKey` (page resource key, e.g. `F1`), `baseFont` (raw `/BaseFont`, e.g. `ABCDEF+ArialMT`), `displayFont` |
 | `Annotation` | `subtype`, `rect: [x1, y1, x2, y2]`, `color?: [r, g, b]`, `quadPoints?: number[]`, `contents?` |
 | `SearchMatch` | `pageIndex`, `text`, `bounds: [x1, y1, x2, y2]` |
 | `FormField` | `id`, `name`, `fullName`, `fieldType`, `value`, `checked`, `readonly`, `required`, `rect`, `options: string[]` |
@@ -43,7 +43,7 @@ console.log(meta, note, hit, sign);
 
 | Type | Fields |
 |---|---|
-| `EditBlock` | `id`, `text`, `x`, `y`, `width`, `fontSize`, `fontSizePage?`, `fontName`, `fontKey`, `frameIds` |
+| `EditBlock` | `id`, `text`, `x`, `y`, `width`, `fontSize`, `fontSizePage?`, `fontName` (raw `/BaseFont`), `displayFont` (family name, e.g. `Arial`; empty for an unnamed Type3 font), `fontKey`, `frameIds` |
 | `EditState` | `blockId`, `blockFontName`, `text`, `caret`, `caretX`, `selStart`, `selEnd`, `selStartX`, `selEndX` (selection fields may be `null`), `x`, `y`, `fontSize`, `width`, `style` |
 | `TextEditCommitResult` | `committed: boolean`, `missing: string` |
 | `TextBoxOptions` | `fontName?`, `fontSize?`, `color?: [r, g, b]` (0 to 255), `align?: 0 \| 1 \| 2` |

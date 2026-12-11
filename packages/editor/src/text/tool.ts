@@ -37,6 +37,8 @@ export interface TextStatus {
   message: string | null;
   /** Active formatting of the open block (drives the format controls), `null` when idle. */
   style: EditStyle | null;
+  /** Human-facing name of the open block's original font (e.g. `Arial`); `''` when idle or unnamed. */
+  fontName: string;
 }
 
 interface ActiveEdit {
@@ -119,7 +121,7 @@ export class TextTool {
     this.drag = null;
     this.gating = false;
     this.message = null;
-    this.host.onStatus({ editing: false, message: null, style: null });
+    this.host.onStatus({ editing: false, message: null, style: null, fontName: '' });
   }
 
   /** Apply the Done button / click-outside: commit, or cancel when nothing changed. */
@@ -305,7 +307,12 @@ export class TextTool {
   /** Push editing state, warning and active style to the panel. */
   private publish(): void {
     const cur = this.edit;
-    this.host.onStatus({ editing: cur !== null, message: this.message, style: cur ? cur.state.style : null });
+    this.host.onStatus({
+      editing: cur !== null,
+      message: this.message,
+      style: cur ? cur.state.style : null,
+      fontName: cur ? cur.block.displayFont : '',
+    });
   }
 
   /** Apply a formatting command to the open block's selection (or typing style) and repaint. */

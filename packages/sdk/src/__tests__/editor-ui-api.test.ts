@@ -35,6 +35,16 @@ describe('PdfEditor annotation and form wrappers', () => {
     expect((a[5] as Float64Array).length).toBe(0);
   });
 
+  it('textEditEnter exposes the display font, falling back to the raw name', () => {
+    const raw = [
+      { id: 0, text: 'a', x: 1, y: 2, width: 3, font_size: 12, font_name: 'ABCDEF+ArialMT', display_font: 'Arial', font_key: 'F1', frame_ids: [0] },
+      { id: 1, text: 'b', x: 1, y: 2, width: 3, font_size: 12, font_name: 'Helvetica', font_key: 'F2', frame_ids: [1] },
+    ];
+    const [a, b] = fake({ text_edit_enter: () => JSON.stringify(raw) }).textEditEnter(0);
+    expect([a!.fontName, a!.displayFont, a!.fontKey]).toEqual(['ABCDEF+ArialMT', 'Arial', 'F1']);
+    expect(b!.displayFont).toBe('Helvetica');
+  });
+
   it('listFormFields maps snake_case to camelCase', () => {
     const raw = [{ id: 5, name: 'a', full_name: 'g.a', field_type: 'Text', value: 'v', checked: false, readonly: false, required: true, multiline: false, max_len: 4, page: 1, rect: [1, 2, 3, 4], options: [], kids: [] }];
     const [f] = fake({ form_list: () => JSON.stringify(raw) }).listFormFields();

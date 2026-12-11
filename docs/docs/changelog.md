@@ -2,6 +2,21 @@
 
 Package names in this log use the final Recto names (`@rectopdf/*`, crate `rectopdf`). Earlier entries were written under the product's former working names and have been updated to the final names.
 
+## Unreleased
+
+### Fixed
+
+- `PdfDocument.extractTextSpans()` returned the engine's raw field names (`font_size`, `font_name`), so `fontSize` and `fontName` were `undefined`. Spans now have the documented camelCase fields.
+
+### Added
+
+- Readable font names. `TextSpan` gains `fontKey` (the page resource key, e.g. `F1`), `baseFont` (the raw `/BaseFont`, e.g. `ABCDEF+ArialMT`) and `displayFont` (the family, e.g. `Arial`); `fontName` is the family. `EditBlock` gains `displayFont`. The family is read from the font embedded in the PDF first (TrueType/OpenType `name` table, CFF, Type 1 `/FontName`), then from `/FontDescriptor /FontFamily`, then from common PostScript names (`ArialMT` → `Arial`, `TimesNewRomanPSMT` → `Times New Roman`). Word exports whose fonts are all called `CIDFont+F1`, `CIDFont+F2`, … now show `Calibri`, `Arial` and so on.
+- `<pdf-editor>`: the font picker names the open block's own font, e.g. "Arial (original)", instead of "Original font".
+
+### Changed
+
+- `EditState.blockFontName` (from `textEditState()`) is now the family name (`Arial`) instead of the `/BaseFont` without its subset tag (`ArialMT`).
+
 ## [0.2.0] — 2026-11-28
 
 First release of the npm packages (`@rectopdf/sdk`, `@rectopdf/viewer`, `@rectopdf/ui-core`, `@rectopdf/editor`, `@rectopdf/react`, `@rectopdf/vue`) and of the `rectopdf` crate 0.3.0. The editor ships text editing with a format panel and undo/redo, page tools, Sign, Annotate, Forms and Redact; see the [`<pdf-editor>` guide](./guide/pdf-editor) for the current limitations. It also contains the 2026-11-24 publish-readiness entries below, which were never published on their own.

@@ -21,7 +21,14 @@ export interface TextSpan {
   width: number;
   height: number;
   fontSize: number;
+  /** Human-facing family name (`Arial`), falling back to the resource key. */
   fontName: string;
+  /** Page resource key the span was drawn with (e.g. `F1`). */
+  fontKey: string;
+  /** Raw `/BaseFont` PostScript name (e.g. `ABCDEF+ArialMT`). */
+  baseFont: string;
+  /** Display family (`ArialMT` → `Arial`). */
+  displayFont: string;
 }
 
 export interface Annotation {
@@ -136,6 +143,8 @@ export interface EditBlock {
   /** Font size in page space (Tf × vertical scale of Tm·CTM); use for on-page heights. */
   fontSizePage?: number;
   fontName: string;
+  /** Human-facing family name (`Arial`), for the format picker. */
+  displayFont: string;
   fontKey: string;
   frameIds: number[];
 }

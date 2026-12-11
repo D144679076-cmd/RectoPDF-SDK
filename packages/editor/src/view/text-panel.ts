@@ -59,8 +59,8 @@ export class TextPanel {
   }
 
   /** Reflect whether a block is open and any warning to show. */
-  update(editing: boolean, message: string | null, style: EditStyle | null = null): void {
-    this.format.setStyle(editing ? style : null);
+  update(editing: boolean, message: string | null, style: EditStyle | null = null, fontName = ''): void {
+    this.format.setStyle(editing ? style : null, editing ? fontName : '');
     this.hint.textContent = this.t(editing ? 'textHintEditing' : 'textHintIdle');
     this.msg.textContent = message ?? '';
     this.msg.hidden = !message;

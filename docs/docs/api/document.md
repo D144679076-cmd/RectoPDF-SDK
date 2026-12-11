@@ -42,7 +42,7 @@ Page indices are 0-based. An out-of-range index throws an error from the engine.
 | Method | Returns |
 |---|---|
 | `extractText(pageIndex)` | Plain text of one page. |
-| `extractTextSpans(pageIndex)` | `TextSpan[]`: each run with `text`, `x`, `y`, `width`, `height`, `fontSize`, `fontName`, in user space (origin bottom-left). |
+| `extractTextSpans(pageIndex)` | `TextSpan[]`: each run with `text`, `x`, `y`, `width`, `height`, `fontSize`, `fontName`, `fontKey`, `baseFont`, `displayFont`, in user space (origin bottom-left). `fontName` is the family name a person would recognise (`Arial`, `Times New Roman`), read from the embedded font when the file has one. |
 | `search(query, caseSensitive = false)` | `SearchMatch[]` across all pages: `{ pageIndex, text, bounds }`. Throws `PdfSearchError` if the search fails. An empty query returns no matches. |
 | `resolveFontName(pageIndex, resourceKey)` | The real font name for a font resource key such as `"F1"`. |
 

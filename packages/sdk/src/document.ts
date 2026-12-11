@@ -62,7 +62,24 @@ export class PdfDocument {
 
   /** Detailed text spans with position data for one page. Coordinates are PDF user-space (origin bottom-left). */
   extractTextSpans(pageIndex: number): TextSpan[] {
-    return JSON.parse(this._wasm.extract_text_spans(pageIndex)) as TextSpan[];
+    type RawSpan = {
+      text: string; x: number; y: number; width: number; height: number;
+      font_size: number; font_name?: string; font_key?: string;
+      base_font?: string; display_font?: string;
+    };
+    const raw = JSON.parse(this._wasm.extract_text_spans(pageIndex)) as RawSpan[];
+    return raw.map((s) => {
+      const key = s.font_key ?? s.font_name ?? '';
+      const display = s.display_font || s.font_name || key;
+      return {
+        text: s.text, x: s.x, y: s.y, width: s.width, height: s.height,
+        fontSize: s.font_size,
+        fontName: display,
+        fontKey: key,
+        baseFont: s.base_font ?? s.font_name ?? key,
+        displayFont: display,
+      };
+    });
   }
 
   /** Document-level metadata (title, author, etc.). */
