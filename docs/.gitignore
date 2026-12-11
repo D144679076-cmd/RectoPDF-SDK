@@ -4,3 +4,6 @@ node_modules
 .docs-check
 test-results
 playwright-report
+# local-only: editor build for testing on the dev server, and its log
+public/editor-dev/
+.vitepress/serve.log
