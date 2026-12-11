@@ -182,3 +182,16 @@ Phase 2 (maintainer, in order):
 | OC-4 | Not implemented: OCMD `/VE` visibility expressions, `/AS` auto-state and `/Usage` (View/Print/Export) evaluation, non-default `/Configs`. Only the default config `/D` is evaluated. | Open (low) |
 | OC-5 | Engine page render draws no annotations, so annotation `/OC` is not applied by the engine; hosts drawing annotations must call `annotation_visible`. | Documented |
 | OC-6 | CI uses Ubuntu apt `mupdf-tools`, which may be older than the local 1.27 and shift anti-aliasing slightly; thresholds (mean 16) have headroom, but verify on first CI run. | Watch |
+
+## Text edit: Word-style mixed-font and justified lines (2026-12-11)
+
+Report: `pdf-editor-rust-core/.doc/text-edit-word-mixed-font-2026-12-11.md`.
+
+| # | Item | Status |
+|---|---|---|
+| WM-1 | Word Vietnamese lines (simple TrueType + Type0 runs of one face) opened as one-run edit boxes. Fixed: grouping by visual face, re-keying typed text, zero `/Widths` codes are not typeable. Tests: `tests/word_mixed_font.rs`, `tests/word_mixed_font_unembedded.rs`, editor e2e "Word-style Vietnamese lines". | **Resolved** |
+| WM-2 | Justified lines split where Word tightens spaces with `TJ` numbers (57.pdf: only "đến Đại học Bách khoa" was outlined). Fixed: frame width includes `TJ` numbers (`EditableFrame::tj_kern`). Tests: `tests/justified_line_kerning.rs`. | **Resolved** |
+| WM-3 | Page render of 57.pdf (non-embedded Times New Roman, Type0 `/W`): the narrow space before a run that starts with an absolute `Tm` looks closed ("giới thiệuđến"), while MuPDF shows about 3.3 pt (glyph `u` ends at 407.36, `đ` starts at 410.71). Found by the agent while checking WM-2; cause not yet located (renderer glyph advance vs `/W`?). Needs a regression test before the fix (R23). | Open |
+| WM-4 | Appending at the end of a block followed on the same baseline by a separate whitespace run (57.pdf trailing regular space) overlaps that run; the editor's search then sees a double space. | Open (low) |
+| WM-5 | `Tc`/`Tw`/`Tz` are not part of frame widths; a producer that justifies with `Tw` can still split a line. | Open (low) |
+| WM-6 | GitHub CI does not run `--features wasm-core` tests (the `edit::*` text-edit tests); `scripts/full-gate.sh` now does. | Open: add a CI step |

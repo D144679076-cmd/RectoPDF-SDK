@@ -188,6 +188,150 @@ test.describe('text editing: basic flow', () => {
     await page.mouse.move(box.x + 300, box.y + 300);
     await expect(page.locator('.pdfe-tl-hover:not([hidden])')).toHaveCount(0);
   });
+
+  test('a line split across same-face font resources edits as one block', async ({ page }) => {
+    // split-font.pdf draws one Helvetica line as /F1 + /F2 runs in separate BT
+    // blocks (Word does this with simple/CID resources). Both runs must share one
+    // edit box, and a full-line edit must keep each run in its own font.
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(localFixture('split-font.pdf'));
+    await ed.expectOpen(1);
+    await ed.useTextTool();
+
+    await ed.find('cac');
+    const hit = (await page.locator('.pdfe-hit.is-current').boundingBox())!;
+    await ed.search.fill('');
+    await expect(page.locator('.pdfe-hit')).toHaveCount(0);
+    const pageBox = (await ed.pages.first().boundingBox())!;
+
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    const hover = page.locator('.pdfe-tl-hover:not([hidden])');
+    await expect(hover).toHaveCount(1);
+    const hoverBox = (await hover.boundingBox())!;
+    expect(hoverBox.width).toBeGreaterThan(pageBox.width * 0.65);
+    expect(hoverBox.x).toBeLessThan(hit.x);
+
+    await page.mouse.dblclick(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    await expect(ed.textInput).toBeFocused();
+    await ed.selectAllText();
+    await page.keyboard.type('Tron ca dong');
+    await ed.doneButton.click();
+    await expect(ed.doneButton).toBeDisabled();
+
+    await saveAndReopen(page, ed, 1);
+    await ed.find('Tron ca dong');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Nguyen');
+    await expect(ed.searchCount).toHaveText('No results');
+  });
+});
+
+/**
+ * word-mixed-font.pdf mirrors how Word 2019 writes Vietnamese: every line alternates
+ * a WinAnsi TrueType font (ASCII runs) and a Type0/Identity-H font (letters with
+ * diacritics) of the same embedded face, each run in its own BT/ET with an absolute
+ * Tm. A user's letter opened a box around "n sinh - " instead of the whole line.
+ */
+test.describe('text editing: Word-style Vietnamese lines (TrueType + Type0 runs)', () => {
+  const LINE = 'Hội đồng tuyển sinh - Trường Đại học Mẫu';
+
+  async function openWordFixture(page: Page): Promise<EditorPage> {
+    const ed = new EditorPage(page);
+    await ed.goto();
+    await ed.openFile(viFixture('word-mixed-font.pdf'));
+    await ed.expectOpen(1);
+    await ed.useTextTool();
+    return ed;
+  }
+
+  /** Bounding box of the current search hit for `query`, then clear the search. */
+  async function hitBox(page: Page, ed: EditorPage, query: string) {
+    await ed.find(query);
+    const hit = page.locator('.pdfe-hit.is-current');
+    await expect(hit).toBeVisible();
+    const box = (await hit.boundingBox())!;
+    await ed.search.fill('');
+    await expect(page.locator('.pdfe-hit')).toHaveCount(0);
+    return box;
+  }
+
+  /** Hover the middle of `box` and return the hover outline's bounding box. */
+  async function hoverOutline(page: Page, box: { x: number; y: number; width: number; height: number }) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const hover = page.locator('.pdfe-tl-hover:not([hidden])');
+    await expect(hover).toHaveCount(1);
+    return (await hover.boundingBox())!;
+  }
+
+  test('hovering a word mid-line outlines the whole bold line, not one font run', async ({ page }) => {
+    const ed = await openWordFixture(page);
+    const kinh = await hitBox(page, ed, 'Kính gửi');
+    const hoi = await hitBox(page, ed, 'Hội đồng');
+    const mau = await hitBox(page, ed, 'Mẫu');
+    const sinh = await hitBox(page, ed, 'sinh');
+
+    const outline = await hoverOutline(page, sinh);
+    expect(outline.x).toBeLessThanOrEqual(hoi.x + 2);
+    expect(outline.x + outline.width).toBeGreaterThanOrEqual(mau.x + mau.width - 2);
+    // The regular "Kính gửi:" label is a different face: it stays outside.
+    expect(outline.x).toBeGreaterThan(kinh.x + kinh.width - 2);
+  });
+
+  test('two columns on one baseline stay two boxes', async ({ page }) => {
+    const ed = await openWordFixture(page);
+    const right = await hitBox(page, ed, 'được');
+    const left = await hitBox(page, ed, 'giới thiệu');
+    const outline = await hoverOutline(page, left);
+    expect(outline.x + outline.width).toBeLessThan(right.x - 20);
+  });
+
+  test('typing letters the line never used, Done, save, reopen: found, and drawn with real widths', async ({ page }) => {
+    // Word writes 0 in /Widths for every code the page doesn't use, so "K", "h", "V"
+    // can't go into the line's own simple font: they must not collapse on top of each other.
+    const ed = await openWordFixture(page);
+    const mauBefore = await hitBox(page, ed, 'Mẫu');
+    await ed.dblclickHit('sinh');
+    await expect(ed.textInput).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' – Khoa Vật lý');
+    await expect(ed.textMessage).toBeHidden();
+    await ed.doneButton.click();
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.textMessage).toBeHidden();
+
+    await saveAndReopen(page, ed, 1);
+    await ed.find(`${LINE} – Khoa Vật lý`);
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Kính gửi');
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    // " – Khoa Vật lý" is about 6 em wide at 14 pt; collapsed glyphs would add ~nothing.
+    const ly = await hitBox(page, ed, 'lý');
+    expect(ly.x - (mauBefore.x + mauBefore.width)).toBeGreaterThan(mauBefore.height * 3);
+  });
+
+  test('retyping the whole line with diacritics commits and stays one box after reopen', async ({ page }) => {
+    const ed = await openWordFixture(page);
+    await ed.dblclickHit('tuyển');
+    await ed.selectAllText();
+    const retyped = 'Đại học Mẫu - Hội đồng tuyển sinh';
+    await page.keyboard.type(retyped);
+    await ed.doneButton.click();
+    await expect(ed.doneButton).toBeDisabled();
+    await expect(ed.textMessage).toBeHidden();
+
+    await saveAndReopen(page, ed, 1);
+    await ed.find(retyped);
+    await expect(ed.searchCount).toHaveText('1 / 1');
+    await ed.find('Trường');
+    await expect(ed.searchCount).toHaveText('No results');
+
+    await ed.useTextTool();
+    const dai = await hitBox(page, ed, 'Đại học');
+    const sinh = await hitBox(page, ed, 'sinh');
+    const outline = await hoverOutline(page, dai);
+    expect(outline.x + outline.width).toBeGreaterThanOrEqual(sinh.x + sinh.width - 2);
+  });
 });
 
 test.describe('text editing: rotated pages and Vietnamese fixtures', () => {

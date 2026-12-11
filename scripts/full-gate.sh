@@ -45,6 +45,8 @@ done
 for a in "" "--features $F" "--features $F,js-actions"; do
   cargo test -q $a >"$L/test.log" 2>&1; echo "test[$a] exit=$? $(sum "$L/test.log")"
 done
+# WasmEditor text-edit tests (open → edit → commit → save) only build with wasm-core.
+cargo test -q --features wasm-core,render >"$L/test-wasm-core.log" 2>&1; echo "test[wasm-core,render] exit=$? $(sum "$L/test-wasm-core.log")"
 cargo test -q --features "$F" --test snapshot snapshots_match_mupdf_reference -- --nocapture >"$L/snapshot.log" 2>&1
 echo "snapshot exit=$? $(grep -h SNAPSHOT-SUMMARY "$L/snapshot.log" || echo 'SNAPSHOT-SUMMARY missing')"
 cargo build -q --target wasm32-unknown-unknown >"$L/wasm32.log" 2>&1; echo "wasm32=$?"
