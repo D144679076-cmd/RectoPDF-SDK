@@ -165,7 +165,7 @@ Ghi chú thiết kế:
   - **Lưu ý trung thực:** 50 file/ngày theo từng trình duyệt gần như không ép ai trả tiền (đội 100 người, mỗi người dưới 50 file/ngày thì không bao giờ chạm trần). Động lực trả tiền thực sự là điều khoản doanh thu 100.000 đô, dựa vào sự tự giác (như Cockroach Labs/Syncfusion). Giới hạn 50 file chỉ có tác dụng nhắc nhở.
   - **Đã chốt:** đếm số tài liệu được sửa/lưu mỗi ngày, xem và tìm kiếm không giới hạn, phạm vi **mỗi domain**.
   - **Còn mở: "mỗi domain" hiểu thế nào.**
-    - **A' (mặc định tạm dùng):** bộ đếm ở trình duyệt, tách theo origin (domain). Mỗi người xem một bộ đếm riêng, chạy offline, không gọi về máy chủ. Một site có nhiều người dùng thì tổng số file thực tế vượt xa 50.
+    - **A' (ĐÃ CHỌN 2026-12-12):** bộ đếm ở trình duyệt, tách theo origin (domain). Mỗi người xem một bộ đếm riêng, chạy offline, không gọi về máy chủ. Một site có nhiều người dùng thì tổng số file thực tế vượt xa 50.
     - **B':** bộ đếm chung ở server theo domain, đúng nghĩa "50 file/domain/ngày". Cần mọi site chưa có khoá gọi về server khoá, chỉ gửi domain và số đếm (không gửi nội dung hay mã băm file). Nên **fail-open** (server lỗi thì vẫn cho sửa, tránh làm hỏng app của khách), phải ghi rõ trên site và sửa câu "không gọi về máy chủ". Cần endpoint `POST /v1/usage` và D1 hoặc Durable Object (KV không đếm chính xác được). Mở rộng vai trò server vượt mức "chỉ quản lý khoá".
 - **Giấy phép:** ngưỡng 100.000 đô **không khớp** mẫu PolyForm Small Business (1 triệu đô, tính theo đô 2019, kèm giới hạn dưới 100 người). Cần văn bản tuỳ chỉnh, luật sư xem. Nên định nghĩa rõ: doanh thu của công ty người dùng và các công ty liên quan, năm tài chính trước, và áp dụng cho công ty của developer chứ không cho khách hàng cuối.
 - **Dữ liệu server khoá (D1):** `customers`, `subscriptions` (plan, status, provider_ref, period_end), `seats` (subscription, device_hash, first_seen, last_seen), `servers` (subscription, instance_id), `domains`, `tokens` (chỉ lưu băm, cờ revoked), `audit`. Chỉ lưu email, tên tổ chức, domain.
@@ -223,7 +223,7 @@ Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi qu
 | 2 | Ngưỡng doanh thu | **Đã chốt:** 100.000 đô/năm. Mở: có thêm giới hạn nhân sự không (đề xuất không) |
 | 3 | 150 đô theo năm hay tháng | **Đã chốt:** năm |
 | 4 | Giới hạn các gói | **Đã chốt:** Dev và Community 2 seat, 3 domain, 3 server; Enterprise không giới hạn |
-| 5 | Bản không khoá | **Đã chốt:** 50 tài liệu sửa/lưu mỗi ngày mỗi domain, xem/tìm không giới hạn, không watermark. **Mở:** bộ đếm ở trình duyệt theo origin (A') hay chung ở server (B') |
+| 5 | Bản không khoá | **Đã chốt:** 50 tài liệu sửa/lưu mỗi ngày mỗi domain, xem/tìm không giới hạn, không watermark. **Đã chốt A':** bộ đếm ở trình duyệt theo origin (domain) |
 | 6 | Nhà thu tiền đầu tiên | Mở, quyết ở giai đoạn 3 (thử đăng ký Polar và Dodo) |
 | 7 | Gói Dev có thêm lựa chọn trả theo năm không | Mở (đề xuất có, để giảm tỷ lệ phí) |
 | 8 | Pháp nhân/đối tượng nộp thuế để nhận tiền | Mở, hỏi kế toán trước giai đoạn 3 |
