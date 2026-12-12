@@ -76,6 +76,7 @@ Test hiện có không bắt được các lỗi trên:
 | T2 | R-2 | Done: submodule `79995b6` (refactor tách module: `6b1a34c`) |
 | T3 | R-3 | Chưa làm |
 | T4 | R-4 | Chưa làm |
+| T4b | R-5 | Chưa làm |
 | T5 | Tổng kết | Chưa làm |
 
 ### Mức test bắt buộc cho mọi task (maintainer yêu cầu 2026-12-12)
@@ -181,11 +182,33 @@ khi sửa (chạy lại bản cũ với `--no-fail-fast`). Mỗi task T2–T4 ph
   - Annotation ngoài vùng che được giữ.
 
 **Phát hiện khi làm T1, chuyển sang T4:**
-- `/Thumb` (ảnh thu nhỏ của trang) và `/PieceInfo` của trang bị che vẫn được giữ,
-  nên chữ bị che vẫn có thể lộ qua ảnh thu nhỏ → bỏ `/Thumb` của trang đã che.
-- `/OBJR` trong cây cấu trúc có thể giữ `/Redact` annotation còn được tham chiếu.
 - `strip_redact_annots` chỉ xử lý `/Annots` là array trực tiếp; phải xử lý cả
   trường hợp `/Annots` là tham chiếu gián tiếp.
+- `/OBJR` trong cây cấu trúc có thể giữ một annotation đã xoá vẫn còn được tham
+  chiếu → gỡ các `/OBJR` trỏ tới annotation bị xoá.
+
+### T4b — Phần còn sót lại ở cấp trang (R-5)
+
+Phát hiện trong T1 và T2 (2026-12-12). Phần lớn mục dưới đây là rò dữ liệu thật,
+không phải chuyện thẩm mỹ.
+
+- **Ảnh:** khi lệnh `Do` của một ảnh bị bỏ (ảnh chạm vùng che), tên ảnh vẫn còn
+  trong `/Resources /XObject`, nên **object ảnh vẫn bị ghi vào file**. Với ảnh
+  chụp CCCD, như vậy là lộ nguyên ảnh. Agent T2 đã kiểm chứng trên file tự dựng.
+  Cần áp dụng cho ảnh cùng cách T2 làm với form: gỡ tên khỏi bản `/Resources`
+  riêng của trang nếu không còn `Do` nào dùng tới. Cách này cũng phải chạy cho
+  ảnh bị bỏ bên trong form đã được viết lại.
+- **Inline image (`BI … ID … EI`)** bị bỏ: kiểm tra byte ảnh không còn trong
+  content mới.
+- **`/Thumb`** (ảnh thu nhỏ của trang) và **`/PieceInfo`** của trang bị che: bỏ đi,
+  vì ảnh thu nhỏ có thể hiện chữ bị che.
+- **Test:** theo "Mức test bắt buộc". Thêm phép kiểm byte ảnh: nhúng một ảnh có
+  chuỗi byte đánh dấu dễ nhận ra (ví dụ ảnh xám 8×8 với dữ liệu
+  `b"SECRETIMG..."`), che vùng chứa ảnh, rồi dùng `assert_absent` cho chuỗi đánh
+  dấu. Ảnh nằm ngoài vùng che, hoặc ảnh dùng chung với trang khác, phải được giữ.
+- **Ngoài phạm vi:** che từng pixel. Ảnh chạm vùng che bị bỏ cả ảnh, kể cả trang
+  scan nguyên trang. Ghi vào known-limitations; đây là việc lớn tiếp theo cho
+  trường hợp CCCD hoặc sao kê dạng ảnh scan.
 
 ### T5 — Tổng kết (người review chạy, không phải agent viết code)
 
