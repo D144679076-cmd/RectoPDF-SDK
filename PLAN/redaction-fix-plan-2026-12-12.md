@@ -78,6 +78,26 @@ Test hiện có không bắt được các lỗi trên:
 | T4 | R-4 | Chưa làm |
 | T5 | Tổng kết | Chưa làm |
 
+### Mức test bắt buộc cho mọi task (maintainer yêu cầu 2026-12-12)
+
+T1 là mẫu: 20 test tích hợp + 10 unit test. Báo cáo ghi rõ test nào fail trước
+khi sửa (chạy lại bản cũ với `--no-fail-fast`). Mỗi task T2–T4 phải có:
+
+1. **Hai cách kiểm** chữ bị che: `tests/common::assert_absent` (byte gốc và mọi
+   stream đã giải nén) **và** trích xuất chữ của trang không còn chứa nó. Kiểm cả
+   dạng ASCII lẫn dạng hex `<…>`.
+2. **Kiểm phần được giữ:** chữ, ảnh và annotation ngoài vùng che vẫn còn nguyên
+   (so sánh text trích xuất trước/sau); các trang khác không đổi; số trang không
+   đổi; file mở lại được.
+3. **Ít nhất một fixture thật** trong `tests/fixtures/` (ghi `ATTRIBUTION.md`
+   nếu thêm file mới).
+4. **Đường lỗi:** dữ liệu độc hoặc hỏng (tham chiếu treo, vòng lặp, lồng quá sâu,
+   toán hạng sai kiểu) → trả `Err` hoặc bỏ qua có `log::warn!`, không panic, không
+   treo.
+5. **Không hồi quy:** toàn bộ test T1 và `tests/text_edit_coords.rs` vẫn xanh.
+6. **Test đột biến (mutation):** tắt thử phần sửa chính một lần, xác nhận ít nhất
+   một test fail; ghi kết quả vào báo cáo.
+
 ### T1 — Chỉ ghi object còn được tham chiếu (R-1)
 
 - Thêm module mới (ví dụ `src/editor/reachable.rs`) với hàm tính tập object id
@@ -159,6 +179,13 @@ Test hiện có không bắt được các lỗi trên:
   - Text field có giá trị nằm trong vùng che → vắng mặt, và `/AcroForm` vẫn hợp lệ
     (dùng `forms::reader` đọc lại không lỗi).
   - Annotation ngoài vùng che được giữ.
+
+**Phát hiện khi làm T1, chuyển sang T4:**
+- `/Thumb` (ảnh thu nhỏ của trang) và `/PieceInfo` của trang bị che vẫn được giữ,
+  nên chữ bị che vẫn có thể lộ qua ảnh thu nhỏ → bỏ `/Thumb` của trang đã che.
+- `/OBJR` trong cây cấu trúc có thể giữ `/Redact` annotation còn được tham chiếu.
+- `strip_redact_annots` chỉ xử lý `/Annots` là array trực tiếp; phải xử lý cả
+  trường hợp `/Annots` là tham chiếu gián tiếp.
 
 ### T5 — Tổng kết (người review chạy, không phải agent viết code)
 
