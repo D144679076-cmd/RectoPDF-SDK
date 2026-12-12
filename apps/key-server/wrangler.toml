@@ -1,4 +1,4 @@
-# Recto key server (task K1). Placeholders only: nothing here is deployed.
+# Recto key server (tasks K1, K2). Placeholders only: nothing here is deployed.
 # No account id: wrangler takes it from `wrangler login` / CLOUDFLARE_ACCOUNT_ID.
 # No routes: attaching the Worker to a real zone is a maintainer decision (R13).
 name = "recto-key-server"
@@ -15,3 +15,9 @@ migrations_dir = "migrations"
 # Secrets (never put them here; the maintainer sets them with `wrangler secret put <NAME>`):
 #   SIGNING_KEY_SEED  the 32-byte Ed25519 seed as 64 hex characters (the key `keygen` produces)
 #   ADMIN_TOKEN       long random string guarding /admin/*
+#   POLAR_WEBHOOK_SECRET  the whsec_... secret of the Polar webhook endpoint (Polar dashboard: Settings, Webhooks, Copy Secret)
+
+# Plain variable (task K2), set it here or in the dashboard once the Polar products exist. JSON object that maps a
+# provider product id to a plan; only "dev" and "enterprise" are allowed. Placeholders, not real ids:
+# [vars]
+# PRODUCT_PLAN_MAP = '{"<polar dev product id>":"dev","<polar enterprise product id>":"enterprise"}'

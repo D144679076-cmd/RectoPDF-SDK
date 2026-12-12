@@ -167,4 +167,20 @@ describe('POST /admin/subscriptions/:id/token: rotation', () => {
     await rotate(sub.id);
     expect((await refresh(sent, 'd1')).body['error']).toBe('token_revoked');
   });
+
+  // The query documented in README.md ("Which customers still wait for their token?") must keep working.
+  const PENDING_QUERY = `SELECT a.subscription_id AS id, c.email AS email, a.action AS action
+      FROM audit a
+      JOIN subscriptions s ON s.id = a.subscription_id
+      JOIN customers c ON c.id = s.customer_id
+     WHERE a.action IN ('delivery.pending', 'delivery.failed')
+       AND NOT EXISTS (SELECT 1 FROM audit r WHERE r.subscription_id = a.subscription_id AND r.action = 'admin.token.rotate' AND r.at >= a.at)`;
+
+  it('the README query lists customers waiting for a hand-over until the token has been rotated', async () => {
+    await sendEvent('subscription.active', { data: { product_id: 'test-product-ent-0002' } }); // default delivery: pending
+    const sub = (await env.DB.prepare('SELECT id FROM subscriptions').first<{ id: string }>())!;
+    expect((await env.DB.prepare(PENDING_QUERY).all()).results).toEqual([{ id: sub.id, email: 'buyer@acme.example', action: 'delivery.pending' }]);
+    await rotate(sub.id);
+    expect((await env.DB.prepare(PENDING_QUERY).all()).results).toEqual([]);
+  });
 });
