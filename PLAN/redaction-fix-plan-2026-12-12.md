@@ -74,7 +74,7 @@ Test hiện có không bắt được các lỗi trên:
 |------|-----|-----------|
 | T1 | R-1 | Done: submodule `335367f` |
 | T2 | R-2 | Done: submodule `79995b6` (refactor tách module: `6b1a34c`) |
-| T3 | R-3 | Chưa làm |
+| T3 | R-3 | Done: submodule `9612692` |
 | T4 | R-4 | Chưa làm |
 | T4b | R-5 | Chưa làm |
 | T5 | Tổng kết | Chưa làm |
