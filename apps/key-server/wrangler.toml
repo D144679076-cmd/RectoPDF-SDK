@@ -21,3 +21,17 @@ migrations_dir = "migrations"
 # provider product id to a plan; only "dev" and "enterprise" are allowed. Placeholders, not real ids:
 # [vars]
 # PRODUCT_PLAN_MAP = '{"<polar dev product id>":"dev","<polar enterprise product id>":"enterprise"}'
+
+# ---------------------------------------------------------------------------
+# STAGING (test only): `npx wrangler deploy --env staging`. Runs on workers.dev, no route on a real zone.
+# Signs with the public TEST key (tests/fixtures/license/test-ed25519.key), which release builds do not accept.
+# Secrets for this env are set separately: `npx wrangler secret put <NAME> --env staging`.
+[env.staging]
+name = "recto-key-server-staging"
+workers_dev = true
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "recto-key-server-staging"
+database_id = "d3c8f14e-681e-4469-b216-52c308acd478"
+migrations_dir = "migrations"
