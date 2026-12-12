@@ -23,7 +23,13 @@
 8. **Gói Dev: 2 seat, 3 domain, 3 server.**
 9. **Không có khoá: giới hạn khoảng 50 file mỗi ngày**, không watermark, đủ tính năng (giả định, chủ dự án sửa nếu sai).
 
-Chưa chốt (xem §7): giới hạn của Enterprise, giới hạn của khoá Community, đếm cái gì và đếm bằng cách nào cho giới hạn 50 file, nhà thu tiền, gói Dev trả theo năm, pháp nhân và thuế.
+10. **Enterprise không giới hạn** seat, domain, server.
+11. **Khoá Community = giới hạn của gói Dev** (2 seat, 3 domain, 3 server).
+12. **Giới hạn 50 file đếm số tài liệu được sửa hoặc lưu mỗi ngày, trong phạm vi một domain.** Xem và tìm kiếm không giới hạn.
+
+Chưa chốt (xem §7): "trong một domain" nghĩa là bộ đếm ở trình duyệt theo từng origin hay bộ đếm chung ở server (xem §4b), nhà thu tiền, gói Dev trả theo năm, pháp nhân và thuế.
+
+Lưu ý giá: Enterprise 150 đô/năm không giới hạn seat nghĩa là một công ty lớn chỉ trả 150 đô cho cả tổ chức. Đó là lựa chọn "giá minh bạch và rẻ"; cần chắc là chủ ý.
 
 ---
 
@@ -141,10 +147,10 @@ Trình duyệt/Server của khách: engine kiểm khoá OFFLINE (chuỗi gốc�
 
 | Cấp | Giá | Seat | Domain | Server | Ai dùng |
 |---|---|---|---|---|---|
-| Không khoá | 0 | không đếm | không đếm | không đếm | Chạy thử/đánh giá. Giới hạn ~50 file/ngày, không watermark |
-| Community | 0 | `[[ĐỀ XUẤT: bằng Dev]]` | `[[…]]` | `[[…]]` | Công ty có doanh thu dưới 100.000 đô/năm (tự khai khi đăng ký). Khoá 1 năm, bỏ giới hạn 50 file/ngày |
+| Không khoá | 0 | không đếm | không đếm | không đếm | Chạy thử/đánh giá. Giới hạn 50 tài liệu sửa/lưu mỗi ngày trên mỗi domain, không watermark |
+| Community | 0 | 2 | 3 | 3 | Công ty có doanh thu dưới 100.000 đô/năm (tự khai khi đăng ký). Khoá 1 năm, bỏ giới hạn 50 file/ngày |
 | Dev | 5 đô/tháng (`[[tuỳ chọn: ~50 đô/năm]]`) | 2 | 3 | 3 | Công ty từ ngưỡng doanh thu trở lên |
-| Enterprise | 150 đô/năm | `[[…]]` | `[[…]]` | `[[…]]` | Cần giới hạn lớn hơn, hoá đơn, liên hệ riêng |
+| Enterprise | 150 đô/năm | không giới hạn | không giới hạn | không giới hạn | Cần giới hạn lớn hơn, hoá đơn, liên hệ riêng |
 
 Ghi chú thiết kế:
 - **Tính năng:** mọi khoá hợp lệ mở **toàn bộ** tính năng; engine gộp Pro và Enterprise thành một bậc "Full". Hệ quả: các hàm đang khoá Enterprise (chữ ký, mã hoá, PDF/A, PDF/UA, XFA) cũng mở cho gói Dev. Vì chữ ký số còn lỗi (§2), chưa được quảng cáo.
@@ -157,7 +163,10 @@ Ghi chú thiết kế:
   - B: đếm theo domain ở server. Có răng thật nhưng mọi site của khách chưa có khoá phải gọi về Recto (gửi domain, có thể cả mã băm file), phá lời hứa "file không rời thiết bị", tạo phụ thuộc và rủi ro riêng tư. Không khuyến nghị.
   - C: chỉ trang chạy thử `/app` đếm qua `quota-worker` (hiện 3 file/ngày/khách), SDK không giới hạn. Đơn giản nhất, nhưng bỏ giới hạn cho người nhúng SDK.
   - **Lưu ý trung thực:** 50 file/ngày theo từng trình duyệt gần như không ép ai trả tiền (đội 100 người, mỗi người dưới 50 file/ngày thì không bao giờ chạm trần). Động lực trả tiền thực sự là điều khoản doanh thu 100.000 đô, dựa vào sự tự giác (như Cockroach Labs/Syncfusion). Giới hạn 50 file chỉ có tác dụng nhắc nhở.
-  - Đếm **cái gì:** đề xuất đếm số tài liệu được **sửa/lưu** mỗi ngày; xem và tìm kiếm không giới hạn.
+  - **Đã chốt:** đếm số tài liệu được sửa/lưu mỗi ngày, xem và tìm kiếm không giới hạn, phạm vi **mỗi domain**.
+  - **Còn mở: "mỗi domain" hiểu thế nào.**
+    - **A' (mặc định tạm dùng):** bộ đếm ở trình duyệt, tách theo origin (domain). Mỗi người xem một bộ đếm riêng, chạy offline, không gọi về máy chủ. Một site có nhiều người dùng thì tổng số file thực tế vượt xa 50.
+    - **B':** bộ đếm chung ở server theo domain, đúng nghĩa "50 file/domain/ngày". Cần mọi site chưa có khoá gọi về server khoá, chỉ gửi domain và số đếm (không gửi nội dung hay mã băm file). Nên **fail-open** (server lỗi thì vẫn cho sửa, tránh làm hỏng app của khách), phải ghi rõ trên site và sửa câu "không gọi về máy chủ". Cần endpoint `POST /v1/usage` và D1 hoặc Durable Object (KV không đếm chính xác được). Mở rộng vai trò server vượt mức "chỉ quản lý khoá".
 - **Giấy phép:** ngưỡng 100.000 đô **không khớp** mẫu PolyForm Small Business (1 triệu đô, tính theo đô 2019, kèm giới hạn dưới 100 người). Cần văn bản tuỳ chỉnh, luật sư xem. Nên định nghĩa rõ: doanh thu của công ty người dùng và các công ty liên quan, năm tài chính trước, và áp dụng cho công ty của developer chứ không cho khách hàng cuối.
 - **Dữ liệu server khoá (D1):** `customers`, `subscriptions` (plan, status, provider_ref, period_end), `seats` (subscription, device_hash, first_seen, last_seen), `servers` (subscription, instance_id), `domains`, `tokens` (chỉ lưu băm, cờ revoked), `audit`. Chỉ lưu email, tên tổ chức, domain.
 - **API nháp:** `POST /webhook/:provider` (kiểm chữ ký, xử lý trùng lặp), `POST /v1/refresh` (Bearer token + định danh thiết bị/server → khoá 35 ngày), `POST /v1/community` (đăng ký khoá Community), `GET /v1/status`, `DELETE /v1/seats/:id`.
@@ -213,8 +222,8 @@ Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi qu
 | 1 | Hướng A hay B? | **Đã chốt:** A làm nền (ngưỡng doanh thu), B (server khoá, thu theo tháng) cho gói trả phí |
 | 2 | Ngưỡng doanh thu | **Đã chốt:** 100.000 đô/năm. Mở: có thêm giới hạn nhân sự không (đề xuất không) |
 | 3 | 150 đô theo năm hay tháng | **Đã chốt:** năm |
-| 4 | Giới hạn các gói | **Đã chốt Dev:** 2 seat, 3 domain, 3 server. **Mở:** Enterprise và Community |
-| 5 | Bản không khoá | **Đã chốt:** ~50 file/ngày, không watermark. **Mở:** đếm cái gì và đếm ở đâu (đề xuất A ở §4b, đếm tài liệu sửa/lưu) |
+| 4 | Giới hạn các gói | **Đã chốt:** Dev và Community 2 seat, 3 domain, 3 server; Enterprise không giới hạn |
+| 5 | Bản không khoá | **Đã chốt:** 50 tài liệu sửa/lưu mỗi ngày mỗi domain, xem/tìm không giới hạn, không watermark. **Mở:** bộ đếm ở trình duyệt theo origin (A') hay chung ở server (B') |
 | 6 | Nhà thu tiền đầu tiên | Mở, quyết ở giai đoạn 3 (thử đăng ký Polar và Dodo) |
 | 7 | Gói Dev có thêm lựa chọn trả theo năm không | Mở (đề xuất có, để giảm tỷ lệ phí) |
 | 8 | Pháp nhân/đối tượng nộp thuế để nhận tiền | Mở, hỏi kế toán trước giai đoạn 3 |
