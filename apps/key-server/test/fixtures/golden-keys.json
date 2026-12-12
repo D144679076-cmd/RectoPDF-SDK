@@ -1,0 +1,79 @@
+{
+  "generatedBy": "apps/key-server/scripts/gen-golden.mjs via packages/editor/scripts/gen-test-license.mjs (TEST key only)",
+  "publicKeyHex": "e8f73b1da84debdf09a3b17c67ec0920de7dcce5fd6c307029e94a0cc1799a7d",
+  "cases": [
+    {
+      "name": "enterprise-plan-no-domain-list",
+      "input": {
+        "tier": 2,
+        "expiry": 1800144000,
+        "licensee": "Acme Corp",
+        "domains": []
+      },
+      "key": "UERMAgIAAAAAa0wEgAlBY21lIENvcnAA-D6fZFxKTNOT01bfz5bkhPrucX66MDRZPV_sUBjqek-Xl1c40MZNScUuV10KTV8K-MzBwHhhJpUKNse8R5_VAw"
+    },
+    {
+      "name": "dev-plan-three-domains-mixed-case-input",
+      "input": {
+        "tier": 2,
+        "expiry": 1800144000,
+        "licensee": "Dev Co",
+        "domains": [
+          "App.Example.COM",
+          "*.example.org",
+          "localhost"
+        ]
+      },
+      "key": "UERMAgIAAAAAa0wEgAZEZXYgQ28DD2FwcC5leGFtcGxlLmNvbQ0qLmV4YW1wbGUub3JnCWxvY2FsaG9zdEDraojOGNsa2lMFM-i9PCEnjNh4LP6lxvhAZFFU-oynJ3mGRPJqpZV1bx3nQWIdBml6siZYsLjNvvqEpdHUUAc"
+    },
+    {
+      "name": "licensee-exactly-64-utf8-bytes",
+      "input": {
+        "tier": 2,
+        "expiry": 1811808000,
+        "licensee": "Công ty TNHH Phần mềm Việtaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        "domains": [
+          "a.example"
+        ]
+      },
+      "key": "UERMAgIAAAAAa_3_AEBDw7RuZyB0eSBUTkhIIFBo4bqnbiBt4buBbSBWaeG7h3RhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFiAQlhLmV4YW1wbGWZeXpd7-agUOpA9QF7WdO1d9dBd5ONxcwe1__SoYa6mVHLPm0W7n4N9hIg6_n3v_rRqwWRWaUnrJ7wpN1zFzEJ"
+    },
+    {
+      "name": "sixteen-domains-and-expiry-beyond-u32",
+      "input": {
+        "tier": 2,
+        "expiry": 5000000000,
+        "licensee": "Many Domains Ltd",
+        "domains": [
+          "app0.example.com",
+          "*.site1.example.net",
+          "app2.example.com",
+          "*.site3.example.net",
+          "app4.example.com",
+          "*.site5.example.net",
+          "app6.example.com",
+          "*.site7.example.net",
+          "app8.example.com",
+          "*.site9.example.net",
+          "app10.example.com",
+          "*.site11.example.net",
+          "app12.example.com",
+          "*.site13.example.net",
+          "app14.example.com",
+          "*.site15.example.net"
+        ]
+      },
+      "key": "UERMAgIAAAABKgXyABBNYW55IERvbWFpbnMgTHRkEBBhcHAwLmV4YW1wbGUuY29tEyouc2l0ZTEuZXhhbXBsZS5uZXQQYXBwMi5leGFtcGxlLmNvbRMqLnNpdGUzLmV4YW1wbGUubmV0EGFwcDQuZXhhbXBsZS5jb20TKi5zaXRlNS5leGFtcGxlLm5ldBBhcHA2LmV4YW1wbGUuY29tEyouc2l0ZTcuZXhhbXBsZS5uZXQQYXBwOC5leGFtcGxlLmNvbRMqLnNpdGU5LmV4YW1wbGUubmV0EWFwcDEwLmV4YW1wbGUuY29tFCouc2l0ZTExLmV4YW1wbGUubmV0EWFwcDEyLmV4YW1wbGUuY29tFCouc2l0ZTEzLmV4YW1wbGUubmV0EWFwcDE0LmV4YW1wbGUuY29tFCouc2l0ZTE1LmV4YW1wbGUubmV0ERy63Ev7FhS76qSmQPFuOhmSWXCT_d3uR328VgShMAgwpo0jxpFETxpvxvDXMrRd1p53vHAozp1Ip3j5tfcTCQ"
+    },
+    {
+      "name": "perpetual-pro-tier-empty-licensee",
+      "input": {
+        "tier": 1,
+        "expiry": 0,
+        "licensee": "",
+        "domains": []
+      },
+      "key": "UERMAgEAAAAAAAAAAAAAYwygj6SZVNaArvyUXEe46a-9OJsIcc6-_xTp2z8RN2wmKHKbzrSFvzwSl0iSCH4SULRA-5Lg-iDqXlcfXPJSBg"
+    }
+  ]
+}

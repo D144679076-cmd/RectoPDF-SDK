@@ -1,0 +1,17 @@
+# Recto key server (task K1). Placeholders only: nothing here is deployed.
+# No account id: wrangler takes it from `wrangler login` / CLOUDFLARE_ACCOUNT_ID.
+# No routes: attaching the Worker to a real zone is a maintainer decision (R13).
+name = "recto-key-server"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "recto-key-server"
+# Placeholder. The maintainer creates the database (`wrangler d1 create recto-key-server`) and pastes the real id.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Secrets (never put them here; the maintainer sets them with `wrangler secret put <NAME>`):
+#   SIGNING_KEY_SEED  the 32-byte Ed25519 seed as 64 hex characters (the key `keygen` produces)
+#   ADMIN_TOKEN       long random string guarding /admin/*
