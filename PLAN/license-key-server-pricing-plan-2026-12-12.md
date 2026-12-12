@@ -16,7 +16,14 @@
 4. **Không dùng watermark.** Giới hạn bằng **ngưỡng doanh thu**, hoặc cho miễn phí hết và xin donate.
 5. Thứ tự làm: **server cấp khoá → dựng lại phần giấy phép → thêm thanh toán → đăng lên → viết brief để Claude in Chrome tạo và đăng bài Facebook tìm khách đầu tiên.**
 
-Chưa chốt (xem §7): ngưỡng doanh thu, 150 đô tính theo năm hay tháng, đơn vị giới hạn cụ thể, nhà thu tiền.
+Đã chốt thêm (cùng ngày, lượt sau):
+
+6. **150 đô tính theo năm.**
+7. **Ngưỡng doanh thu: 100.000 đô/năm.** Dưới ngưỡng: dùng miễn phí đủ tính năng. Từ ngưỡng trở lên: phải mua gói trả phí. (Cách hiểu của người soạn kế hoạch; chủ dự án sửa nếu sai.)
+8. **Gói Dev: 2 seat, 3 domain, 3 server.**
+9. **Không có khoá: giới hạn khoảng 50 file mỗi ngày**, không watermark, đủ tính năng (giả định, chủ dự án sửa nếu sai).
+
+Chưa chốt (xem §7): giới hạn của Enterprise, giới hạn của khoá Community, đếm cái gì và đếm bằng cách nào cho giới hạn 50 file, nhà thu tiền, gói Dev trả theo năm, pháp nhân và thuế.
 
 ---
 
@@ -130,6 +137,33 @@ Trình duyệt/Server của khách: engine kiểm khoá OFFLINE (chuỗi gốc�
 
 ---
 
+## 4b. Đặc tả nháp (kết quả giai đoạn 0, theo các quyết định ở §1)
+
+| Cấp | Giá | Seat | Domain | Server | Ai dùng |
+|---|---|---|---|---|---|
+| Không khoá | 0 | không đếm | không đếm | không đếm | Chạy thử/đánh giá. Giới hạn ~50 file/ngày, không watermark |
+| Community | 0 | `[[ĐỀ XUẤT: bằng Dev]]` | `[[…]]` | `[[…]]` | Công ty có doanh thu dưới 100.000 đô/năm (tự khai khi đăng ký). Khoá 1 năm, bỏ giới hạn 50 file/ngày |
+| Dev | 5 đô/tháng (`[[tuỳ chọn: ~50 đô/năm]]`) | 2 | 3 | 3 | Công ty từ ngưỡng doanh thu trở lên |
+| Enterprise | 150 đô/năm | `[[…]]` | `[[…]]` | `[[…]]` | Cần giới hạn lớn hơn, hoá đơn, liên hệ riêng |
+
+Ghi chú thiết kế:
+- **Tính năng:** mọi khoá hợp lệ mở **toàn bộ** tính năng; engine gộp Pro và Enterprise thành một bậc "Full". Hệ quả: các hàm đang khoá Enterprise (chữ ký, mã hoá, PDF/A, PDF/UA, XFA) cũng mở cho gói Dev. Vì chữ ký số còn lỗi (§2), chưa được quảng cáo.
+- **Thực thi từng giới hạn:**
+  - *Domain:* nằm trong khoá (tối đa 16 theo định dạng), kiểm ở máy khách, có thể bị gỡ. Là rào cản mềm, không phải DRM (đúng với LIC-3).
+  - *Seat:* server khoá đếm số thiết bị/token đã đổi khoá. Chỉ chặn được lúc đổi khoá.
+  - *Server:* số máy chủ đăng ký khi chạy CLI đổi khoá. Máy chủ không đăng ký thì chỉ dựa vào điều khoản.
+- **Không khoá, giới hạn 50 file/ngày: ba cách đếm** (cần chốt, §7):
+  - **A (khuyến nghị): đếm ở trình duyệt** (bộ nhớ cục bộ, ngày UTC). Chạy offline, không gọi về máy chủ, giữ lời hứa riêng tư. Xoá dữ liệu trình duyệt là qua mặt được, nên chỉ chặn người dùng thường.
+  - B: đếm theo domain ở server. Có răng thật nhưng mọi site của khách chưa có khoá phải gọi về Recto (gửi domain, có thể cả mã băm file), phá lời hứa "file không rời thiết bị", tạo phụ thuộc và rủi ro riêng tư. Không khuyến nghị.
+  - C: chỉ trang chạy thử `/app` đếm qua `quota-worker` (hiện 3 file/ngày/khách), SDK không giới hạn. Đơn giản nhất, nhưng bỏ giới hạn cho người nhúng SDK.
+  - **Lưu ý trung thực:** 50 file/ngày theo từng trình duyệt gần như không ép ai trả tiền (đội 100 người, mỗi người dưới 50 file/ngày thì không bao giờ chạm trần). Động lực trả tiền thực sự là điều khoản doanh thu 100.000 đô, dựa vào sự tự giác (như Cockroach Labs/Syncfusion). Giới hạn 50 file chỉ có tác dụng nhắc nhở.
+  - Đếm **cái gì:** đề xuất đếm số tài liệu được **sửa/lưu** mỗi ngày; xem và tìm kiếm không giới hạn.
+- **Giấy phép:** ngưỡng 100.000 đô **không khớp** mẫu PolyForm Small Business (1 triệu đô, tính theo đô 2019, kèm giới hạn dưới 100 người). Cần văn bản tuỳ chỉnh, luật sư xem. Nên định nghĩa rõ: doanh thu của công ty người dùng và các công ty liên quan, năm tài chính trước, và áp dụng cho công ty của developer chứ không cho khách hàng cuối.
+- **Dữ liệu server khoá (D1):** `customers`, `subscriptions` (plan, status, provider_ref, period_end), `seats` (subscription, device_hash, first_seen, last_seen), `servers` (subscription, instance_id), `domains`, `tokens` (chỉ lưu băm, cờ revoked), `audit`. Chỉ lưu email, tên tổ chức, domain.
+- **API nháp:** `POST /webhook/:provider` (kiểm chữ ký, xử lý trùng lặp), `POST /v1/refresh` (Bearer token + định danh thiết bị/server → khoá 35 ngày), `POST /v1/community` (đăng ký khoá Community), `GET /v1/status`, `DELETE /v1/seats/:id`.
+
+---
+
 ## 5. Thứ tự thực hiện (theo yêu cầu: server khoá → giấy phép → thanh toán → đăng)
 
 Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi quy trước (R23), commit cục bộ khi xanh (R16), báo cáo triển khai `.doc/` (R12). Không push/tag/publish/deploy/đổi cài đặt khi chưa có đồng ý (R13).
@@ -145,8 +179,8 @@ Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi qu
 
 **Giai đoạn 2. Dựng lại phần giấy phép**
 - L1. Engine tin khoá gốc + chứng chỉ khoá phụ (`src/license/`, `keygen`, kiểm tra artifact không chứa khoá riêng, CHANGELOG, R10). Đây là thay đổi engine duy nhất.
-- L2. Văn bản giấy phép mới (luật sư xem), đổi `LICENSE` ở ba chỗ, trường `license` trong `Cargo.toml`/`package.json`. Chỉ áp dụng cho bản phát hành sau.
-- L3. Luồng khoá Community (biểu mẫu → khoá 1 năm) và hành vi bản không khoá theo quyết định §7.
+- L2. Văn bản giấy phép mới (ngưỡng 100.000 đô là tuỳ chỉnh, không dùng nguyên mẫu PolyForm; luật sư xem), đổi `LICENSE` ở ba chỗ, trường `license` trong `Cargo.toml`/`package.json`. Chỉ áp dụng cho bản phát hành sau.
+- L3. Luồng khoá Community (biểu mẫu → khoá 1 năm), gộp bậc Pro/Enterprise thành "Full" trong engine, thay watermark bằng bộ đếm 50 file/ngày theo cách đã chọn ở §4b (gỡ module watermark nếu không còn dùng).
 - L4. Sửa copy EN+VI: trang giá, FAQ, hero, hướng dẫn giấy phép, README, `llms.txt`, JSON-LD; **cùng lúc gỡ/sửa các tuyên bố trong bảng §2**.
 
 **Giai đoạn 3. Thanh toán**
@@ -172,18 +206,18 @@ Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi qu
 
 ---
 
-## 7. Quyết định cần chủ dự án chốt
+## 7. Quyết định
 
-| # | Câu hỏi | Gợi ý |
+| # | Câu hỏi | Trạng thái |
 |---|---|---|
-| 1 | Hướng A hay B, hay cả hai (A là giấy phép, B là cách giao khoá)? | Cả hai: A làm nền, B cho gói trả phí |
-| 2 | Ngưỡng doanh thu miễn phí? Có kèm giới hạn số người không? | Ví dụ dưới 1 triệu đô/năm (ví dụ, cần luật sư) |
-| 3 | 150 đô tính theo **năm** hay **tháng**? | Giữ theo năm |
-| 4 | Giới hạn của Dev (5 đô/tháng) và Enterprise: số seat, domain, server? | Số cụ thể do chủ dự án đặt |
-| 5 | Bản không có khoá: đầy đủ tính năng (không watermark), hay hạn chế (ví dụ chỉ xem)? | Quyết định này làm khoá có ý nghĩa thực thi hay không |
-| 6 | Nhà thu tiền đầu tiên? | Thử đăng ký Polar và Dodo, chọn bên duyệt nhanh và rút được |
-| 7 | Gói Dev có thêm lựa chọn trả theo năm không? | Có, để giảm tỷ lệ phí |
-| 8 | Có pháp nhân/đối tượng nộp thuế nào để nhận tiền không? | Hỏi kế toán trước giai đoạn 3 |
+| 1 | Hướng A hay B? | **Đã chốt:** A làm nền (ngưỡng doanh thu), B (server khoá, thu theo tháng) cho gói trả phí |
+| 2 | Ngưỡng doanh thu | **Đã chốt:** 100.000 đô/năm. Mở: có thêm giới hạn nhân sự không (đề xuất không) |
+| 3 | 150 đô theo năm hay tháng | **Đã chốt:** năm |
+| 4 | Giới hạn các gói | **Đã chốt Dev:** 2 seat, 3 domain, 3 server. **Mở:** Enterprise và Community |
+| 5 | Bản không khoá | **Đã chốt:** ~50 file/ngày, không watermark. **Mở:** đếm cái gì và đếm ở đâu (đề xuất A ở §4b, đếm tài liệu sửa/lưu) |
+| 6 | Nhà thu tiền đầu tiên | Mở, quyết ở giai đoạn 3 (thử đăng ký Polar và Dodo) |
+| 7 | Gói Dev có thêm lựa chọn trả theo năm không | Mở (đề xuất có, để giảm tỷ lệ phí) |
+| 8 | Pháp nhân/đối tượng nộp thuế để nhận tiền | Mở, hỏi kế toán trước giai đoạn 3 |
 
 ---
 
