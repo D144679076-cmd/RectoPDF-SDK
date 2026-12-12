@@ -223,8 +223,69 @@ Có thể tự động hoá bằng API (OpenAI, Gemini, Perplexity có tìm ki�
 
 ---
 
+## 8. Đối thủ hiện có: chữ ký số và che thông tin (kiểm tra 2026-12-12)
+
+Phạm vi: tìm kiếm tiếng Việt qua công cụ đặt ở Mỹ, chủ yếu thấy App Store; **chưa kiểm Google Play**, chưa xem bảng xếp hạng store VN. "Không thấy" ≠ "không tồn tại".
+
+### 8.1 Chữ ký số
+
+| Nhóm | Ai | Làm gì | Ghi chú |
+|---|---|---|---|
+| Nhà cung cấp chứng thư (CA) có app riêng | VNPT-CA (**SmartCA**), Viettel-CA (**MySign**), Bkav-CA (**Remote Signing**), **MISA eSign**, **FPT eSign**; Mobifone-CA, Easy-CA | Cấp chứng thư + ký số từ xa trên điện thoại, không cần USB token | 5 CA được Bộ KH&CN vinh danh 2025: Viettel, Mobifone, VNPT, Easy-CA, Bkav. App SmartCA trên App Store có 2,1/5 (chỉ 7 lượt) |
+| Miễn phí cho dân | **VNeID** + SmartCA/MySign | Tạo chữ ký số cá nhân miễn phí trong VNeID (Nghị quyết 66.22/2026/NQ-CP, hiệu lực 15/8/2026; cần tài khoản định danh mức 2; gói miễn phí 12 tháng đầu) | Thông tin từ báo/Thư viện Pháp luật, **chưa đối chiếu văn bản gốc**; nguồn Viettel còn ghi ưu đãi đến 31/12/2025 → có thể đã cũ |
+| Chính phủ | **vSignPDF** (Ban Cơ yếu Chính phủ) | Ký và xác thực PDF với PKI chuyên dùng | Bản cho máy tính |
+| Nền tảng hợp đồng điện tử (B2B) | **VNPT eContract**, **FPT.eContract / Kyta**, **MISA AMIS WeSign** | Soạn, duyệt, ký, lưu hợp đồng | Không thấy sản phẩm Viettel |
+| Trình đọc PDF quốc tế | Adobe Reader, Foxit | Kiểm tra chữ ký, nhưng cần cài chứng thư gốc của CA Việt Nam mới hết cảnh báo | Nguyên nhân "dấu chấm hỏi vàng" — chưa kiểm chứng |
+| Công cụ web *ký ảnh* | Smallpdf, iLovePDF, PDF24, DigiSigner | Chèn hình chữ ký | **Không** xác thực chữ ký số |
+| **Công cụ kiểm tra** | **eSign.AI** (ESIGN HK HOLDING, Hồng Kông) | Kiểm tra PDF miễn phí, xử lý ngay trong trình duyệt (theo họ), PDF ≤10 MB. Hiện: toàn vẹn ("đã/chưa sửa đổi"), người ký, CA cấp, hiệu lực, nguồn dấu thời gian, thuật toán | **Không nêu** hỗ trợ CA Việt Nam hay kho tin cậy nào, **không nêu** kiểm tra thu hồi (CRL/OCSP). Không thấy app mobile. Tuyên bố "không tải file lên" là của họ, tôi chưa kiểm |
+
+**Kết luận chữ ký số:**
+- *Ký* thì **quá đông và đang được tặng miễn phí** (VNeID + CA) → không cạnh tranh ở đây.
+- *Kiểm tra* thì **chỉ thấy eSign.AI là công cụ chuyên dụng**, chạy web, không hướng Việt Nam. Chưa thấy ứng dụng điện thoại nào kiểm tra offline với kho gốc Việt Nam. Số người có chữ ký số sẽ tăng nhanh nhờ VNeID → nhiều file ký số hơn.
+- Chưa chứng minh được **người dùng có cần** kiểm tra riêng (nhiều người chỉ mở bằng Adobe). Lượt tìm "kiểm tra chữ ký số…" trong Keyword Planner sẽ cho biết.
+- Lưu ý pháp lý: kết quả kiểm tra của app **không phải** kết luận pháp lý. Luật Giao dịch điện tử hợp nhất có hiệu lực 01/07/2026 và một thông tư 2026 bãi bỏ một số thông tư cũ về chữ ký số — **cần đọc văn bản gốc** trước khi viết bất cứ gì về giá trị pháp lý.
+
+### 8.2 Che thông tin (redaction)
+
+| Nhóm | Ai | Ghi chú |
+|---|---|---|
+| Phần mềm máy tính | **Adobe Acrobat Pro** (chuẩn nghề), **Foxit PDF Editor** (có Smart Redact bằng AI) | Trả phí |
+| Công cụ web có giao diện tiếng Việt | **Smallpdf**, **iLovePDF** (có hướng dẫn cho điện thoại), WaveSpeed, HappyCapy, add-on Google Workspace | **Phải tải file lên máy chủ** (iLovePDF xoá sau 2 giờ). WaveSpeed không có OCR → bản scan không che được |
+| Ảnh (CCCD) | Censor (iOS), app watermark (Watermark…), Proton Drive (đóng dấu ảnh) | Làm mờ/đóng dấu ảnh, không phải PDF; watermark **không** che thông tin gốc; không thấy app nào chuyên che CCCD |
+| Của người Việt | **Không thấy** | — |
+
+**Kết luận che thông tin:**
+- Về *sản phẩm* thì **không còn trống**: Adobe, Foxit, Smallpdf, iLovePDF đều có, kể cả tiếng Việt. Tôi đã nói "chưa ai làm" ở phần trước là quá tay.
+- Chỗ còn trống là **cách định vị**: (1) **xử lý ngay trên máy, không tải lên** (Smallpdf/iLovePDF đều tải lên; với giấy tờ CCCD, sao kê đây là điểm bán mạnh), (2) **làm trên điện thoại**, (3) **hướng dẫn riêng cho CCCD/sao kê** — trên Google vẫn chưa có bài làm đúng cách.
+- Mức "đáng đầu tư làm mũi nhọn": **thấp hơn** A và F. Nhưng **vẫn phải sửa lỗi rò dữ liệu** vì đang bán cho khách SDK.
+
+### 8.3 Xếp hạng lại sau khi có đối thủ
+
+| Ngách | Đối thủ sản phẩm | Khoảng trống | Việc engine |
+|---|---|---|---|
+| A. Lỗi font tiếng Việt | **Không thấy ai** | Rất lớn | Làm mới |
+| F. Kiểm tra chữ ký số | 1 công cụ web (eSign.AI), không hướng VN | Lớn nếu có nhu cầu thật | Sửa lỗi + thêm kho gốc VN |
+| B. Che thông tin | Nhiều (Adobe, Foxit, Smallpdf, iLovePDF) | Chỉ ở "offline + điện thoại + CCCD" | Sửa lỗi rò dữ liệu |
+
+---
+
 ## Nguồn
 
+- eSign.AI — công cụ kiểm tra chữ ký: https://www.esign.ai/vi-VN/tool/verifysignature
+- Nghị quyết 66.22/2026/NQ-CP (VNeID): https://luatvietnam.vn/tin-van-ban-moi/vneid-mien-phi-dich-vu-chung-thuc-chu-ky-so-cong-cong-cho-ca-nhan-186-110393-article.html
+- Tuổi Trẻ — tạo chữ ký số trên VNeID: https://tuoitre.vn/chu-ky-so.html
+- VCCI — 5 CA tốt nhất 2025: https://www.vcci.com.vn/tin-tuc/cong-bo-5-doanh-nghiep-co-dich-vu-chung-thuc-chu-ky-so-tot-nhat-nam-2025
+- DauThau.info — danh sách CA công cộng: https://dauthau.asia/news/blog/danh-sach-cac-don-vi-cung-cap-chu-ky-so-cong-cong-469.html
+- MISA eSign (App Store): https://apps.apple.com/vn/app/misa-esign/id1586580978
+- Bkav Remote Signing (App Store): https://apps.apple.com/ly/app/bkav-remote-signing/id6447333389
+- MySign Viettel (App Store): https://apps.apple.com/mx/app/mysign/id1633019232
+- vSignPDF hướng dẫn: https://thads.moj.gov.vn/noidung/tintuc/Lists/TaiLieuHeThongQLVBDH/Attachments/5/HuongDan vSignPDF.pdf
+- Top 7 nền tảng hợp đồng điện tử VN (FPT Kyta): https://kyta.fpt.com/en/blogs/top-7-e-contract-platforms-in-vietnam-2025
+- MISA AMIS WeSign: https://amis.misa.vn/amis-wesign/
+- Smallpdf — Redact PDF: https://smallpdf.com/vi/redact-pdf
+- iLovePDF — redact trên điện thoại: https://ilovepdf.com/vi/blog/how-to-redact-a-pdf-mobile
+- DataNumen — 11 công cụ redact: https://www.datanumen.com/vi/blogs/11-best-redact-pdf-tools-free/
+- Censor (App Store): https://apps.apple.com/us/app/%E9%A6%AC%E8%B3%BD%E5%85%8B-%E5%92%8C-%E6%A8%A1%E7%B3%8A-%E7%85%A7%E7%89%87-%E5%9C%96%E7%89%87%E7%B7%A8%E8%BC%AF/id6541757134?l=vi
 - StatCounter — AI chatbot VN: https://gs.statcounter.com/ai-chatbot-market-share/all/viet-nam
 - VnExpress — AI Hay vs đối thủ: https://e.vnexpress.net/news/business/vietnamese-ai-app-outpaces-global-rivals-as-local-user-engagement-climbs-5105558.html
 - VnEconomy — người Việt dùng chatbot: https://vneconomy.vn/techconnect/trung-binh-mot-nguoi-viet-dung-2-chatbot-ai-cac-cong-cu-quoc-te-chiem-uu-the-thi-truong.htm

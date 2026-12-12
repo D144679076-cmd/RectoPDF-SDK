@@ -76,7 +76,7 @@ Test hiện có không bắt được các lỗi trên:
 | T2 | R-2 | Done: submodule `79995b6` (refactor tách module: `6b1a34c`) |
 | T3 | R-3 | Done: submodule `9612692` |
 | T4 | R-4 | Done: submodule `3e3a6f7` |
-| T4b | R-5 | Chưa làm |
+| T4b | R-5 | Dừng giữa chừng 2026-12-13: WIP chưa review trên nhánh submodule `wip/redact-t4b` (`dde97ed`); xem `HANDOFF-redact.md` |
 | T5 | Tổng kết | Chưa làm |
 
 ### Mức test bắt buộc cho mọi task (maintainer yêu cầu 2026-12-12)
