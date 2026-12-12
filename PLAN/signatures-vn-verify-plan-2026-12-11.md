@@ -86,6 +86,16 @@ T4 thêm chữ ký thứ 2 (hợp lệ)  → [Signature1] valid=true covers_whol
 - **D5:** Tập `SET OF` trong CMS do bộ ký tạo không được sắp xếp theo DER (signer
   đứng đầu). Đa số trình đọc chấp nhận, nhưng chưa đúng DER chặt.
 
+- **D6 (phát hiện 2026-12-13):** test `doc_timestamp_imprint_mismatch_fails_closed`
+  ([tests/signatures.rs:1458](../pdf-editor-rust-core/tests/signatures.rs)) chập
+  chờn: lỗi 1 lần trong khoảng 22 lần chạy, chỉ khi chạy song song cả bộ; chạy riêng
+  thì luôn qua. Test sửa byte 20 với giả định đó là "dòng comment nhị phân", nhưng
+  `minimal.pdf` không có dòng đó: byte 20 là dấu `/` của `/Type` trong Catalog
+  (object 1). Nghi kết quả phụ thuộc thứ tự duyệt `HashMap` khi parser khôi phục
+  object hỏng (chưa chứng minh). Sửa: chọn byte thật sự nằm trong vùng ký mà không
+  làm hỏng cấu trúc (ví dụ một byte trong chuỗi `/Reason`), và kiểm tra xem parser
+  có chọn object không tất định hay không.
+
 ## 3. Bối cảnh Việt Nam (từ tra cứu web, cần đối chiếu nguồn chính thức)
 
 - **Hai hệ root riêng biệt:**
