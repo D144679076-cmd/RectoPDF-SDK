@@ -7,6 +7,7 @@
  *   GET    /v1/status               plan, period, limits, usage, domains
  *   DELETE /v1/activations/:id      free a seat/server slot
  *   POST   /admin/subscriptions     manual dev/enterprise subscription (ADMIN_TOKEN)
+ *   POST   /webhook/:provider       payment-provider webhook (signature verified; `polar`)
  *
  * Privacy: stores only email, organisation name and domains as personal data; tokens and device ids
  * only as SHA-256 hashes. See README.md.
@@ -18,7 +19,9 @@ import { handleAdminCreateSubscription } from './handlers/admin';
 import { handleCommunity } from './handlers/community';
 import { handleRefresh } from './handlers/refresh';
 import { handleStatus } from './handlers/status';
+import { handleWebhook } from './handlers/webhook';
 import { errorResponse, HttpError, json } from './http';
+import { getProvider } from './providers';
 import { SignerConfigError } from './signer';
 
 export type { Deps, Env } from './env';
@@ -51,6 +54,12 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
   if (path === '/admin/subscriptions') {
     if (method !== 'POST') throw methodNotAllowed('POST');
     return handleAdminCreateSubscription(request, env, deps);
+  }
+  const webhook = /^\/webhook\/([^/]+)$/.exec(path);
+  if (webhook) {
+    if (!getProvider(webhook[1]!)) throw new HttpError(404, 'unknown_provider', 'no such payment provider');
+    if (method !== 'POST') throw methodNotAllowed('POST');
+    return handleWebhook(request, env, deps, webhook[1]!);
   }
   throw new HttpError(404, 'not_found', 'no such endpoint');
 }
