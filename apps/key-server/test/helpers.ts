@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { fromHex } from '../src/crypto';
 import { handle } from '../src/index';
 import type { Env } from '../src/index';
+import type { TokenDelivery } from '../src/delivery';
 import type { Signer } from '../src/signer';
 
 /** Documented public half of the committed TEST key (pdf-editor-rust-core/tests/fixtures/license/README.md). */
@@ -31,6 +32,7 @@ export interface CallOptions {
   env?: Env;
   headers?: Record<string, string>;
   signer?: Signer;
+  delivery?: TokenDelivery;
 }
 
 /** Send one request through `handle` with an injected clock. */
@@ -42,6 +44,7 @@ export async function call(method: string, path: string, o: CallOptions = {}): P
   const res = await handle(new Request(`https://keys.test${path}`, { method, headers, body: text }), o.env ?? cfg(), {
     now: () => o.now ?? T0,
     signer: o.signer,
+    delivery: o.delivery,
   });
   const out = await res.text();
   let body: Json;
@@ -145,7 +148,7 @@ export async function countRows(table: string, where = '1=1', ...params: unknown
 
 /** Every row of every table as one JSON string, for "this text is stored nowhere" assertions. */
 export async function dumpDb(): Promise<string> {
-  const tables = ['customers', 'subscriptions', 'tokens', 'activations', 'domains', 'audit'];
+  const tables = ['customers', 'subscriptions', 'tokens', 'activations', 'domains', 'audit', 'webhook_events'];
   const out: Record<string, unknown[]> = {};
   for (const t of tables) out[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results;
   return JSON.stringify(out);

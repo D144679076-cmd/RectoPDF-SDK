@@ -15,6 +15,13 @@ export function parseEmail(v: unknown): string {
   return email;
 }
 
+/** The trimmed email when it looks like an address (same rule as {@link parseEmail}), else `null`. Never throws. */
+export function plausibleEmail(v: string | null): string | null {
+  if (v === null) return null;
+  const email = v.trim();
+  return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
+}
+
 /**
  * The organisation name. It becomes the key's licensee, so it must fit the key format:
  * 1..=64 bytes of UTF-8 without control characters (rejected, never silently truncated).

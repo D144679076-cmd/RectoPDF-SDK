@@ -35,10 +35,29 @@ export function errorResponse(e: HttpError): Response {
  * body that is not an object, is 400.
  */
 export async function readJsonObject(request: Request, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
+  const bytes = await readBodyBytes(request, maxBytes);
+  if (!bytes) throw new HttpError(400, 'invalid_json', 'a JSON object body is required');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
+  } catch {
+    throw new HttpError(400, 'invalid_json', 'body is not valid UTF-8 JSON');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new HttpError(400, 'invalid_json', 'body must be a JSON object');
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/**
+ * Read the raw request body, refusing anything larger than `maxBytes` (413 `body_too_large`; the stream
+ * is cancelled, never fully buffered). Returns `null` when the request has no body at all.
+ */
+export async function readBodyBytes(request: Request, maxBytes: number): Promise<Uint8Array | null> {
   const declared = request.headers.get('Content-Length');
   if (declared !== null && Number(declared) > maxBytes) throw new HttpError(413, 'body_too_large', `body exceeds ${maxBytes} bytes`);
   const reader = request.body?.getReader();
-  if (!reader) throw new HttpError(400, 'invalid_json', 'a JSON object body is required');
+  if (!reader) return null;
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
@@ -57,16 +76,7 @@ export async function readJsonObject(request: Request, maxBytes = MAX_BODY_BYTES
     bytes.set(c, at);
     at += c.length;
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
-  } catch {
-    throw new HttpError(400, 'invalid_json', 'body is not valid UTF-8 JSON');
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new HttpError(400, 'invalid_json', 'body must be a JSON object');
-  }
-  return parsed as Record<string, unknown>;
+  return bytes;
 }
 
 /**

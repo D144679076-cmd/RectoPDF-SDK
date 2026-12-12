@@ -24,6 +24,30 @@ export function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/**
+ * Decode standard base64 (RFC 4648 section 4, `+` and `/`, padding optional); `null` when it is not valid.
+ * Used for webhook secrets and signatures.
+ */
+export function base64Decode(text: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return null;
+  const stripped = text.replace(/=+$/, '');
+  if (stripped.length % 4 === 1) return null;
+  try {
+    const bin = atob(stripped + '='.repeat((4 - (stripped.length % 4)) % 4));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+/** Constant-time equality of two byte arrays (the length is public; the content is not leaked by timing). */
+export function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
+  return diff === 0;
+}
+
 /** Lowercase hex SHA-256 of a UTF-8 string. */
 export async function sha256Hex(text: string): Promise<string> {
   return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
