@@ -1,33 +1,16 @@
-import { constantTimeEqual, generateToken, isUuid } from '../crypto';
+import { requireAdmin } from '../auth';
+import { generateToken, isUuid } from '../crypto';
 import { createSubscription, customerExists, tokenHash } from '../db';
 import { iso, nowSeconds } from '../env';
 import type { Deps, Env } from '../env';
-import { bearerToken, HttpError, json, readJsonObject } from '../http';
+import { HttpError, json, readJsonObject } from '../http';
 import { PLANS, SECONDS_PER_DAY } from '../plans';
 import type { PlanName } from '../plans';
 import { parseDomains, parseEmail, parseOrg } from '../validation';
 
-const MIN_ADMIN_TOKEN_CHARS = 16;
 /** Sanity bound for `periodEnd`: catches seconds/milliseconds mix-ups and typos in the year. */
 const MAX_PERIOD_DAYS = 3660;
 const MAX_PROVIDER_REF_CHARS = 128;
-
-/** Guard for `/admin/*`: constant-time compare against the `ADMIN_TOKEN` secret; unset or short secret fails closed. */
-async function requireAdmin(request: Request, env: Env): Promise<void> {
-  const secret = env.ADMIN_TOKEN;
-  if (!secret || secret.length < MIN_ADMIN_TOKEN_CHARS) {
-    throw new HttpError(500, 'misconfigured', 'ADMIN_TOKEN is not set (or too short)');
-  }
-  let presented: string;
-  try {
-    presented = bearerToken(request);
-  } catch {
-    throw new HttpError(401, 'unauthorized', 'admin token required', { 'WWW-Authenticate': 'Bearer' });
-  }
-  if (!(await constantTimeEqual(presented, secret))) {
-    throw new HttpError(401, 'unauthorized', 'admin token required', { 'WWW-Authenticate': 'Bearer' });
-  }
-}
 
 function parsePeriodEnd(v: unknown, now: number): number {
   const ms = typeof v === 'string' ? Date.parse(v) : Number.NaN;

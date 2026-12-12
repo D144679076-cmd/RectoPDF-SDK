@@ -202,3 +202,30 @@ function auditStatement(db: D1Database, at: number, subscriptionId: string | nul
 export async function audit(db: D1Database, at: number, subscriptionId: string | null, action: string, detail = ''): Promise<void> {
   await auditStatement(db, at, subscriptionId, action, detail).run();
 }
+
+/** True when a subscription with this id exists. */
+export async function subscriptionExists(db: D1Database, id: string): Promise<boolean> {
+  return (await db.prepare('SELECT 1 AS one FROM subscriptions WHERE id = ?1').bind(id).first()) !== null;
+}
+
+/**
+ * Revoke every live token of a subscription and add one new token, atomically (one batch) with an audit row.
+ * Returns how many tokens were revoked. Only the new token's hash is stored.
+ */
+export async function rotateTokens(db: D1Database, subscriptionId: string, newTokenHash: string, now: number, auditAction: string): Promise<number> {
+  const results = await db.batch([
+    db.prepare('UPDATE tokens SET revoked_at = ?2 WHERE subscription_id = ?1 AND revoked_at IS NULL').bind(subscriptionId, now),
+    db.prepare('INSERT INTO tokens (token_hash, subscription_id, created_at) VALUES (?1, ?2, ?3)').bind(newTokenHash, subscriptionId, now),
+    auditStatement(db, now, subscriptionId, auditAction, ''),
+  ]);
+  return results[0]?.meta.changes ?? 0;
+}
+
+/** Replace the subscription's whole domain list (and audit it) in one atomic batch. */
+export async function replaceDomains(db: D1Database, subscriptionId: string, hosts: readonly string[], now: number): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM domains WHERE subscription_id = ?1').bind(subscriptionId),
+    ...hosts.map((h) => db.prepare('INSERT INTO domains (subscription_id, host) VALUES (?1, ?2)').bind(subscriptionId, h)),
+    auditStatement(db, now, subscriptionId, 'domains.replace', `count=${hosts.length}`),
+  ]);
+}

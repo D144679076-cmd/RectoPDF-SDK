@@ -6,7 +6,9 @@
  *   POST   /v1/refresh              token + device -> signed license key (enforces seat/server limits)
  *   GET    /v1/status               plan, period, limits, usage, domains
  *   DELETE /v1/activations/:id      free a seat/server slot
+ *   PUT    /v1/domains              replace the subscription's domain list
  *   POST   /admin/subscriptions     manual dev/enterprise subscription (ADMIN_TOKEN)
+ *   POST   /admin/subscriptions/:id/token   revoke the old tokens and mint a new one (ADMIN_TOKEN)
  *   POST   /webhook/:provider       payment-provider webhook (signature verified; `polar`)
  *
  * Privacy: stores only email, organisation name and domains as personal data; tokens and device ids
@@ -16,7 +18,9 @@
 import type { Deps, Env } from './env';
 import { handleDeleteActivation } from './handlers/activations';
 import { handleAdminCreateSubscription } from './handlers/admin';
+import { handleAdminRotateToken } from './handlers/admin-token';
 import { handleCommunity } from './handlers/community';
+import { handlePutDomains } from './handlers/domains';
 import { handleRefresh } from './handlers/refresh';
 import { handleStatus } from './handlers/status';
 import { handleWebhook } from './handlers/webhook';
@@ -46,6 +50,10 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
     if (method !== 'GET') throw methodNotAllowed('GET');
     return handleStatus(request, env);
   }
+  if (path === '/v1/domains') {
+    if (method !== 'PUT') throw methodNotAllowed('PUT');
+    return handlePutDomains(request, env, deps);
+  }
   const activation = /^\/v1\/activations\/([^/]+)$/.exec(path);
   if (activation) {
     if (method !== 'DELETE') throw methodNotAllowed('DELETE');
@@ -54,6 +62,11 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
   if (path === '/admin/subscriptions') {
     if (method !== 'POST') throw methodNotAllowed('POST');
     return handleAdminCreateSubscription(request, env, deps);
+  }
+  const rotate = /^\/admin\/subscriptions\/([^/]+)\/token$/.exec(path);
+  if (rotate) {
+    if (method !== 'POST') throw methodNotAllowed('POST');
+    return handleAdminRotateToken(request, env, deps, rotate[1]!);
   }
   const webhook = /^\/webhook\/([^/]+)$/.exec(path);
   if (webhook) {

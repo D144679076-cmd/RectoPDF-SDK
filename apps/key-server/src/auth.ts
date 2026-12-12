@@ -1,3 +1,4 @@
+import { constantTimeEqual } from './crypto';
 import { bearerToken, HttpError } from './http';
 import { findTokenOwner, tokenHash } from './db';
 import type { SubscriptionRow } from './db';
@@ -34,4 +35,26 @@ export async function authenticate(request: Request, env: Env): Promise<Authenti
 export function requireActive(sub: SubscriptionRow, nowSeconds: number): void {
   if (sub.status !== 'active') throw new HttpError(403, 'subscription_inactive', `subscription is ${sub.status}`);
   if (nowSeconds >= sub.period_end) throw new HttpError(403, 'subscription_expired', 'the subscription period has ended');
+}
+
+const MIN_ADMIN_TOKEN_CHARS = 16;
+
+/**
+ * Guard for `/admin/*`: the bearer token must equal the `ADMIN_TOKEN` secret (constant-time compare).
+ * An unset or shorter than 16 characters secret fails closed: 500 `misconfigured`. A wrong or missing token is 401 `unauthorized`.
+ */
+export async function requireAdmin(request: Request, env: Env): Promise<void> {
+  const secret = env.ADMIN_TOKEN;
+  if (!secret || secret.length < MIN_ADMIN_TOKEN_CHARS) {
+    throw new HttpError(500, 'misconfigured', 'ADMIN_TOKEN is not set (or too short)');
+  }
+  let presented: string;
+  try {
+    presented = bearerToken(request);
+  } catch {
+    throw new HttpError(401, 'unauthorized', 'admin token required', { 'WWW-Authenticate': 'Bearer' });
+  }
+  if (!(await constantTimeEqual(presented, secret))) {
+    throw new HttpError(401, 'unauthorized', 'admin token required', { 'WWW-Authenticate': 'Bearer' });
+  }
 }

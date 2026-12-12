@@ -28,7 +28,8 @@ function parseDeviceId(v: unknown): string {
  * Needs `Authorization: Bearer <token>` and `{ deviceId, kind: 'seat' | 'server' }`. The token must not
  * be revoked and the subscription must be active and within its period. A known device re-uses its
  * slot (and refreshes `last_seen`); a new device takes a slot unless the plan's limit for that kind is
- * reached (409 `seat_limit_reached` / `server_limit_reached`). Returns
+ * reached (409 `seat_limit_reached` / `server_limit_reached`). A plan limited to domains (`community`, `dev`)
+ * needs at least one domain (409 `domains_required`, nothing consumed). Returns
  * `{ key, expiresAt, plan, kind, activationId }`; the key expires at `min(now + keyDays, period_end)`.
  */
 export async function handleRefresh(request: Request, env: Env, deps: Deps): Promise<Response> {
@@ -43,6 +44,11 @@ export async function handleRefresh(request: Request, env: Env, deps: Deps): Pro
   const signer = deps.signer ?? (await signerFromEnv(env));
   const expiresAt = keyExpiry(plan, now, subscription.period_end);
   const domains = carriesDomains(plan) ? await listDomains(env.DB, subscription.id) : [];
+  if (carriesDomains(plan) && domains.length === 0) {
+    // A key without a domain list is UNRESTRICTED. Subscriptions created by a payment webhook start without
+    // domains, so never mint such a key for a plan that is limited to domains.
+    throw new HttpError(409, 'domains_required', 'set the domains this subscription may be used on with PUT /v1/domains first');
+  }
   const key = await encodeLicenseKey({ tier: plan.tier, expiry: expiresAt, licensee: org, domains }, signer);
 
   const slot = await registerActivation(env.DB, {
