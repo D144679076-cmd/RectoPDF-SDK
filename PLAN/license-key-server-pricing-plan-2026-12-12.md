@@ -27,7 +27,10 @@
 11. **Khoá Community = giới hạn của gói Dev** (2 seat, 3 domain, 3 server).
 12. **Giới hạn 50 file đếm số tài liệu được sửa hoặc lưu mỗi ngày, trong phạm vi một domain.** Xem và tìm kiếm không giới hạn.
 
-Chưa chốt (xem §7): "trong một domain" nghĩa là bộ đếm ở trình duyệt theo từng origin hay bộ đếm chung ở server (xem §4b), nhà thu tiền, gói Dev trả theo năm, pháp nhân và thuế.
+13. **Bộ đếm 50 file: ở trình duyệt theo origin (A').**
+14. **Email gửi token: Resend, gói miễn phí** (3.000 email/tháng, 100/ngày). Domain gửi trong Resend phải đúng là `recto.lynx-lab.org`, người gửi `keys@recto.lynx-lab.org`, vì DMARC của `lynx-lab.org` đang là `p=reject; sp=reject; adkim=s; aspf=s` (không khớp domain là bị từ chối). Email **không chứa token**, chỉ chứa link nhận token dùng một lần (hết hạn 24 giờ), vì Resend lưu nội dung email ở Mỹ. Gửi qua lớp `TokenDelivery` chung để sau này đổi sang Cloudflare Email Service (cần Workers Paid 5 đô/tháng, đang beta) chỉ bằng cấu hình. Chủ dự án tự tạo tài khoản, thêm DNS và nhập `RESEND_API_KEY` bằng `wrangler secret put`.
+
+Chưa chốt (xem §7): gói Dev trả theo năm, pháp nhân và thuế.
 
 Lưu ý giá: Enterprise 150 đô/năm không giới hạn seat nghĩa là một công ty lớn chỉ trả 150 đô cho cả tổ chức. Đó là lựa chọn "giá minh bạch và rẻ"; cần chắc là chủ ý.
 
@@ -183,7 +186,7 @@ Mỗi task là một agent Sonnet nhỏ, chạy tuần tự (R15), test hồi qu
 **Giai đoạn 1. Server cấp khoá (`apps/key-server/`)**
 - K1. Khung Worker + D1, bảng khách/gói/seat/domain, endpoint cấp khoá bằng **khoá phụ test** (không đụng engine thật). Test bằng `@cloudflare/vitest-pool-workers` như quota-worker.
 - K2. Lớp webhook trừu tượng theo nhà cung cấp + adapter Polar (sandbox), kiểm chữ ký webhook, xử lý trùng lặp.
-- K3. Endpoint đổi token lấy khoá 35 ngày; giới hạn seat/domain; thu hồi khi huỷ; giới hạn tần suất; log tối thiểu dữ liệu cá nhân (email, domain); có chính sách riêng tư (Luật BVDLCN 91/2025).
+- K3. Gửi email qua Resend (link nhận token dùng một lần, `Idempotency-Key`, xác minh email ở form Community), lấy lại token khi mất. Endpoint đổi token lấy khoá 35 ngày; giới hạn seat/domain; thu hồi khi huỷ; giới hạn tần suất; log tối thiểu dữ liệu cá nhân (email, domain); có chính sách riêng tư (Luật BVDLCN 91/2025).
 - K4. CLI `refresh` cho CI (và tài liệu cho developer).
 
 **Giai đoạn 2. Dựng lại phần giấy phép**
