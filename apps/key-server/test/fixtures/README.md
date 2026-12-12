@@ -23,13 +23,16 @@ that the derived public key is the documented one, then rewrites `golden-keys.js
 not change the file unless the key format or the fixture inputs change; any diff in `git` means the
 Worker and the engine disagree and needs a review.
 
-Optional second opinion from the Rust encoder (needs a Rust toolchain; `--expiry` takes midnight-UTC
-dates, so only the cases with such expiries can be reproduced this way):
+Optional second opinion from the Rust encoder (needs the `keygen` binary built from
+`pdf-editor-rust-core` with `--features license-signing`; its `--expiry` takes a date, so every golden
+expiry is a midnight-UTC date or 0). Each case maps to flags like this one:
 
 ```bash
 cd pdf-editor-rust-core
-cargo run --features license-signing --bin keygen -- \
-  --private-key-file tests/fixtures/license/test-ed25519.key \
+./target/debug/keygen --private-key-file tests/fixtures/license/test-ed25519.key \
   --tier enterprise --licensee "Acme Corp" --expiry 2027-01-17
-# must print the "enterprise-plan-no-domain-list" key
+# prints the key of "enterprise-plan-no-domain-list"; add --domain <pattern> once per domain
 ```
+
+On 2026-12-12 all five golden keys were reproduced byte for byte by that Rust `keygen` binary as well
+(Rust encoder == JS reference == Worker encoder).

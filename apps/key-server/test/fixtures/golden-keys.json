@@ -42,7 +42,7 @@
       "name": "sixteen-domains-and-expiry-beyond-u32",
       "input": {
         "tier": 2,
-        "expiry": 5000000000,
+        "expiry": 4417977600,
         "licensee": "Many Domains Ltd",
         "domains": [
           "app0.example.com",
@@ -63,7 +63,7 @@
           "*.site15.example.net"
         ]
       },
-      "key": "UERMAgIAAAABKgXyABBNYW55IERvbWFpbnMgTHRkEBBhcHAwLmV4YW1wbGUuY29tEyouc2l0ZTEuZXhhbXBsZS5uZXQQYXBwMi5leGFtcGxlLmNvbRMqLnNpdGUzLmV4YW1wbGUubmV0EGFwcDQuZXhhbXBsZS5jb20TKi5zaXRlNS5leGFtcGxlLm5ldBBhcHA2LmV4YW1wbGUuY29tEyouc2l0ZTcuZXhhbXBsZS5uZXQQYXBwOC5leGFtcGxlLmNvbRMqLnNpdGU5LmV4YW1wbGUubmV0EWFwcDEwLmV4YW1wbGUuY29tFCouc2l0ZTExLmV4YW1wbGUubmV0EWFwcDEyLmV4YW1wbGUuY29tFCouc2l0ZTEzLmV4YW1wbGUubmV0EWFwcDE0LmV4YW1wbGUuY29tFCouc2l0ZTE1LmV4YW1wbGUubmV0ERy63Ev7FhS76qSmQPFuOhmSWXCT_d3uR328VgShMAgwpo0jxpFETxpvxvDXMrRd1p53vHAozp1Ip3j5tfcTCQ"
+      "key": "UERMAgIAAAABB1T9ABBNYW55IERvbWFpbnMgTHRkEBBhcHAwLmV4YW1wbGUuY29tEyouc2l0ZTEuZXhhbXBsZS5uZXQQYXBwMi5leGFtcGxlLmNvbRMqLnNpdGUzLmV4YW1wbGUubmV0EGFwcDQuZXhhbXBsZS5jb20TKi5zaXRlNS5leGFtcGxlLm5ldBBhcHA2LmV4YW1wbGUuY29tEyouc2l0ZTcuZXhhbXBsZS5uZXQQYXBwOC5leGFtcGxlLmNvbRMqLnNpdGU5LmV4YW1wbGUubmV0EWFwcDEwLmV4YW1wbGUuY29tFCouc2l0ZTExLmV4YW1wbGUubmV0EWFwcDEyLmV4YW1wbGUuY29tFCouc2l0ZTEzLmV4YW1wbGUubmV0EWFwcDE0LmV4YW1wbGUuY29tFCouc2l0ZTE1LmV4YW1wbGUubmV03swmiupMYcp-2eK9DWsdpawgT7rnqMpS9wEX0KwV4IBo-FlAjjKBQ7Wqvjw7FRVSMvjuv7IYH3R76IneHGEBAg"
     },
     {
       "name": "perpetual-pro-tier-empty-licensee",

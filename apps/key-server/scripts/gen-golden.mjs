@@ -50,7 +50,7 @@ const cases = [
   {
     name: 'sixteen-domains-and-expiry-beyond-u32',
     tier: 2,
-    expiry: 5_000_000_000,
+    expiry: midnight(2110, 1, 1), // > 2^32 (4294967296): exercises the high bytes of the u64
     licensee: 'Many Domains Ltd',
     domains: Array.from({ length: 16 }, (_, i) => (i % 2 ? `*.site${i}.example.net` : `app${i}.example.com`)),
   },
